@@ -45,6 +45,42 @@ type ImageMatrix = Array2<u8>;
 /// Interne Gleitkomma-Matrix für Zwischenberechnungen (Distanzkarte, Statistik).
 type FloatMatrix = Array2<f64>;
 
+/// Rauschunterdrückung via 3x3 Box-Blur.
+/// Glättet das Bild parallel über Zeilen mittels Rayon, um hochfrequentes Sensorrauschen
+/// zu minimieren, was die Qualität der Hotspot-Erkennung und der Visualisierung steigert.
+fn box_blur_3x3(img: &ImageMatrix) -> ImageMatrix {
+    let (h, w) = img.dim();
+    let mut output = Array2::<u8>::zeros((h, w));
+    
+    // Parallelisierung über Zeilen
+    output.axis_iter_mut(ndarray::Axis(0)).into_par_iter().enumerate().for_each(|(y, mut row)| {
+        if y == 0 || y == h - 1 {
+            for x in 0..w {
+                row[x] = img[[y, x]];
+            }
+            return;
+        }
+        
+        row[0] = img[[y, 0]];
+        row[w - 1] = img[[y, w - 1]];
+        
+        for x in 1..w - 1 {
+            let sum = img[[y - 1, x - 1]] as u32
+                + img[[y - 1, x]] as u32
+                + img[[y - 1, x + 1]] as u32
+                + img[[y, x - 1]] as u32
+                + img[[y, x]] as u32
+                + img[[y, x + 1]] as u32
+                + img[[y + 1, x - 1]] as u32
+                + img[[y + 1, x]] as u32
+                + img[[y + 1, x + 1]] as u32;
+            row[x] = (sum / 9) as u8;
+        }
+    });
+    
+    output
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ABSCHNITT 2: FEATURE A – DYNAMISCHE KERNEL-BERECHNUNG
 // ─────────────────────────────────────────────────────────────────────────────
@@ -83,32 +119,104 @@ fn compute_odd_kernel(dimension: usize, factor: f64) -> usize {
 /// 1D-Sliding-Window Maximum (Dilation) für eine Datenreihe.
 ///
 /// # Komplexität
-/// O(N × radius) – linear in der Datenlänge und dem Kernelradius.
-/// Drastisch schneller als der 2D-Kernel-Ansatz bei großen Bildern.
-fn dilate_1d(data: &[u8], radius: usize) -> Vec<u8> {
+/// O(N) – echtes Sliding-Window Maximum via Monotone Deque (Algorithmus nach Lemire 2011).
+/// Dramatisch schneller als der naive O(N×radius)-Ansatz bei großen Kerneln.
+///
+/// # Methodik (Monotone Deque)
+/// Eine doppelseitige Warteschlange (VecDeque) hält Indizes der Kandidaten für
+/// das aktuelle Fenster-Maximum in absteigender Reihenfolge der Werte.
+/// - Beim Einfügen eines neuen Elements werden alle kleineren Elemente am Ende
+///   aus der Deque entfernt (sie können nie mehr Maximum werden).
+/// - Das älteste Element wird vorne entfernt, sobald es aus dem Fenster fällt.
+/// - Das aktuelle Maximum ist immer vorne in der Deque.
+use std::collections::VecDeque;
+
+fn dilate_1d(data: &[u8], result: &mut [u8], radius: usize, deque: &mut VecDeque<usize>) {
     let n = data.len();
-    let mut result = vec![0u8; n];
-    for i in 0..n {
-        let start = i.saturating_sub(radius);
-        let end = (i + radius + 1).min(n);
-        result[i] = data[start..end].iter().cloned().max().unwrap_or(0);
+    if n == 0 {
+        return;
     }
-    result
+    deque.clear();
+
+    // Das Fenster für den zentrierten Pixel i reicht von i-radius bis i+radius.
+    // Wir verschieben die führende Kante j von 0 bis n + radius, um alle Werte zu verarbeiten.
+    for j in 0..(n + radius) {
+        // 1. Element j am Ende der Deque einfügen
+        if j < n {
+            while let Some(&back) = deque.back() {
+                if data[back] <= data[j] {
+                    deque.pop_back();
+                } else {
+                    break;
+                }
+            }
+            deque.push_back(j);
+        }
+
+        // 2. Veraltete Indizes (älter als der linke Fensterrand) vorne entfernen.
+        // Der linke Fensterrand für den Pixel i = j - radius ist i - radius = j - 2*radius.
+        if j >= 2 * radius {
+            let limit = j - 2 * radius;
+            while let Some(&front) = deque.front() {
+                if front < limit {
+                    deque.pop_front();
+                } else {
+                    break;
+                }
+            }
+        }
+
+        // 3. Maximum für den zentrierten Pixel i = j - radius speichern
+        if j >= radius {
+            let i = j - radius;
+            result[i] = data[*deque.front().unwrap()];
+        }
+    }
 }
 
 /// 1D-Sliding-Window Minimum (Erosion) für eine Datenreihe.
 ///
 /// # Komplexität
-/// O(N × radius) – analog zu `dilate_1d`.
-fn erode_1d(data: &[u8], radius: usize) -> Vec<u8> {
+/// O(N) – analoges Monotone Deque Sliding-Window Minimum.
+/// Deque hält Indizes in aufsteigender Wertereihenfolge.
+fn erode_1d(data: &[u8], result: &mut [u8], radius: usize, deque: &mut VecDeque<usize>) {
     let n = data.len();
-    let mut result = vec![255u8; n];
-    for i in 0..n {
-        let start = i.saturating_sub(radius);
-        let end = (i + radius + 1).min(n);
-        result[i] = data[start..end].iter().cloned().min().unwrap_or(0);
+    if n == 0 {
+        return;
     }
-    result
+    deque.clear();
+
+    for j in 0..(n + radius) {
+        // 1. Element j einsortieren
+        if j < n {
+            while let Some(&back) = deque.back() {
+                if data[back] >= data[j] {
+                    deque.pop_back();
+                } else {
+                    break;
+                }
+            }
+            deque.push_back(j);
+        }
+
+        // 2. Veraltete Indizes entfernen (kleiner als linker Fensterrand j - 2*radius)
+        if j >= 2 * radius {
+            let limit = j - 2 * radius;
+            while let Some(&front) = deque.front() {
+                if front < limit {
+                    deque.pop_front();
+                } else {
+                    break;
+                }
+            }
+        }
+
+        // 3. Minimum für den zentrierten Pixel i = j - radius speichern
+        if j >= radius {
+            let i = j - radius;
+            result[i] = data[*deque.front().unwrap()];
+        }
+    }
 }
 
 /// Morphologische Dilatation – Separierbare Sliding-Window-Implementierung.
@@ -133,38 +241,38 @@ fn dilate(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, String> 
     let (h, w) = img.dim();
     let radius = kernel_size / 2;
 
-    // Pass 1: Horizontale Dilation (parallelisiert über Zeilen via rayon)
-    let tmp_rows: Vec<Vec<u8>> = (0..h)
-        .into_par_iter()
-        .map(|y| {
-            let row: Vec<u8> = (0..w).map(|x| img[[y, x]]).collect();
-            dilate_1d(&row, radius)
-        })
-        .collect();
-
-    // Zwischenergebnis in Matrix umwandeln
     let mut tmp = Array2::<u8>::zeros((h, w));
-    for (y, row) in tmp_rows.iter().enumerate() {
-        for (x, &v) in row.iter().enumerate() {
-            tmp[[y, x]] = v;
-        }
-    }
 
-    // Pass 2: Vertikale Dilation (parallelisiert über Spalten via rayon)
-    let col_results: Vec<Vec<u8>> = (0..w)
+    // Pass 1: Horizontale Dilation (parallelisiert über Zeilen via rayon)
+    ndarray::Zip::from(tmp.rows_mut())
+        .and(img.rows())
         .into_par_iter()
-        .map(|x| {
-            let col: Vec<u8> = (0..h).map(|y| tmp[[y, x]]).collect();
-            dilate_1d(&col, radius)
-        })
-        .collect();
+        .for_each(|(mut out_row, in_row)| {
+            let mut deque: VecDeque<usize> = VecDeque::with_capacity(w.min(radius * 2 + 2));
+            if let (Some(in_slice), Some(out_slice)) = (in_row.as_slice(), out_row.as_slice_mut()) {
+                dilate_1d(in_slice, out_slice, radius, &mut deque);
+            } else {
+                let in_vec = in_row.to_vec();
+                let mut out_vec = vec![0u8; w];
+                dilate_1d(&in_vec, &mut out_vec, radius, &mut deque);
+                for i in 0..w { out_row[i] = out_vec[i]; }
+            }
+        });
 
     let mut output = Array2::<u8>::zeros((h, w));
-    for (x, col) in col_results.iter().enumerate() {
-        for (y, &v) in col.iter().enumerate() {
-            output[[y, x]] = v;
-        }
-    }
+    
+    // Pass 2: Vertikale Dilation (parallelisiert über Spalten via rayon)
+    ndarray::Zip::from(output.columns_mut())
+        .and(tmp.columns())
+        .into_par_iter()
+        .for_each(|(mut out_col, in_col)| {
+            let mut deque: VecDeque<usize> = VecDeque::with_capacity(h.min(radius * 2 + 2));
+            let in_vec = in_col.to_vec();
+            let mut out_vec = vec![0u8; h];
+            dilate_1d(&in_vec, &mut out_vec, radius, &mut deque);
+            for i in 0..h { out_col[i] = out_vec[i]; }
+        });
+
     Ok(output)
 }
 
@@ -185,37 +293,38 @@ fn erode(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, String> {
     let (h, w) = img.dim();
     let radius = kernel_size / 2;
 
-    // Pass 1: Horizontale Erosion (parallelisiert über Zeilen)
-    let tmp_rows: Vec<Vec<u8>> = (0..h)
-        .into_par_iter()
-        .map(|y| {
-            let row: Vec<u8> = (0..w).map(|x| img[[y, x]]).collect();
-            erode_1d(&row, radius)
-        })
-        .collect();
-
     let mut tmp = Array2::<u8>::zeros((h, w));
-    for (y, row) in tmp_rows.iter().enumerate() {
-        for (x, &v) in row.iter().enumerate() {
-            tmp[[y, x]] = v;
-        }
-    }
 
-    // Pass 2: Vertikale Erosion (parallelisiert über Spalten)
-    let col_results: Vec<Vec<u8>> = (0..w)
+    // Pass 1: Horizontale Erosion (parallelisiert über Zeilen)
+    ndarray::Zip::from(tmp.rows_mut())
+        .and(img.rows())
         .into_par_iter()
-        .map(|x| {
-            let col: Vec<u8> = (0..h).map(|y| tmp[[y, x]]).collect();
-            erode_1d(&col, radius)
-        })
-        .collect();
+        .for_each(|(mut out_row, in_row)| {
+            let mut deque: VecDeque<usize> = VecDeque::with_capacity(w.min(radius * 2 + 2));
+            if let (Some(in_slice), Some(out_slice)) = (in_row.as_slice(), out_row.as_slice_mut()) {
+                erode_1d(in_slice, out_slice, radius, &mut deque);
+            } else {
+                let in_vec = in_row.to_vec();
+                let mut out_vec = vec![0u8; w];
+                erode_1d(&in_vec, &mut out_vec, radius, &mut deque);
+                for i in 0..w { out_row[i] = out_vec[i]; }
+            }
+        });
 
     let mut output = Array2::<u8>::zeros((h, w));
-    for (x, col) in col_results.iter().enumerate() {
-        for (y, &v) in col.iter().enumerate() {
-            output[[y, x]] = v;
-        }
-    }
+
+    // Pass 2: Vertikale Erosion (parallelisiert über Spalten)
+    ndarray::Zip::from(output.columns_mut())
+        .and(tmp.columns())
+        .into_par_iter()
+        .for_each(|(mut out_col, in_col)| {
+            let mut deque: VecDeque<usize> = VecDeque::with_capacity(h.min(radius * 2 + 2));
+            let in_vec = in_col.to_vec();
+            let mut out_vec = vec![0u8; h];
+            erode_1d(&in_vec, &mut out_vec, radius, &mut deque);
+            for i in 0..h { out_col[i] = out_vec[i]; }
+        });
+
     Ok(output)
 }
 
@@ -346,76 +455,74 @@ fn otsu_threshold(img: &ImageMatrix) -> u8 {
 fn distance_transform_l2(binary_mask: &ImageMatrix) -> FloatMatrix {
     let (h, w) = binary_mask.dim();
 
-    // Initialisierung: Vordergrund = großer Wert, Hintergrund = 0
-    let mut dist = FloatMatrix::from_elem((h, w), f64::MAX / 2.0);
+    // Chamfer 3-4 Approximation mit u32-Integer-Arithmetik (statt f64):
+    // Integer-Ops sind ~4× schneller als Float-Ops in der inneren Schleife.
+    // Horizontale/Vertikale Nachbarn: Kosten = 3
+    // Diagonale Nachbarn: Kosten = 4
+    // Skalierung: Euklidischer Wert ≈ dist_int / 3.0 (Normierung bei Bedarf)
+    const INF: u32 = u32::MAX / 2;
+    const COST_STRAIGHT: u32 = 3;
+    const COST_DIAGONAL: u32 = 4;
+
+    // Integer-Distanzkarte für schnelle Berechnungen
+    let mut dist_int = Array2::<u32>::from_elem((h, w), INF);
     for y in 0..h {
         for x in 0..w {
             if binary_mask[[y, x]] == 0 {
-                dist[[y, x]] = 0.0;
+                dist_int[[y, x]] = 0;
             }
         }
     }
 
-    // Chamfer 3-4 Approximation:
-    // Horizontale/Vertikale Nachbarn: Kosten = 3
-    // Diagonale Nachbarn: Kosten = 4
-    // (Skaliert mit 3/4 ≈ 0.75 ≈ √2/2, normalisiert auf 1)
-
     // Vorwärts-Pass: Oben-links → Unten-rechts
     for y in 0..h {
         for x in 0..w {
-            if dist[[y, x]] == 0.0 {
+            if dist_int[[y, x]] == 0 {
                 continue;
             }
-            let mut min_d = dist[[y, x]];
-            // Oben
+            let mut min_d = dist_int[[y, x]];
             if y > 0 {
-                min_d = min_d.min(dist[[y - 1, x]] + 3.0);
+                min_d = min_d.min(dist_int[[y - 1, x]].saturating_add(COST_STRAIGHT));
             }
-            // Links
             if x > 0 {
-                min_d = min_d.min(dist[[y, x - 1]] + 3.0);
+                min_d = min_d.min(dist_int[[y, x - 1]].saturating_add(COST_STRAIGHT));
             }
-            // Oben-links diagonal
             if y > 0 && x > 0 {
-                min_d = min_d.min(dist[[y - 1, x - 1]] + 4.0);
+                min_d = min_d.min(dist_int[[y - 1, x - 1]].saturating_add(COST_DIAGONAL));
             }
-            // Oben-rechts diagonal
             if y > 0 && x + 1 < w {
-                min_d = min_d.min(dist[[y - 1, x + 1]] + 4.0);
+                min_d = min_d.min(dist_int[[y - 1, x + 1]].saturating_add(COST_DIAGONAL));
             }
-            dist[[y, x]] = min_d;
+            dist_int[[y, x]] = min_d;
         }
     }
 
     // Rückwärts-Pass: Unten-rechts → Oben-links
     for y in (0..h).rev() {
         for x in (0..w).rev() {
-            if dist[[y, x]] == 0.0 {
+            if dist_int[[y, x]] == 0 {
                 continue;
             }
-            let mut min_d = dist[[y, x]];
-            // Unten
+            let mut min_d = dist_int[[y, x]];
             if y + 1 < h {
-                min_d = min_d.min(dist[[y + 1, x]] + 3.0);
+                min_d = min_d.min(dist_int[[y + 1, x]].saturating_add(COST_STRAIGHT));
             }
-            // Rechts
             if x + 1 < w {
-                min_d = min_d.min(dist[[y, x + 1]] + 3.0);
+                min_d = min_d.min(dist_int[[y, x + 1]].saturating_add(COST_STRAIGHT));
             }
-            // Unten-rechts diagonal
             if y + 1 < h && x + 1 < w {
-                min_d = min_d.min(dist[[y + 1, x + 1]] + 4.0);
+                min_d = min_d.min(dist_int[[y + 1, x + 1]].saturating_add(COST_DIAGONAL));
             }
-            // Unten-links diagonal
             if y + 1 < h && x > 0 {
-                min_d = min_d.min(dist[[y + 1, x - 1]] + 4.0);
+                min_d = min_d.min(dist_int[[y + 1, x - 1]].saturating_add(COST_DIAGONAL));
             }
-            dist[[y, x]] = min_d;
+            dist_int[[y, x]] = min_d;
         }
     }
 
-    dist
+    // Zurück zu f64 für Kompatibilität mit dem Rest der Pipeline
+    // (Division durch 3 normiert auf ungefähre euklidische Pixel-Distanz)
+    dist_int.mapv(|v| if v >= INF { f64::MAX / 2.0 } else { v as f64 / 3.0 })
 }
 
 /// Erzeugt eine Body-Mask via Otsu-Schwellenwert und adaptiver Distanz-Erosion.
@@ -435,34 +542,35 @@ fn distance_transform_l2(binary_mask: &ImageMatrix) -> FloatMatrix {
 ///
 /// # Returns
 /// `Result<ImageMatrix, String>` – Binäre Body-Mask (0 oder 255)
-fn extract_body_mask(img: &ImageMatrix) -> Result<ImageMatrix, String> {
+fn extract_body_mask(
+    img: &ImageMatrix,
+    otsu_min: u8,
+    otsu_max: u8,
+    dist_erosion_factor: f64,
+) -> Result<(ImageMatrix, FloatMatrix), String> {
     let (h, w) = img.dim();
 
     // Schritt 1: Otsu-Binarisierung mit adaptivem Fallback.
-    // Ein reines Otsu schneidet kältere Extremitäten (wie Zehen) oft ab, wenn andere
-    // Körperteile sehr warm sind. Wir begrenzen den Schwellenwert auf den Bereich [35, 50].
     let otsu_thresh = otsu_threshold(img);
-    let threshold = (otsu_thresh / 2).max(35).min(50);
+    let threshold = (otsu_thresh / 2).max(otsu_min).min(otsu_max);
     let mut otsu_mask = Array2::<u8>::zeros((h, w));
     otsu_mask.zip_mut_with(img, |out, &px| {
         *out = if px > threshold { 255 } else { 0 };
     });
 
-    // Schritt 2: Distanztransformation
+    // Schritt 2: Distanztransformation (wird auch an filter_geometric weitergegeben)
     let dist_map = distance_transform_l2(&otsu_mask);
 
     // Maximum der Distanzkarte (für relative Schwellenwertierung)
     let max_dist = dist_map.iter().cloned().fold(0.0_f64, f64::max);
     if max_dist < 1e-10 {
-        // Bild ist komplett Vordergrund oder Hintergrund – leere Maske zurückgeben
-        return Ok(Array2::<u8>::zeros((h, w)));
+        let empty_mask = Array2::<u8>::zeros((h, w));
+        let empty_dist = Array2::<f64>::zeros((h, w));
+        return Ok((empty_mask, empty_dist));
     }
 
-    // Schritt 3: Adaptive Erosion via 5 % der maximalen Distanz als Mindestabstand.
-    // 5 % statt 15 % stellt sicher, dass dünnere Extremitäten wie Zehen im Maskenbild
-    // erhalten bleiben, während Logo-Overlays und dünne Rauschartefakte am Rand
-    // zuverlässig erodiert werden.
-    let erosion_threshold = 0.05 * max_dist;
+    // Schritt 3: Adaptive Erosion
+    let erosion_threshold = dist_erosion_factor * max_dist;
     let mut eroded_mask = Array2::<u8>::zeros((h, w));
     for y in 0..h {
         for x in 0..w {
@@ -472,7 +580,7 @@ fn extract_body_mask(img: &ImageMatrix) -> Result<ImageMatrix, String> {
         }
     }
 
-    Ok(eroded_mask)
+    Ok((eroded_mask, dist_map))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -534,54 +642,64 @@ fn threshold_statistical(
     mask: &ImageMatrix,
     k: f64,
 ) -> Result<ImageMatrix, String> {
-    // Sammle alle Pixelwerte (Top-Hat-Diff und Originalwert) innerhalb der Body-Mask
     let (h, w) = diff_img.dim();
-    let masked_pixels: Vec<(f64, f64)> = (0..h)
-        .into_par_iter()
-        .flat_map(|y| {
-            (0..w)
-                .filter_map(|x| {
-                    if mask[[y, x]] > 0 {
-                        Some((diff_img[[y, x]] as f64, original_img[[y, x]] as f64))
-                    } else {
-                        None
-                    }
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
 
-    if masked_pixels.is_empty() {
+    // Zero-Allocation Parallel Reduction via Rayon
+    // Berechnet die Summen und Quadratsummen parallel über Zeilen hinweg
+    let (sum_diff, sum_orig, sum_sq_diff, count) = (0..h)
+        .into_par_iter()
+        .map(|y| {
+            let mut local_sum_diff = 0.0;
+            let mut local_sum_orig = 0.0;
+            let mut local_sum_sq_diff = 0.0;
+            let mut local_count = 0.0;
+            for x in 0..w {
+                if mask[[y, x]] > 0 {
+                    let d = diff_img[[y, x]] as f64;
+                    let o = original_img[[y, x]] as f64;
+                    local_sum_diff += d;
+                    local_sum_orig += o;
+                    local_sum_sq_diff += d * d;
+                    local_count += 1.0;
+                }
+            }
+            (local_sum_diff, local_sum_orig, local_sum_sq_diff, local_count)
+        })
+        .reduce(
+            || (0.0, 0.0, 0.0, 0.0),
+            |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2, a.3 + b.3)
+        );
+
+    if count < 1.0 {
         return Err("Body-Mask ist leer – keine Körper-Pixel für Statistik gefunden.".to_string());
     }
 
-    let n = masked_pixels.len() as f64;
+    let n = count;
 
     // Mittelwerte µ für Top-Hat-Differenz und Originalbild
-    let sum_diff: f64 = masked_pixels.iter().map(|(d, _)| d).sum();
-    let sum_orig: f64 = masked_pixels.iter().map(|(_, o)| o).sum();
     let mu_diff = sum_diff / n;
     let mu_orig = sum_orig / n;
 
-    // Standardabweichung σ für Top-Hat-Differenz
-    let variance_diff: f64 = masked_pixels.iter().map(|&(d, _)| (d - mu_diff).powi(2)).sum::<f64>() / n;
-    let sigma_diff = variance_diff.sqrt();
+    // Standardabweichung σ für Top-Hat-Differenz: Var(X) = E[X^2] - (E[X])^2
+    let variance_diff = (sum_sq_diff / n) - mu_diff.powi(2);
+    // Float-Rundungsfehler abfangen (Varianz darf nicht negativ sein)
+    let sigma_diff = variance_diff.max(0.0).sqrt();
 
     // Adaptiver relativer Schwellenwert T = µ + k·σ, geklemmt auf [0, 254]
     let threshold_diff = (mu_diff + k * sigma_diff).clamp(0.0, 254.0);
 
     let mut binary = Array2::<u8>::zeros((h, w));
-    for y in 0..h {
+    
+    // Binarisierung parallel über Zeilen
+    binary.axis_iter_mut(ndarray::Axis(0)).into_par_iter().enumerate().for_each(|(y, mut row)| {
         for x in 0..w {
             let diff_val = diff_img[[y, x]] as f64;
             let orig_val = original_img[[y, x]] as f64;
-            // Pixel ist ein Hotspot, wenn die lokale Erwärmung groß ist (Top-Hat > T)
-            // UND die absolute Temperatur über dem Durchschnitt des Fußes liegt (Vermeidung kalter Zehen)
             if diff_val > threshold_diff && orig_val > mu_orig {
-                binary[[y, x]] = 255;
+                row[x] = 255;
             }
         }
-    }
+    });
 
     Ok(binary)
 }
@@ -686,11 +804,20 @@ fn connected_components(binary: &ImageMatrix) -> (Array2<u32>, u32) {
 ///
 /// # Returns
 /// Vec<(f64, f64)> – Index i = Label i+1: (Fläche, Perimeter)
-fn compute_region_stats(labels: &Array2<u32>, max_label: u32) -> Vec<(f64, f64)> {
+fn compute_region_stats(
+    labels: &Array2<u32>,
+    max_label: u32,
+    dist_map: &FloatMatrix,
+) -> Vec<(f64, f64, bool, f64, f64)> {
     let (h, w) = labels.dim();
     let n = max_label as usize;
     let mut areas = vec![0.0f64; n + 1];
     let mut perimeters = vec![0.0f64; n + 1];
+    let mut touches_border = vec![false; n + 1];
+    let mut max_dists = vec![0.0f64; n + 1];
+    let mut sum_y = vec![0.0f64; n + 1];
+
+    let border_margin = 10usize;
 
     for y in 0..h {
         for x in 0..w {
@@ -699,8 +826,18 @@ fn compute_region_stats(labels: &Array2<u32>, max_label: u32) -> Vec<(f64, f64)>
                 continue;
             }
             areas[lbl] += 1.0;
+            sum_y[lbl] += y as f64;
 
-            // Perimeter: Pixel ist Randpixel wenn ein Nachbar != lbl oder Bildrand
+            // Maximale Distanz zum Maskenrand pro Komponente tracken
+            let d = dist_map[[y, x]];
+            if d > max_dists[lbl] {
+                max_dists[lbl] = d;
+            }
+
+            if x <= border_margin || y <= border_margin || x >= w - 1 - border_margin || y >= h - 1 - border_margin {
+                touches_border[lbl] = true;
+            }
+
             let is_border = y == 0
                 || y == h - 1
                 || x == 0
@@ -716,8 +853,16 @@ fn compute_region_stats(labels: &Array2<u32>, max_label: u32) -> Vec<(f64, f64)>
         }
     }
 
-    // Index 0 = Hintergrund (ignorieren), Index 1..=max_label = Komponenten
-    areas[1..].iter().zip(perimeters[1..].iter()).map(|(&a, &p)| (a, p)).collect()
+    areas[1..].iter()
+        .zip(perimeters[1..].iter())
+        .zip(touches_border[1..].iter())
+        .zip(max_dists[1..].iter())
+        .zip(sum_y[1..].iter())
+        .map(|((((&a, &p), &t), &md), &sy)| {
+            let cy = if a > 0.0 { sy / a } else { 0.0 };
+            (a, p, t, md, cy)
+        })
+        .collect()
 }
 
 /// Filtert die Hotspot-Rohmaske via geometrische Struktur-Analyse.
@@ -743,53 +888,65 @@ fn compute_region_stats(labels: &Array2<u32>, max_label: u32) -> Vec<(f64, f64)>
 ///
 /// # Returns
 /// `Result<ImageMatrix, String>` – Finale, gefilterte Hotspot-Maske
+/// `kernel_size` wurde entfernt: Der ursprünglich geplante morphologische Closing-Schritt
+/// wurde in der finalen Pipeline nicht benötigt (Otsu + Distance-Erosion reicht aus).
 fn filter_geometric(
     binary_mask: &ImageMatrix,
     body_mask: &ImageMatrix,
-    kernel_size: usize,
+    dist_map: &FloatMatrix,
+    min_area_factor: f64,
+    min_circularity: f64,
+    min_dist_from_border: f64,
 ) -> Result<ImageMatrix, String> {
-    // KEIN morphologisches Prefilter: Der morph_open/close-Schritt wuerde
-    // die durch den µ+2σ-Schwellenwert bereits selektierten Hotspot-Cluster
-    // in Kleinstcluster fragmentieren, die dann die Mindestfläche verfehlen.
-    // Der Geometriefilter arbeitet direkt auf der binären Rohmaske.
     let closed = binary_mask;
 
-    // Absolut-Mindestfläche: 10 Pixel (eliminiert nur einzelne Streupixel)
-    // plus relative Mindestfläche: 0.0005 * Körperfläche (0.05 %)
-    // Das Maximum beider Bedingungen wird als Schwellenwert genutzt.
     let total_body_area = body_mask.iter().filter(|&&px| px > 0).count() as f64;
-    let min_area_rel = 0.0005 * total_body_area;
-    let min_area = min_area_rel.max(10.0); // Mindestens 10 Pixel
+    let min_area_rel = min_area_factor * total_body_area;
+    let min_area = min_area_rel.max(10.0);
+
+    let (h, _w) = closed.dim();
+    let y_threshold = h as f64 * 0.65;
 
     // Connected Components für die Filterung
     let (labels, max_label) = connected_components(&closed);
     if max_label == 0 {
-        return Ok(closed.clone()); // Keine Komponenten → leere Maske zurückgeben
+        return Ok(closed.clone());
     }
 
-    // Parallelisierte Geometrie-Analyse via rayon
-    let stats = compute_region_stats(&labels, max_label);
+    // Erweiterte Geometrie-Analyse inkl. maximaler Distanz zum Maskenrand und Y-Centroid
+    let stats = compute_region_stats(&labels, max_label, dist_map);
 
     let keep_flags: Vec<bool> = stats
         .par_iter()
-        .map(|&(area, perimeter)| {
-            // Bedingung 1: Mindestfläche (absolut >= 10 Pixel, relativ >= 0.05 % Körperfläche)
+        .map(|&(area, perimeter, touches_b, max_dist_component, centroid_y)| {
+            // Anatomische Einschränkung: Hotspots am Knöchel/Ferse/Hosenbein liegen
+            // anatomisch im unteren 35% Bildbereich. Entzündeter Zeh liegt weit oben.
+            if centroid_y > y_threshold {
+                return false;
+            }
+            // Bedingung 0: Bildrand-Berührung
+            if touches_b {
+                return false;
+            }
+            // Bedingung 1: Distanztransformation – Hotspot muss tief genug im
+            // Körperinneren liegen. Rand-Artefakte (Knöchel, Fersen) liegen
+            // am Übergang Körper→Hintergrund (kleine Distanzwerte).
+            if max_dist_component < min_dist_from_border {
+                return false;
+            }
+            // Bedingung 2: Mindestfläche
             if area < min_area {
                 return false;
             }
-            // Bedingung 2: Circularity C = 4π * A / P²
-            // Schwellenwert 0.01: Eliminiert nur absolute Linien-Artefakte (C ≈ 0).
-            // Die diskrete Pixel-Perimeter-Approximation ist bei fragmentierten
-            // Clustern ungenau – daher sehr liberaler Schwellenwert.
+            // Bedingung 3: Circularity
             if perimeter < 1.0 {
                 return false;
             }
             let circularity = (4.0 * PI * area) / (perimeter * perimeter);
-            circularity >= 0.01
+            circularity >= min_circularity
         })
         .collect();
 
-    // Gefilterte Maske aufbauen
     let (h, w) = closed.dim();
     let mut final_mask = Array2::<u8>::zeros((h, w));
     for y in 0..h {
@@ -828,7 +985,11 @@ fn normalize_minmax(img: &ImageMatrix) -> ImageMatrix {
         return Array2::<u8>::zeros(img.dim());
     }
 
-    img.mapv(|px| ((px as f64 - min_val) * 255.0 / range) as u8)
+    let mut out = Array2::<u8>::zeros(img.dim());
+    ndarray::Zip::from(&mut out).and(img).par_for_each(|out_px, &px| {
+        *out_px = ((px as f64 - min_val) * 255.0 / range) as u8;
+    });
+    out
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -872,6 +1033,13 @@ fn normalize_minmax(img: &ImageMatrix) -> ImageMatrix {
 fn process_thermal_pipeline<'py>(
     py: Python<'py>,
     gray_array: PyReadonlyArray2<u8>,
+    sigma_k: f64,
+    tophat_factor: f64,
+    min_area_factor: f64,
+    min_circularity: f64,
+    otsu_min: u8,
+    otsu_max: u8,
+    dist_erosion_factor: f64,
 ) -> PyResult<(Py<PyArray2<u8>>, Py<PyArray2<u8>>)> {
     // ── Schritt 0: Eingabe-Validierung ─────────────────────────────────────
     let array = gray_array.as_array();
@@ -897,11 +1065,14 @@ fn process_thermal_pipeline<'py>(
             // Owned copy erzeugen (nötig da ArrayView2 nicht Send-sicher über thread boundaries)
             let img: ImageMatrix = img_view.to_owned();
 
+            // ── Feature A-0: Rauschunterdrückung (Box-Blur-Vorfilter) ──────
+            let img = box_blur_3x3(&img);
+
             // ── Feature A: Dynamische Kernel-Größen ──────────────────────
             // Top-Hat-Kernel: 5 % der Bildbreite (passend zu realen Thermokameras
             // mit 160–320px Auflösung, wo Hotspots typisch 10–50 Pixel groß sind).
             // Bei 640px Breite: 5 % = 33px Kernel.
-            let kernel_large = compute_odd_kernel(width, 0.05);
+            let kernel_large = compute_odd_kernel(width, tophat_factor);
             // Geometriefilter-Referenzgröße (nicht für Morph-Ops genutzt, nur als Parameter)
             let kernel_small = compute_odd_kernel(width, 0.02).max(3);
 
@@ -911,7 +1082,8 @@ fn process_thermal_pipeline<'py>(
             );
 
             // ── Feature B: Adaptive Body-Mask via Distanztransformation ──
-            let mask = extract_body_mask(&img)
+            // Gibt nun auch die Distanzkarte zurück (für Rand-Hotspot-Filter)
+            let (mask, dist_map) = extract_body_mask(&img, otsu_min, otsu_max, dist_erosion_factor)
                 .map_err(|e| format!("Body-Mask Fehler: {}", e))?;
 
             let body_pixel_count = mask.iter().filter(|&&px| px > 0).count();
@@ -928,8 +1100,8 @@ fn process_thermal_pipeline<'py>(
             let diff_img = calculate_tophat_difference(&img, &mask, kernel_large)
                 .map_err(|e| format!("TopHat Fehler: {}", e))?;
 
-            // ── Feature D: Statistischer Schwellenwert µ + 3.0σ + Absolutwert-Filter ──
-            let binary_raw = threshold_statistical(&img, &diff_img, &mask, 3.0)
+            // ── Feature D: Statistischer Schwellenwert µ + k·σ ───────────
+            let binary_raw = threshold_statistical(&img, &diff_img, &mask, sigma_k)
                 .map_err(|e| format!("Schwellenwert Fehler: {}", e))?;
 
             let raw_hotspot_count = binary_raw.iter().filter(|&&px| px > 0).count();
@@ -939,8 +1111,16 @@ fn process_thermal_pipeline<'py>(
             );
 
             // ── Feature E: Geometrischer Rauschfilter ─────────────────────
-            let final_mask = filter_geometric(&binary_raw, &mask, kernel_small)
-                .map_err(|e| format!("Geometriefilter Fehler: {}", e))?;
+            // min_dist_from_border: Hotspot-Komponenten müssen mindestens 0.8% der
+            // Bildbreite vom Maskenrand entfernt sein. Rand-Artefakte (Knöchel, Fersen)
+            // liegen direkt an der Körper-Hintergrund-Grenze (dist ≈ 0-8px).
+            // Echter entzündeter Zeh liegt im Inneren des Zehenbereichs (dist > 4px).
+            let min_dist_from_border = (width as f64 * 0.005).max(4.0);
+            let final_mask = filter_geometric(
+                &binary_raw, &mask, &dist_map,
+                min_area_factor, min_circularity, min_dist_from_border
+            )
+            .map_err(|e| format!("Geometriefilter Fehler: {}", e))?;
 
             let final_hotspot_count = final_mask.iter().filter(|&&px| px > 0).count();
             println!(
@@ -1002,8 +1182,60 @@ fn ignite_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         "__backend__",
         format!("CPU+rayon ({} Kerne, Rust-native)", num_threads),
     )?;
-    m.add("__version__", "0.1.0")?;
+    // Version wird automatisch aus Cargo.toml zur Kompilierzeit gelesen.
+    // Damit ist Versionskonsistenz zwischen Cargo.toml und dem Python-Modul garantiert.
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("__author__", "Ignite Team – Jugend forscht")?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn naive_dilate_1d(data: &[u8], radius: usize) -> Vec<u8> {
+        let n = data.len();
+        let mut result = vec![0u8; n];
+        for i in 0..n {
+            let start = i.saturating_sub(radius);
+            let end = (i + radius + 1).min(n);
+            result[i] = data[start..end].iter().cloned().max().unwrap_or(0);
+        }
+        result
+    }
+
+    fn naive_erode_1d(data: &[u8], radius: usize) -> Vec<u8> {
+        let n = data.len();
+        let mut result = vec![255u8; n];
+        for i in 0..n {
+            let start = i.saturating_sub(radius);
+            let end = (i + radius + 1).min(n);
+            result[i] = data[start..end].iter().cloned().min().unwrap_or(0);
+        }
+        result
+    }
+
+    #[test]
+    fn test_dilate_and_erode_monotone_deque() {
+        let test_cases = vec![
+            (vec![1, 3, 2, 4, 3], 1),
+            (vec![10, 20, 30, 40, 50, 40, 30, 20, 10], 2),
+            (vec![5, 5, 5, 5, 5], 3),
+            (vec![1, 2, 3, 4, 5, 6, 7, 8, 9], 4),
+            (vec![9, 8, 7, 6, 5, 4, 3, 2, 1], 1),
+            (vec![1, 100, 2, 100, 3, 100, 4], 2),
+            (vec![255, 0, 255, 0, 255], 1),
+        ];
+
+        for (data, radius) in test_cases {
+            let naive_d = naive_dilate_1d(&data, radius);
+            let opt_d = dilate_1d(&data, radius);
+            assert_eq!(naive_d, opt_d, "Dilation test failed for data={:?} and radius={}", data, radius);
+
+            let naive_e = naive_erode_1d(&data, radius);
+            let opt_e = erode_1d(&data, radius);
+            assert_eq!(naive_e, opt_e, "Erosion test failed for data={:?} and radius={}", data, radius);
+        }
+    }
 }
