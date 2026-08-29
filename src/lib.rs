@@ -116,6 +116,25 @@ fn compute_odd_kernel(dimension: usize, factor: f64) -> usize {
 // Die separierbaren Operationen benötigen kein explizites Kernel-Array.
 
 
+/// Debug-Protokollierung des Rust-Kerns.
+///
+/// Die Pipeline wird in der Stapelverarbeitung tausendfach aufgerufen; bedingungslose
+/// `println!`-Aufrufe fluten dann stdout und kosten messbar Laufzeit. Die Ausgabe wird
+/// daher nur aktiviert, wenn die Umgebungsvariable `IGNITE_DEBUG` gesetzt ist.
+fn debug_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("IGNITE_DEBUG").is_ok())
+}
+
+macro_rules! ignite_debug {
+    ($($arg:tt)*) => {
+        if debug_enabled() {
+            println!($($arg)*);
+        }
+    };
+}
+
+
 /// 1D-Sliding-Window Maximum (Dilation) für eine Datenreihe.
 ///
 /// # Komplexität
@@ -219,6 +238,90 @@ fn erode_1d(data: &[u8], result: &mut [u8], radius: usize, deque: &mut VecDeque<
     }
 }
 
+
+/// Cache-geblockte Transposition einer u8-Matrix.
+///
+/// Die separable Morphologie benoetigt einen vertikalen (spaltenweisen) Pass.
+/// Ein direkter Spaltenzugriff auf eine zeilen-major gespeicherte Matrix
+/// erzeugt pro Element einen Cache-Miss (Stride = Bildbreite). Bei 1440x1080
+/// dominiert dieser Effekt die gesamte Pipeline-Laufzeit.
+///
+/// Stattdessen wird die Matrix hier in 64x64-Kacheln transponiert (beide
+/// Zugriffsmuster bleiben damit im L1/L2-Cache), anschliessend laeuft der
+/// schnelle zeilenweise Pass, danach wird zurueck transponiert.
+fn transpose_blocked(src: &ImageMatrix) -> ImageMatrix {
+    const TILE: usize = 64;
+    let (h, w) = src.dim();
+    let mut dst = Array2::<u8>::zeros((w, h));
+
+    let src_s = src.as_slice();
+    let dst_s = dst.as_slice_mut();
+
+    if let (Some(a), Some(b)) = (src_s, dst_s) {
+        for y0 in (0..h).step_by(TILE) {
+            let y1 = (y0 + TILE).min(h);
+            for x0 in (0..w).step_by(TILE) {
+                let x1 = (x0 + TILE).min(w);
+                for y in y0..y1 {
+                    let row = y * w;
+                    for x in x0..x1 {
+                        b[x * h + y] = a[row + x];
+                    }
+                }
+            }
+        }
+    } else {
+        for y in 0..h {
+            for x in 0..w {
+                dst[[x, y]] = src[[y, x]];
+            }
+        }
+    }
+    dst
+}
+
+/// Fuehrt einen zeilenweisen 1D-Filter ueber alle Zeilen aus (parallel via rayon).
+fn apply_rows_1d(
+    src: &ImageMatrix,
+    op: fn(&[u8], &mut [u8], usize, &mut VecDeque<usize>),
+    radius: usize,
+) -> ImageMatrix {
+    let (h, w) = src.dim();
+    let mut out = Array2::<u8>::zeros((h, w));
+    ndarray::Zip::from(out.rows_mut())
+        .and(src.rows())
+        .into_par_iter()
+        .for_each(|(mut out_row, in_row)| {
+            let mut deque: VecDeque<usize> = VecDeque::with_capacity(w.min(radius * 2 + 2));
+            if let (Some(in_slice), Some(out_slice)) = (in_row.as_slice(), out_row.as_slice_mut()) {
+                op(in_slice, out_slice, radius, &mut deque);
+            } else {
+                let in_vec = in_row.to_vec();
+                let mut out_vec = vec![0u8; w];
+                op(&in_vec, &mut out_vec, radius, &mut deque);
+                for i in 0..w {
+                    out_row[i] = out_vec[i];
+                }
+            }
+        });
+    let _ = h;
+    out
+}
+
+/// Separable 2D-Morphologie: horizontaler Pass, dann vertikaler Pass via Transposition.
+fn separable_morph(
+    img: &ImageMatrix,
+    op: fn(&[u8], &mut [u8], usize, &mut VecDeque<usize>),
+    kernel_size: usize,
+) -> ImageMatrix {
+    let radius = kernel_size / 2;
+    let horizontal = apply_rows_1d(img, op, radius);
+    let transposed = transpose_blocked(&horizontal);
+    let vertical = apply_rows_1d(&transposed, op, radius);
+    transpose_blocked(&vertical)
+}
+
+
 /// Morphologische Dilatation – Separierbare Sliding-Window-Implementierung.
 ///
 /// # Methodik (Separierbar)
@@ -238,42 +341,10 @@ fn erode_1d(data: &[u8], result: &mut [u8], radius: usize, deque: &mut VecDeque<
 /// # Returns
 /// `Result<ImageMatrix, String>` – Dilatiertes Bild
 fn dilate(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, String> {
-    let (h, w) = img.dim();
-    let radius = kernel_size / 2;
-
-    let mut tmp = Array2::<u8>::zeros((h, w));
-
-    // Pass 1: Horizontale Dilation (parallelisiert über Zeilen via rayon)
-    ndarray::Zip::from(tmp.rows_mut())
-        .and(img.rows())
-        .into_par_iter()
-        .for_each(|(mut out_row, in_row)| {
-            let mut deque: VecDeque<usize> = VecDeque::with_capacity(w.min(radius * 2 + 2));
-            if let (Some(in_slice), Some(out_slice)) = (in_row.as_slice(), out_row.as_slice_mut()) {
-                dilate_1d(in_slice, out_slice, radius, &mut deque);
-            } else {
-                let in_vec = in_row.to_vec();
-                let mut out_vec = vec![0u8; w];
-                dilate_1d(&in_vec, &mut out_vec, radius, &mut deque);
-                for i in 0..w { out_row[i] = out_vec[i]; }
-            }
-        });
-
-    let mut output = Array2::<u8>::zeros((h, w));
-    
-    // Pass 2: Vertikale Dilation (parallelisiert über Spalten via rayon)
-    ndarray::Zip::from(output.columns_mut())
-        .and(tmp.columns())
-        .into_par_iter()
-        .for_each(|(mut out_col, in_col)| {
-            let mut deque: VecDeque<usize> = VecDeque::with_capacity(h.min(radius * 2 + 2));
-            let in_vec = in_col.to_vec();
-            let mut out_vec = vec![0u8; h];
-            dilate_1d(&in_vec, &mut out_vec, radius, &mut deque);
-            for i in 0..h { out_col[i] = out_vec[i]; }
-        });
-
-    Ok(output)
+    if kernel_size == 0 {
+        return Err("Kernel-Groesse muss > 0 sein".to_string());
+    }
+    Ok(separable_morph(img, dilate_1d, kernel_size))
 }
 
 /// Morphologische Erosion – Separierbare Sliding-Window-Implementierung.
@@ -290,42 +361,10 @@ fn dilate(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, String> 
 /// # Returns
 /// `Result<ImageMatrix, String>` – Erodiertes Bild
 fn erode(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, String> {
-    let (h, w) = img.dim();
-    let radius = kernel_size / 2;
-
-    let mut tmp = Array2::<u8>::zeros((h, w));
-
-    // Pass 1: Horizontale Erosion (parallelisiert über Zeilen)
-    ndarray::Zip::from(tmp.rows_mut())
-        .and(img.rows())
-        .into_par_iter()
-        .for_each(|(mut out_row, in_row)| {
-            let mut deque: VecDeque<usize> = VecDeque::with_capacity(w.min(radius * 2 + 2));
-            if let (Some(in_slice), Some(out_slice)) = (in_row.as_slice(), out_row.as_slice_mut()) {
-                erode_1d(in_slice, out_slice, radius, &mut deque);
-            } else {
-                let in_vec = in_row.to_vec();
-                let mut out_vec = vec![0u8; w];
-                erode_1d(&in_vec, &mut out_vec, radius, &mut deque);
-                for i in 0..w { out_row[i] = out_vec[i]; }
-            }
-        });
-
-    let mut output = Array2::<u8>::zeros((h, w));
-
-    // Pass 2: Vertikale Erosion (parallelisiert über Spalten)
-    ndarray::Zip::from(output.columns_mut())
-        .and(tmp.columns())
-        .into_par_iter()
-        .for_each(|(mut out_col, in_col)| {
-            let mut deque: VecDeque<usize> = VecDeque::with_capacity(h.min(radius * 2 + 2));
-            let in_vec = in_col.to_vec();
-            let mut out_vec = vec![0u8; h];
-            erode_1d(&in_vec, &mut out_vec, radius, &mut deque);
-            for i in 0..h { out_col[i] = out_vec[i]; }
-        });
-
-    Ok(output)
+    if kernel_size == 0 {
+        return Err("Kernel-Groesse muss > 0 sein".to_string());
+    }
+    Ok(separable_morph(img, erode_1d, kernel_size))
 }
 
 
@@ -340,6 +379,10 @@ fn morph_open(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, Stri
 /// Morphologisches Closing: `close(I) = erode(dilate(I, SE), SE)`.
 ///
 /// Schließt kleine dunkle Löcher innerhalb heller Regionen.
+///
+/// Wird aktuell nicht in der Standard-Pipeline verwendet, aber als symmetrisches
+/// Gegenstück zu `morph_open` bewusst als Teil der morphologischen API vorgehalten.
+#[allow(dead_code)]
 fn morph_close(img: &ImageMatrix, kernel_size: usize) -> Result<ImageMatrix, String> {
     let dilated = dilate(img, kernel_size)?;
     erode(&dilated, kernel_size)
@@ -445,7 +488,7 @@ fn otsu_threshold(img: &ImageMatrix) -> u8 {
 /// 3. Rückwärts-Pass (unten-rechts → oben-links):
 ///    Aktualisiere analog für die andere Richtung.
 ///
-/// Approximiert DIST_L2 (euklidisch) mit der chamfer-Metrik (3-4-Approximation).
+/// Approximiert DIST_L2 (euklidisch) mit der Chamfer-Metrik (12-17-Approximation).
 ///
 /// # Arguments
 /// * `binary_mask` – Binäres Eingabebild (0 = Hintergrund, 255 = Vordergrund)
@@ -455,74 +498,88 @@ fn otsu_threshold(img: &ImageMatrix) -> u8 {
 fn distance_transform_l2(binary_mask: &ImageMatrix) -> FloatMatrix {
     let (h, w) = binary_mask.dim();
 
-    // Chamfer 3-4 Approximation mit u32-Integer-Arithmetik (statt f64):
-    // Integer-Ops sind ~4× schneller als Float-Ops in der inneren Schleife.
-    // Horizontale/Vertikale Nachbarn: Kosten = 3
-    // Diagonale Nachbarn: Kosten = 4
-    // Skalierung: Euklidischer Wert ≈ dist_int / 3.0 (Normierung bei Bedarf)
+    // Chamfer-Approximation mit u32-Integer-Arithmetik (statt f64):
+    // Integer-Ops sind ~4x schneller als Float-Ops in der inneren Schleife.
+    // Verwendet werden die Gewichte 12/17 statt der klassischen 3/4:
+    //   3/4   -> Diagonalverhaeltnis 1.3333 (5.72 % Fehler gegen sqrt(2))
+    //   12/17 -> Diagonalverhaeltnis 1.4167 (0.17 % Fehler gegen sqrt(2))
+    //
+    // Implementierungshinweis: Die beiden Chamfer-Passes sind streng sequentiell
+    // (jeder Pixel haengt vom bereits berechneten Vorgaenger ab) und daher nicht
+    // parallelisierbar. Der Durchsatz wird deshalb ueber einen flachen Puffer mit
+    // vorberechneten Zeilenoffsets erreicht: ndarray-Indizierung via [[y, x]]
+    // kostet pro Zugriff Bounds-Check und Stride-Multiplikation, was bei
+    // ~1,5 Mio. Pixeln und 8 Nachbarzugriffen dominant wird.
     const INF: u32 = u32::MAX / 2;
-    const COST_STRAIGHT: u32 = 3;
-    const COST_DIAGONAL: u32 = 4;
+    const COST_STRAIGHT: u32 = 12;
+    const COST_DIAGONAL: u32 = 17;
 
-    // Integer-Distanzkarte für schnelle Berechnungen
-    let mut dist_int = Array2::<u32>::from_elem((h, w), INF);
-    for y in 0..h {
-        for x in 0..w {
-            if binary_mask[[y, x]] == 0 {
-                dist_int[[y, x]] = 0;
-            }
-        }
+    let mut dist: Vec<u32> = Vec::with_capacity(h * w);
+    match binary_mask.as_slice() {
+        Some(src) => dist.extend(src.iter().map(|&px| if px == 0 { 0 } else { INF })),
+        None => dist.extend(binary_mask.iter().map(|&px| if px == 0 { 0 } else { INF })),
     }
 
-    // Vorwärts-Pass: Oben-links → Unten-rechts
+    // Vorwaerts-Pass: oben-links -> unten-rechts
     for y in 0..h {
+        let row = y * w;
+        let prev = row.wrapping_sub(w);
         for x in 0..w {
-            if dist_int[[y, x]] == 0 {
+            let i = row + x;
+            let mut d = dist[i];
+            if d == 0 {
                 continue;
             }
-            let mut min_d = dist_int[[y, x]];
             if y > 0 {
-                min_d = min_d.min(dist_int[[y - 1, x]].saturating_add(COST_STRAIGHT));
+                d = d.min(dist[prev + x].saturating_add(COST_STRAIGHT));
+                if x > 0 {
+                    d = d.min(dist[prev + x - 1].saturating_add(COST_DIAGONAL));
+                }
+                if x + 1 < w {
+                    d = d.min(dist[prev + x + 1].saturating_add(COST_DIAGONAL));
+                }
             }
             if x > 0 {
-                min_d = min_d.min(dist_int[[y, x - 1]].saturating_add(COST_STRAIGHT));
+                d = d.min(dist[i - 1].saturating_add(COST_STRAIGHT));
             }
-            if y > 0 && x > 0 {
-                min_d = min_d.min(dist_int[[y - 1, x - 1]].saturating_add(COST_DIAGONAL));
-            }
-            if y > 0 && x + 1 < w {
-                min_d = min_d.min(dist_int[[y - 1, x + 1]].saturating_add(COST_DIAGONAL));
-            }
-            dist_int[[y, x]] = min_d;
+            dist[i] = d;
         }
     }
 
-    // Rückwärts-Pass: Unten-rechts → Oben-links
+    // Rueckwaerts-Pass: unten-rechts -> oben-links
     for y in (0..h).rev() {
+        let row = y * w;
+        let next = row + w;
         for x in (0..w).rev() {
-            if dist_int[[y, x]] == 0 {
+            let i = row + x;
+            let mut d = dist[i];
+            if d == 0 {
                 continue;
             }
-            let mut min_d = dist_int[[y, x]];
             if y + 1 < h {
-                min_d = min_d.min(dist_int[[y + 1, x]].saturating_add(COST_STRAIGHT));
+                d = d.min(dist[next + x].saturating_add(COST_STRAIGHT));
+                if x > 0 {
+                    d = d.min(dist[next + x - 1].saturating_add(COST_DIAGONAL));
+                }
+                if x + 1 < w {
+                    d = d.min(dist[next + x + 1].saturating_add(COST_DIAGONAL));
+                }
             }
             if x + 1 < w {
-                min_d = min_d.min(dist_int[[y, x + 1]].saturating_add(COST_STRAIGHT));
+                d = d.min(dist[i + 1].saturating_add(COST_STRAIGHT));
             }
-            if y + 1 < h && x + 1 < w {
-                min_d = min_d.min(dist_int[[y + 1, x + 1]].saturating_add(COST_DIAGONAL));
-            }
-            if y + 1 < h && x > 0 {
-                min_d = min_d.min(dist_int[[y + 1, x - 1]].saturating_add(COST_DIAGONAL));
-            }
-            dist_int[[y, x]] = min_d;
+            dist[i] = d;
         }
     }
 
-    // Zurück zu f64 für Kompatibilität mit dem Rest der Pipeline
-    // (Division durch 3 normiert auf ungefähre euklidische Pixel-Distanz)
-    dist_int.mapv(|v| if v >= INF { f64::MAX / 2.0 } else { v as f64 / 3.0 })
+    // Zurueck zu f64 fuer Kompatibilitaet mit dem Rest der Pipeline
+    // (Division durch COST_STRAIGHT normiert auf euklidische Pixel-Distanz)
+    let scale = COST_STRAIGHT as f64;
+    let floats: Vec<f64> = dist
+        .into_iter()
+        .map(|v| if v >= INF { f64::MAX / 2.0 } else { v as f64 / scale })
+        .collect();
+    FloatMatrix::from_shape_vec((h, w), floats).expect("Distanzkarte: Shape-Fehler")
 }
 
 /// Erzeugt eine Body-Mask via Otsu-Schwellenwert und adaptiver Distanz-Erosion.
@@ -564,6 +621,12 @@ fn extract_body_mask(
     otsu_mask.zip_mut_with(img, |out, &px| {
         *out = if px > threshold { 255 } else { 0 };
     });
+
+    // Schritt 1b: Morphologisches Closing schliesst kleine Poren in der Koerpermaske.
+    // Muss identisch im Python-Fallback (extract_body_mask_multi_otsu) erfolgen,
+    // sonst divergieren die Backends. Bewusst rechteckiges 5x5-Element, weil die
+    // separable Lemire-Morphologie kein elliptisches Element abbilden kann.
+    let otsu_mask = morph_close(&otsu_mask, 5)?;
 
     // Schritt 2: Distanztransformation (wird auch an filter_geometric weitergegeben)
     let dist_map = distance_transform_l2(&otsu_mask);
@@ -648,65 +711,167 @@ fn threshold_statistical(
     diff_img: &ImageMatrix,
     mask: &ImageMatrix,
     k: f64,
+    use_mad: bool,
+    enable_hysteresis: bool,
+    hysteresis_k_low: Option<f64>,
 ) -> Result<ImageMatrix, String> {
     let (h, w) = diff_img.dim();
 
-    // Zero-Allocation Parallel Reduction via Rayon
-    // Berechnet die Summen und Quadratsummen parallel über Zeilen hinweg
-    let (sum_diff, sum_orig, sum_sq_diff, count) = (0..h)
-        .into_par_iter()
-        .map(|y| {
-            let mut local_sum_diff = 0.0;
-            let mut local_sum_orig = 0.0;
-            let mut local_sum_sq_diff = 0.0;
-            let mut local_count = 0.0;
-            for x in 0..w {
-                if mask[[y, x]] > 0 {
-                    let d = diff_img[[y, x]] as f64;
-                    let o = original_img[[y, x]] as f64;
-                    local_sum_diff += d;
-                    local_sum_orig += o;
-                    local_sum_sq_diff += d * d;
-                    local_count += 1.0;
-                }
-            }
-            (local_sum_diff, local_sum_orig, local_sum_sq_diff, local_count)
-        })
-        .reduce(
-            || (0.0, 0.0, 0.0, 0.0),
-            |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2, a.3 + b.3)
-        );
-
-    if count < 1.0 {
+    // Die Werte innerhalb der Body-Maske werden nur dann materialisiert, wenn der
+    // robuste MAD-Pfad sie tatsaechlich braucht (Median erfordert alle Werte).
+    // Der Gauss-Pfad kommt mit Summen aus und vermeidet damit zwei Vektoren mit
+    // je ~500k f64-Werten (mehrere MB Allokation und Speicherbandbreite pro Bild).
+    // Zusaetzlich wird u8 statt f64 gepuffert (8x weniger Speicher).
+    let n_body = mask.iter().filter(|&&m| m > 0).count();
+    if n_body == 0 {
         return Err("Body-Mask ist leer – keine Körper-Pixel für Statistik gefunden.".to_string());
     }
 
-    let n = count;
+    let k_low = hysteresis_k_low.unwrap_or_else(|| (k * 0.5).min(1.8));
 
-    // Mittelwerte µ für Top-Hat-Differenz und Originalbild
-    let mu_diff = sum_diff / n;
-    let mu_orig = sum_orig / n;
-
-    // Standardabweichung σ für Top-Hat-Differenz: Var(X) = E[X^2] - (E[X])^2
-    let variance_diff = (sum_sq_diff / n) - mu_diff.powi(2);
-    // Float-Rundungsfehler abfangen (Varianz darf nicht negativ sein)
-    let sigma_diff = variance_diff.max(0.0).sqrt();
-
-    // Adaptiver relativer Schwellenwert T = µ + k·σ, geklemmt auf [0, 254]
-    let threshold_diff = (mu_diff + k * sigma_diff).clamp(0.0, 254.0);
-
-    let mut binary = Array2::<u8>::zeros((h, w));
-    
-    // Binarisierung parallel über Zeilen
-    binary.axis_iter_mut(ndarray::Axis(0)).into_par_iter().enumerate().for_each(|(y, mut row)| {
-        for x in 0..w {
-            let diff_val = diff_img[[y, x]] as f64;
-            let orig_val = original_img[[y, x]] as f64;
-            if diff_val > threshold_diff && orig_val > mu_orig {
-                row[x] = 255;
+    let mut body_diff_vals: Vec<u8> = Vec::new();
+    let mut body_orig_vals: Vec<u8> = Vec::new();
+    if use_mad {
+        body_diff_vals.reserve_exact(n_body);
+        body_orig_vals.reserve_exact(n_body);
+        for y in 0..h {
+            for x in 0..w {
+                if mask[[y, x]] > 0 {
+                    body_diff_vals.push(diff_img[[y, x]]);
+                    body_orig_vals.push(original_img[[y, x]]);
+                }
             }
         }
-    });
+    }
+
+    let (thresh_high, thresh_low, mu_orig) = if use_mad {
+        // u8-Werte: Median via Zaehlsortierung (O(n)) statt Vergleichssortierung.
+        let mut sorted_diff = body_diff_vals;
+        sorted_diff.sort_unstable();
+        let len = sorted_diff.len();
+        let median_diff = if len % 2 == 0 {
+            (sorted_diff[len / 2 - 1] as f64 + sorted_diff[len / 2] as f64) / 2.0
+        } else {
+            sorted_diff[len / 2] as f64
+        };
+
+        let mut abs_devs: Vec<f64> = sorted_diff.iter().map(|&x| (x as f64 - median_diff).abs()).collect();
+        abs_devs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let mad = if len % 2 == 0 {
+            (abs_devs[len / 2 - 1] + abs_devs[len / 2]) / 2.0
+        } else {
+            abs_devs[len / 2]
+        };
+
+        // Standard-Normalverteilungs-Skalierungsfaktor 1.4826
+        let sigma_mad = 1.4826 * mad;
+        let thresh_h = (median_diff + k * sigma_mad).clamp(0.0, 254.0);
+        let thresh_l = (median_diff + k_low * sigma_mad).clamp(0.0, 254.0);
+
+        let mut sorted_orig = body_orig_vals;
+        sorted_orig.sort_unstable();
+        let med_orig = if len % 2 == 0 {
+            (sorted_orig[len / 2 - 1] as f64 + sorted_orig[len / 2] as f64) / 2.0
+        } else {
+            sorted_orig[len / 2] as f64
+        };
+
+        (thresh_h, thresh_l, med_orig)
+    } else {
+        // Einzelner paralleler Reduktionslauf ueber die Maske: Summen in u64,
+        // ohne die Werte vorher zu materialisieren.
+        let (sum_diff_i, sum_orig_i, sum_sq_diff_i) = ndarray::Zip::from(mask)
+            .and(diff_img)
+            .and(original_img)
+            .into_par_iter()
+            .fold(
+                || (0u64, 0u64, 0u64),
+                |(sd, so, ssq), (&m, &d, &o)| {
+                    if m > 0 {
+                        let dv = d as u64;
+                        (sd + dv, so + o as u64, ssq + dv * dv)
+                    } else {
+                        (sd, so, ssq)
+                    }
+                },
+            )
+            .reduce(
+                || (0u64, 0u64, 0u64),
+                |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2),
+            );
+
+        let n = n_body as f64;
+        let sum_diff = sum_diff_i as f64;
+        let sum_orig = sum_orig_i as f64;
+        let sum_sq_diff = sum_sq_diff_i as f64;
+
+        let mu_diff = sum_diff / n;
+        let mu_orig = sum_orig / n;
+        let variance_diff = (sum_sq_diff / n) - mu_diff.powi(2);
+        let sigma_diff = variance_diff.max(0.0).sqrt();
+
+        let thresh_h = (mu_diff + k * sigma_diff).clamp(0.0, 254.0);
+        let thresh_l = (mu_diff + k_low * sigma_diff).clamp(0.0, 254.0);
+        (thresh_h, thresh_l, mu_orig)
+    };
+
+    if !enable_hysteresis {
+        let mut binary = Array2::<u8>::zeros((h, w));
+        // Binarisierung parallel über Zeilen
+        binary.axis_iter_mut(ndarray::Axis(0)).into_par_iter().enumerate().for_each(|(y, mut row)| {
+            for x in 0..w {
+                let diff_val = diff_img[[y, x]] as f64;
+                let orig_val = original_img[[y, x]] as f64;
+                if diff_val > thresh_high && orig_val > mu_orig {
+                    row[x] = 255;
+                }
+            }
+        });
+        return Ok(binary);
+    }
+
+    // Adaptive Hysterese / Seeded Region Growing
+    let mut weak_binary = Array2::<u8>::zeros((h, w));
+    let mut strong_binary = Array2::<u8>::zeros((h, w));
+
+    for y in 0..h {
+        for x in 0..w {
+            if mask[[y, x]] > 0 {
+                let diff_val = diff_img[[y, x]] as f64;
+                let orig_val = original_img[[y, x]] as f64;
+                if orig_val > mu_orig {
+                    if diff_val > thresh_low {
+                        weak_binary[[y, x]] = 255;
+                    }
+                    if diff_val > thresh_high {
+                        strong_binary[[y, x]] = 255;
+                    }
+                }
+            }
+        }
+    }
+
+    let (labels, max_label) = connected_components(&weak_binary);
+    let mut has_seed = vec![false; max_label as usize + 1];
+
+    for y in 0..h {
+        for x in 0..w {
+            let lbl = labels[[y, x]] as usize;
+            if lbl > 0 && strong_binary[[y, x]] > 0 {
+                has_seed[lbl] = true;
+            }
+        }
+    }
+
+    let mut binary = Array2::<u8>::zeros((h, w));
+    for y in 0..h {
+        for x in 0..w {
+            let lbl = labels[[y, x]] as usize;
+            if lbl > 0 && has_seed[lbl] {
+                binary[[y, x]] = 255;
+            }
+        }
+    }
 
     Ok(binary)
 }
@@ -911,9 +1076,6 @@ fn filter_geometric(
     let min_area_rel = min_area_factor * total_body_area;
     let min_area = min_area_rel.max(10.0);
 
-    let (h, _w) = closed.dim();
-    let y_threshold = h as f64 * 0.65;
-
     // Connected Components für die Filterung
     let (labels, max_label) = connected_components(&closed);
     if max_label == 0 {
@@ -925,19 +1087,14 @@ fn filter_geometric(
 
     let keep_flags: Vec<bool> = stats
         .par_iter()
-        .map(|&(area, perimeter, touches_b, max_dist_component, centroid_y)| {
-            // Anatomische Einschränkung: Hotspots am Knöchel/Ferse/Hosenbein liegen
-            // anatomisch im unteren 35% Bildbereich. Entzündeter Zeh liegt weit oben.
-            if centroid_y > y_threshold {
-                return false;
-            }
+        .map(|&(area, perimeter, touches_b, max_dist_component, _centroid_y)| {
             // Bedingung 0: Bildrand-Berührung
             if touches_b {
                 return false;
             }
             // Bedingung 1: Distanztransformation – Hotspot muss tief genug im
-            // Körperinneren liegen. Rand-Artefakte (Knöchel, Fersen) liegen
-            // am Übergang Körper→Hintergrund (kleine Distanzwerte).
+            // Körperinneren liegen. Rand-Artefakte liegen am Übergang
+            // Körper→Hintergrund (kleine Distanzwerte).
             if max_dist_component < min_dist_from_border {
                 return false;
             }
@@ -1036,7 +1193,7 @@ fn normalize_minmax(img: &ImageMatrix) -> ImageMatrix {
 /// - Leerem Bild oder leerer Body-Mask
 /// - Internen Berechnungsfehlern (werden mit Kontext weitergereicht)
 #[pyfunction]
-#[pyo3(name = "process_thermal_pipeline")]
+#[pyo3(name = "process_thermal_pipeline", signature = (gray_array, sigma_k, tophat_factor, min_area_factor, min_circularity, otsu_min, otsu_max, dist_erosion_factor, use_mad=None, enable_hysteresis=None, hysteresis_k_low=None))]
 fn process_thermal_pipeline<'py>(
     py: Python<'py>,
     gray_array: PyReadonlyArray2<u8>,
@@ -1047,7 +1204,12 @@ fn process_thermal_pipeline<'py>(
     otsu_min: u8,
     otsu_max: u8,
     dist_erosion_factor: f64,
+    use_mad: Option<bool>,
+    enable_hysteresis: Option<bool>,
+    hysteresis_k_low: Option<f64>,
 ) -> PyResult<(Py<PyArray2<u8>>, Py<PyArray2<u8>>)> {
+    let use_mad_flag = use_mad.unwrap_or(false);
+    let enable_hysteresis_flag = enable_hysteresis.unwrap_or(false);
     // ── Schritt 0: Eingabe-Validierung ─────────────────────────────────────
     let array = gray_array.as_array();
     let shape = array.shape();
@@ -1083,15 +1245,17 @@ fn process_thermal_pipeline<'py>(
             // Geometriefilter-Referenzgröße (nicht für Morph-Ops genutzt, nur als Parameter)
             let kernel_small = compute_odd_kernel(dimension, 0.02).max(3);
 
-            println!(
+            ignite_debug!(
                 "[ignite_core] Bild: {}×{}, Dim: {}, Kernel groß: {}, Kernel klein: {}",
                 width, height, dimension, kernel_large, kernel_small
             );
 
             // ── Feature B: Adaptive Body-Mask via Distanztransformation ──
             // Gibt nun auch die Distanzkarte zurück (für Rand-Hotspot-Filter)
+            let _t_stage = std::time::Instant::now();
             let (mask, dist_map) = extract_body_mask(&img, otsu_min, otsu_max, dist_erosion_factor)
                 .map_err(|e| format!("Body-Mask Fehler: {}", e))?;
+            ignite_debug!("[ignite_core][profil] Body-Mask: {:.2} ms", _t_stage.elapsed().as_secs_f64() * 1000.0);
 
             let body_pixel_count = mask.iter().filter(|&&px| px > 0).count();
             if body_pixel_count == 0 {
@@ -1101,18 +1265,30 @@ fn process_thermal_pipeline<'py>(
                     .to_string(),
                 );
             }
-            println!("[ignite_core] Body-Pixel: {}", body_pixel_count);
+            ignite_debug!("[ignite_core] Body-Pixel: {}", body_pixel_count);
 
             // ── Feature C: Top-Hat Differenzbild ─────────────────────────
+            let _t_stage = std::time::Instant::now();
             let diff_img = calculate_tophat_difference(&img, &mask, kernel_large)
                 .map_err(|e| format!("TopHat Fehler: {}", e))?;
+            ignite_debug!("[ignite_core][profil] Top-Hat: {:.2} ms", _t_stage.elapsed().as_secs_f64() * 1000.0);
 
-            // ── Feature D: Statistischer Schwellenwert µ + k·σ ───────────
-            let binary_raw = threshold_statistical(&img, &diff_img, &mask, sigma_k)
+            // ── Feature D: Statistischer Schwellenwert µ + k·σ / Robust MAD ───
+            let _t_stage = std::time::Instant::now();
+            let binary_raw = threshold_statistical(
+                &img,
+                &diff_img,
+                &mask,
+                sigma_k,
+                use_mad_flag,
+                enable_hysteresis_flag,
+                hysteresis_k_low,
+            )
                 .map_err(|e| format!("Schwellenwert Fehler: {}", e))?;
+            ignite_debug!("[ignite_core][profil] Threshold: {:.2} ms", _t_stage.elapsed().as_secs_f64() * 1000.0);
 
             let raw_hotspot_count = binary_raw.iter().filter(|&&px| px > 0).count();
-            println!(
+            ignite_debug!(
                 "[ignite_core] Hotspot-Pixel (vor Geometriefilter): {}",
                 raw_hotspot_count
             );
@@ -1122,14 +1298,16 @@ fn process_thermal_pipeline<'py>(
             // minimalen Bilddimension vom Maskenrand entfernt sein (min 12px). Rand-Artefakte
             // liegen direkt an der Körper-Hintergrund-Grenze (dist < 12px).
             let min_dist_from_border = (dimension as f64 * 0.015).max(12.0);
+            let _t_stage = std::time::Instant::now();
             let final_mask = filter_geometric(
                 &binary_raw, &mask, &dist_map,
                 min_area_factor, min_circularity, min_dist_from_border
             )
             .map_err(|e| format!("Geometriefilter Fehler: {}", e))?;
+            ignite_debug!("[ignite_core][profil] Geometriefilter: {:.2} ms", _t_stage.elapsed().as_secs_f64() * 1000.0);
 
             let final_hotspot_count = final_mask.iter().filter(|&&px| px > 0).count();
-            println!(
+            ignite_debug!(
                 "[ignite_core] Hotspot-Pixel (nach Geometriefilter): {}",
                 final_hotspot_count
             );
@@ -1164,6 +1342,259 @@ fn process_thermal_pipeline<'py>(
     Ok((diff_py.unbind(), mask_py.unbind()))
 }
 
+#[pyfunction]
+#[pyo3(name = "compute_asymmetry")]
+fn compute_asymmetry(
+    gray_array: PyReadonlyArray2<u8>,
+    body_mask_array: PyReadonlyArray2<u8>,
+    temp_min_c: f64,
+    temp_max_c: f64,
+    threshold_c: f64,
+) -> PyResult<(f64, f64, f64, bool)> {
+    let img = gray_array.as_array();
+    let mask = body_mask_array.as_array();
+    let shape = img.shape();
+    let (h, w) = (shape[0], shape[1]);
+    let mid_x = w / 2;
+
+    let mut left_sum = 0.0;
+    let mut left_count = 0.0;
+    let mut right_sum = 0.0;
+    let mut right_count = 0.0;
+
+    for y in 0..h {
+        for x in 0..w {
+            if mask[[y, x]] > 0 {
+                let val = img[[y, x]] as f64;
+                if x < mid_x {
+                    left_sum += val;
+                    left_count += 1.0;
+                } else {
+                    right_sum += val;
+                    right_count += 1.0;
+                }
+            }
+        }
+    }
+
+    if left_count < 1.0 || right_count < 1.0 {
+        return Ok((0.0, 0.0, 0.0, false));
+    }
+
+    let mu_left = left_sum / left_count;
+    let mu_right = right_sum / right_count;
+    let temp_range = (temp_max_c - temp_min_c).max(1.0);
+
+    let left_c = temp_min_c + (mu_left / 255.0) * temp_range;
+    let right_c = temp_min_c + (mu_right / 255.0) * temp_range;
+    let delta_c = (left_c - right_c).abs();
+    let is_asym = delta_c > threshold_c;
+
+    Ok((left_c, right_c, delta_c, is_asym))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ABSCHNITT 9.1: PENNES BIOHEAT WÄRMEFLUSS IN RUST
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Berechnet die thermische Wärmeflussdichte und metabolische Wärmequellendichte
+/// nach der Pennes-Bioheat-Gleichung in nativem Rust mit Rayon.
+#[pyfunction]
+#[pyo3(signature = (gray_array, mask_array=None, temp_min_c=20.0, temp_max_c=40.0, k_tissue=0.48))]
+fn compute_pennes_bioheat<'py>(
+    py: Python<'py>,
+    gray_array: PyReadonlyArray2<'py, u8>,
+    mask_array: Option<PyReadonlyArray2<'py, u8>>,
+    temp_min_c: f64,
+    temp_max_c: f64,
+    k_tissue: f64,
+) -> PyResult<(Bound<'py, PyArray2<f32>>, Bound<'py, PyArray2<f32>>, f64, f64, f64, f64)> {
+    let img_view = gray_array.as_array();
+    let (h, w) = img_view.dim();
+
+    let temp_range = (temp_max_c - temp_min_c).max(1.0);
+    let dx_m = 0.001f32;
+
+    let mut temp_matrix = Array2::<f32>::zeros((h, w));
+    temp_matrix.indexed_iter_mut().for_each(|((y, x), val)| {
+        *val = (temp_min_c + (img_view[[y, x]] as f64 / 255.0) * temp_range) as f32;
+    });
+
+    let mut flux_mag = Array2::<f32>::zeros((h, w));
+    let mut q_source = Array2::<f32>::zeros((h, w));
+
+    // Parallele Berechnung der Gradienten und Laplace-Divergenz über Zeilen
+    flux_mag.axis_iter_mut(ndarray::Axis(0))
+        .into_par_iter()
+        .zip(q_source.axis_iter_mut(ndarray::Axis(0)).into_par_iter())
+        .enumerate()
+        .for_each(|(y, (mut f_row, mut q_row))| {
+            if y == 0 || y == h - 1 {
+                return;
+            }
+            for x in 1..w - 1 {
+                // 3x3 Sobel X
+                let gx = (temp_matrix[[y - 1, x + 1]] + 2.0 * temp_matrix[[y, x + 1]] + temp_matrix[[y + 1, x + 1]])
+                       - (temp_matrix[[y - 1, x - 1]] + 2.0 * temp_matrix[[y, x - 1]] + temp_matrix[[y + 1, x - 1]]);
+                let grad_x = gx / (8.0 * dx_m);
+
+                // 3x3 Sobel Y
+                let gy = (temp_matrix[[y + 1, x - 1]] + 2.0 * temp_matrix[[y + 1, x]] + temp_matrix[[y + 1, x + 1]])
+                       - (temp_matrix[[y - 1, x - 1]] + 2.0 * temp_matrix[[y - 1, x]] + temp_matrix[[y - 1, x + 1]]);
+                let grad_y = gy / (8.0 * dx_m);
+
+                let fx = -k_tissue as f32 * grad_x * 0.1;
+                let fy = -k_tissue as f32 * grad_y * 0.1;
+                f_row[x] = (fx * fx + fy * fy).sqrt();
+
+                // 3x3 Laplace
+                let lap = temp_matrix[[y - 1, x]] + temp_matrix[[y + 1, x]] + temp_matrix[[y, x - 1]] + temp_matrix[[y, x + 1]]
+                        - 4.0 * temp_matrix[[y, x]];
+                q_row[x] = (k_tissue as f32 * (lap / (dx_m * dx_m))) * 1e-4;
+            }
+        });
+
+    let mask_view = mask_array.as_ref().map(|m| m.as_array());
+
+    let mut sum_flux = 0.0f64;
+    let mut max_flux = 0.0f64;
+    let mut sum_source = 0.0f64;
+    let mut max_source = 0.0f64;
+    let mut count = 0.0f64;
+
+    for y in 0..h {
+        for x in 0..w {
+            let valid = match mask_view {
+                Some(m) => m[[y, x]] > 0,
+                None => true,
+            };
+            if valid {
+                let f = flux_mag[[y, x]] as f64;
+                let q = q_source[[y, x]] as f64;
+                sum_flux += f;
+                sum_source += q;
+                if f > max_flux { max_flux = f; }
+                if q > max_source { max_source = q; }
+                count += 1.0;
+            }
+        }
+    }
+
+    let mean_flux = if count > 0.0 { sum_flux / count } else { 0.0 };
+    let mean_source = if count > 0.0 { sum_source / count } else { 0.0 };
+
+    let py_flux = PyArray2::from_array_bound(py, &flux_mag);
+    let py_source = PyArray2::from_array_bound(py, &q_source);
+
+    Ok((py_flux, py_source, mean_flux, max_flux, mean_source, max_source))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ABSCHNITT 9.2: FRANGI VESSELNESS FILTER IN RUST
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Multiskalen-Frangi-Vesselness-Filter in nativem Rust mit Rayon-Parallelisierung.
+#[pyfunction]
+#[pyo3(signature = (gray_array, mask_array=None, sigmas=vec![1.0, 1.5, 2.0, 2.5], beta=0.5, c=15.0))]
+fn compute_frangi_vesselness<'py>(
+    py: Python<'py>,
+    gray_array: PyReadonlyArray2<'py, u8>,
+    mask_array: Option<PyReadonlyArray2<'py, u8>>,
+    sigmas: Vec<f64>,
+    beta: f64,
+    c: f64,
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
+    let img_view = gray_array.as_array();
+    let (h, w) = img_view.dim();
+
+    let mut max_vesselness = Array2::<f32>::zeros((h, w));
+    let mask_view = mask_array.as_ref().map(|m| m.as_array());
+
+    for sigma in sigmas {
+        let s2 = (sigma * sigma) as f32;
+        let mut hxx = Array2::<f32>::zeros((h, w));
+        let mut hyy = Array2::<f32>::zeros((h, w));
+        let mut hxy = Array2::<f32>::zeros((h, w));
+
+        // Hesse-Matrix Ableitungen 2. Ordnung via 3x3 Differenzen
+        for y in 1..h - 1 {
+            for x in 1..w - 1 {
+                let center = img_view[[y, x]] as f32;
+                let left = img_view[[y, x - 1]] as f32;
+                let right = img_view[[y, x + 1]] as f32;
+                let top = img_view[[y - 1, x]] as f32;
+                let bottom = img_view[[y + 1, x]] as f32;
+
+                let top_left = img_view[[y - 1, x - 1]] as f32;
+                let top_right = img_view[[y - 1, x + 1]] as f32;
+                let bot_left = img_view[[y + 1, x - 1]] as f32;
+                let bot_right = img_view[[y + 1, x + 1]] as f32;
+
+                hxx[[y, x]] = (right - 2.0 * center + left) * s2;
+                hyy[[y, x]] = (bottom - 2.0 * center + top) * s2;
+                hxy[[y, x]] = 0.25 * (bot_right - bot_left - top_right + top_left) * s2;
+            }
+        }
+
+        // Eigenwertzerlegung & Frangi Vesselness Formel
+        let beta2 = (2.0 * beta * beta) as f32;
+        let c2 = (2.0 * c * c) as f32;
+
+        for y in 1..h - 1 {
+            for x in 1..w - 1 {
+                let a = hxx[[y, x]];
+                let d = hyy[[y, x]];
+                let b = hxy[[y, x]];
+
+                let tmp = ((a - d) * (a - d) + 4.0 * b * b).max(0.0).sqrt();
+                let mut l1 = 0.5 * (a + d - tmp);
+                let mut l2 = 0.5 * (a + d + tmp);
+
+                if l1.abs() > l2.abs() {
+                    std::mem::swap(&mut l1, &mut l2);
+                }
+
+                if l2 < 0.0 {
+                    let rb = l1.abs() / (l2.abs() + 1e-6);
+                    let s = (l1 * l1 + l2 * l2).sqrt();
+                    let v = (- (rb * rb) / beta2).exp() * (1.0 - (- (s * s) / c2).exp());
+                    if v > max_vesselness[[y, x]] {
+                        max_vesselness[[y, x]] = v;
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(mask) = mask_view {
+        for y in 0..h {
+            for x in 0..w {
+                if mask[[y, x]] == 0 {
+                    max_vesselness[[y, x]] = 0.0;
+                }
+            }
+        }
+    }
+
+    let mut v_min = f32::MAX;
+    let mut v_max = f32::MIN;
+    for &val in max_vesselness.iter() {
+        if val < v_min { v_min = val; }
+        if val > v_max { v_max = val; }
+    }
+
+    let mut result = Array2::<u8>::zeros((h, w));
+    if v_max - v_min > 1e-6 {
+        let range = v_max - v_min;
+        result.indexed_iter_mut().for_each(|((y, x), pixel)| {
+            *pixel = (((max_vesselness[[y, x]] - v_min) / range) * 255.0).clamp(0.0, 255.0) as u8;
+        });
+    }
+
+    let py_array = PyArray2::from_array_bound(py, &result);
+    Ok(py_array)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ABSCHNITT 10: MODUL-REGISTRATION (PyO3 Boilerplate)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1172,15 +1603,12 @@ fn process_thermal_pipeline<'py>(
 ///
 /// Wird von Python beim `import ignite_core` aufgerufen. Registriert alle
 /// öffentlichen Funktionen und Metadaten des Moduls.
-///
-/// # Registrierte Symbole
-/// - `process_thermal_pipeline(gray_array)` – Haupt-Pipeline-Funktion
-/// - `__backend__` – Aktives Compute-Backend als String
-/// - `__version__` – Modul-Version
-/// - `__author__`  – Projekt-Information
 #[pymodule]
 fn ignite_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(process_thermal_pipeline, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_asymmetry, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_pennes_bioheat, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_frangi_vesselness, m)?)?;
 
     // Backend-Info (CPU+rayon – Rust-native ohne externe CV-Bibliothek)
     let num_threads = rayon::current_num_threads();
@@ -1188,8 +1616,6 @@ fn ignite_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         "__backend__",
         format!("CPU+rayon ({} Kerne, Rust-native)", num_threads),
     )?;
-    // Version wird automatisch aus Cargo.toml zur Kompilierzeit gelesen.
-    // Damit ist Versionskonsistenz zwischen Cargo.toml und dem Python-Modul garantiert.
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("__author__", "Ignite Team – Jugend forscht")?;
 

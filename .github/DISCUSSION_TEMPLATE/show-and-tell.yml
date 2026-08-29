@@ -1,0 +1,14 @@
+title: "[SHOW & TELL]: "
+labels: ["show-and-tell"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Showcase thermal datasets, evaluations, or integrations you built with IGNITE!
+  - type: textarea
+    id: showcase
+    attributes:
+      label: Your Project / Analysis
+      description: Describe what you analyzed or built.
+    validations:
+      required: true
