@@ -79,11 +79,18 @@ class UpdateService:
     @classmethod
     def check_for_updates(
         cls,
-        current_version: str = "3.3.0",
+        current_version: Optional[str] = None,
         repo: str = DEFAULT_REPO,
         timeout: float = 8.0
     ) -> Optional[UpdateInfo]:
         """Fragt das neueste Release von GitHub ab und prüft auf Updates."""
+        if not current_version:
+            try:
+                import config
+                current_version = getattr(config, "APP_VERSION", getattr(config, "CANONICAL_APP_VERSION", None))
+            except Exception:
+                current_version = None
+
         api_url = f"https://api.github.com/repos/{repo}/releases/latest"
         req = urllib.request.Request(
             api_url,
@@ -212,8 +219,9 @@ class UpdateService:
             # Inno Setup Parameter:
             # /SP- : Bestätigungsdialog vor Installation überspringen
             # /CLOSEAPPLICATIONS : Laufende App vor Überschreiben beenden
+            # /FORCECLOSEAPPLICATIONS : Schließen aller Instanzen erzwingen
             # /RESTARTAPPLICATIONS : App nach erfolgreichem Update neu starten
-            args = [installer_path, "/SP-", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"]
+            args = [installer_path, "/SP-", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"]
             if is_silent:
                 args.append("/SILENT")
 
@@ -228,9 +236,9 @@ class UpdateService:
                 creationflags=flags,
                 close_fds=True
             )
-            # App sauber beenden
-            time.sleep(0.5)
-            sys.exit(0)
+            # App sofort und rückstandslos beenden, damit keine DLL-/Exe-Locks bestehen bleiben
+            time.sleep(0.3)
+            os._exit(0)
         else:
             # Linux: Dateimanager öffnen oder Berechtigung setzen
             try:
@@ -242,4 +250,4 @@ class UpdateService:
                 subprocess.Popen(["xdg-open", os.path.dirname(installer_path)])
             else:
                 subprocess.Popen([installer_path])
-            sys.exit(0)
+            os._exit(0)
