@@ -12,10 +12,10 @@ __pycache__/
 .pytest_cache/
 
 # Virtual Environments
-.venv/
-venv/
-env/
-ENV/
+**/.venv/
+**/venv/
+**/env/
+**/ENV/
 
 # Maturin & Build Artifacts
 /dist/
@@ -28,6 +28,7 @@ build/
 # Runtime-Logs
 /logs/
 *.log
+/core/pap_stage_masks/
 
 # IDEs & Systemdateien
 .idea/
@@ -38,18 +39,25 @@ desktop.ini
 
 # Installer & Binaries
 *.exe
+*.exe~
 *.msi
 /dist/
 /build/
+/release/
 /target/
 ignite_steps_output/
 *.spec
+*.obj
+*.ply
+*.stl
+noackjona-hash_*.json
 
 # .NET / C#
 **/bin/
 **/obj/
 *.user
 *.suo
+*_wpftmp*
 
 # Go
 core/ignite-core.exe
@@ -58,4 +66,15 @@ core/ignite-core.exe
 *.db
 *.sqlite
 *.db-journal
-*.db-wal
+*.db-wal
+
+# Temporary CLI outputs
+ergebnis.json
+test_output.json
+
+# LaTeX artifacts
+*.aux
+*.out
+*.toc
+docs/images/
+

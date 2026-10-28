@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"ignite-core/pkg/imageutil"
+	"ignite-core/pkg/morphology"
 )
 
 // SymmetryZone represents an anatomical zone with bilateral comparison metrics.
@@ -49,6 +50,8 @@ func AnalyzeBilateralSymmetry(leftImg, rightImg *imageutil.GrayMatrix, leftMask,
 	}
 
 	diffMap := imageutil.NewGrayMatrix(w, h)
+	morphology.AbsDiffVector(leftImg.Data, rightMirrored.Data, diffMap.Data)
+
 	var sumDelta float64
 	var maxDelta float32
 	var validPixels int
@@ -57,16 +60,15 @@ func AnalyzeBilateralSymmetry(leftImg, rightImg *imageutil.GrayMatrix, leftMask,
 		for x := 0; x < w; x++ {
 			idx := y*w + x
 			if leftMask != nil && leftMask.Data[idx] == 0 {
+				diffMap.Data[idx] = 0
 				continue
 			}
 			if rightMaskMirrored != nil && rightMaskMirrored.Data[idx] == 0 {
+				diffMap.Data[idx] = 0
 				continue
 			}
 
-			valL := float32(leftImg.Data[idx])
-			valR := float32(rightMirrored.Data[idx])
-			diff := float32(math.Abs(float64(valL - valR)))
-
+			diff := float32(diffMap.Data[idx])
 			if diff > maxDelta {
 				maxDelta = diff
 			}
@@ -84,16 +86,16 @@ func AnalyzeBilateralSymmetry(leftImg, rightImg *imageutil.GrayMatrix, leftMask,
 		meanDelta = float32(sumDelta / float64(validPixels))
 	}
 
-	// Anatomical zonal analysis (Heel: 0-25% height, Midfoot: 25-60%, Forefoot/Toes: 60-100%)
+	// Anatomical zonal analysis (Distal to Proximal: Toes/Hallux: 10-40%, Forefoot: 40-60%, Midfoot: 60-75%, Heel: 75-95%)
 	zoneDefs := []struct {
 		name string
 		y0   float64
 		y1   float64
 	}{
-		{"Ferse (Kalkaneus)", 0.0, 0.25},
-		{"Mittelfuß & Fußgewölbe", 0.25, 0.60},
-		{"Vorfuß & Mittelfußköpfchen", 0.60, 0.85},
-		{"Zehen & Hallux", 0.85, 1.0},
+		{"Zehen & Hallux (Großzehe)", 0.10, 0.40},
+		{"Vorfuß & Mittelfußköpfchen", 0.40, 0.60},
+		{"Mittelfuß & Fußgewölbe", 0.60, 0.75},
+		{"Ferse (Kalkaneus)", 0.75, 0.95},
 	}
 
 	zones := make([]SymmetryZone, 0, len(zoneDefs))
