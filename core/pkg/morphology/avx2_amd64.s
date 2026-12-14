@@ -282,7 +282,7 @@ done_mul:
     RET
 
 // func thresholdMaskAVX2(diff, orig, mask, dst *byte, count int, threshold, origMedian byte)
-TEXT ·thresholdMaskAVX2(SB), NOSPLIT, $0-48
+TEXT ·thresholdMaskAVX2(SB), NOSPLIT, $0-42
     MOVQ diff+0(FP), SI
     MOVQ orig+8(FP), DX
     MOVQ mask+16(FP), R8

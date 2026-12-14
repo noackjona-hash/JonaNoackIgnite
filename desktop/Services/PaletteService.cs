@@ -342,6 +342,7 @@ namespace Ignite.Desktop.Services
                 }
 
                 bool isDSA = (renderMode == VeinRenderMode.PureAngiography);
+                double denom = Math.Max(1, 255 - threshold);
 
                 for (int i = 0; i < basePixels.Length; i++)
                 {
@@ -352,7 +353,7 @@ namespace Ignite.Desktop.Services
                         // Digital Subtraction Angiography: black background with luminous vessels
                         if (v >= threshold)
                         {
-                            double norm = (v - threshold) / (double)(255 - threshold);
+                            double norm = threshold >= 255 ? 1.0 : (v - threshold) / denom;
                             byte lum = (byte)Math.Clamp((int)(norm * 255), 0, 255);
                             output[i] = (uint)((255 << 24) | (lum << 16) | (lum << 8) | 255); // Ice-white vascular lum
                         }
@@ -365,7 +366,7 @@ namespace Ignite.Desktop.Services
 
                     if (v >= threshold)
                     {
-                        double strength = (v - threshold) / (double)(255 - threshold);
+                        double strength = threshold >= 255 ? 1.0 : (v - threshold) / denom;
                         double alpha = Math.Clamp(strength * opacity * 1.4, 0.0, 1.0);
 
                         uint orig = basePixels[i];
@@ -502,6 +503,121 @@ namespace Ignite.Desktop.Services
 
             var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
             bmp.WritePixels(new System.Windows.Int32Rect(0, 0, width, height), output, width * 4, 0);
+            bmp.Freeze();
+            return bmp;
+        }
+
+        /// <summary>
+        /// Generates a vertical LUT colorbar gradient from raw value 255 (top row) down to 0 (bottom row).
+        /// </summary>
+        public static WriteableBitmap GenerateColorbarBitmap(
+            ColorPalette palette,
+            int width,
+            int height,
+            double windowWidth = 255.0,
+            double windowCenter = 127.5,
+            bool invertLut = false)
+        {
+            int w = Math.Max(1, width);
+            int h = Math.Max(1, height);
+            uint[] pixels = new uint[w * h];
+
+            for (int y = 0; y < h; y++)
+            {
+                byte val = h == 1
+                    ? (byte)255
+                    : (byte)Math.Clamp((int)Math.Round((1.0 - y / (double)(h - 1)) * 255.0), 0, 255);
+                uint color = GetBgraColorForValue(val, palette, windowWidth, windowCenter, invertLut);
+
+                int rowOff = y * w;
+                for (int x = 0; x < w; x++)
+                {
+                    pixels[rowOff + x] = color;
+                }
+            }
+
+            var bmp = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+            bmp.WritePixels(new System.Windows.Int32Rect(0, 0, w, h), pixels, w * 4, 0);
+            bmp.Freeze();
+            return bmp;
+        }
+
+        /// <summary>
+        /// Creates a translucent Bgra32 isotherm highlight overlay for tissue pixels within [lowTempC, highTempC]
+        /// with crisp high-contrast boundary contours.
+        /// </summary>
+        public static WriteableBitmap CreateIsothermOverlayBitmap(
+            byte[] rawGray,
+            int width,
+            int height,
+            double lowTempC,
+            double highTempC,
+            double tMin = 20.0,
+            double tMax = 42.0)
+        {
+            int w = Math.Max(1, width);
+            int h = Math.Max(1, height);
+            uint[] output = new uint[w * h];
+
+            if (rawGray == null || width <= 0 || height <= 0 || rawGray.Length < width * height)
+            {
+                var empty = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+                empty.Freeze();
+                return empty;
+            }
+
+            double lo = Math.Min(lowTempC, highTempC);
+            double hi = Math.Max(lowTempC, highTempC);
+            double mid = 0.5 * (lo + hi);
+
+            bool[] inRange = new bool[w * h];
+            for (int i = 0; i < w * h; i++)
+            {
+                byte v = rawGray[i];
+                if (v <= 15) continue;
+
+                double temp = ThermalAnalysisHelper.RawToTemperature(v, tMin, tMax);
+                if (temp >= lo && temp <= hi)
+                {
+                    inRange[i] = true;
+                }
+            }
+
+            const uint fillAmber = 0x87FF8C00u;     // Translucent vivid amber/orange (alpha ~135)
+            const uint edgeHotRed = 0xFFFF2D1Fu;    // Crisp high-contrast bright red border
+            const uint edgeBrightYellow = 0xFFFFEA00u; // Crisp high-contrast bright yellow border
+
+            for (int y = 0; y < h; y++)
+            {
+                int rowOff = y * w;
+                for (int x = 0; x < w; x++)
+                {
+                    int idx = rowOff + x;
+                    if (!inRange[idx])
+                    {
+                        output[idx] = 0x00000000u;
+                        continue;
+                    }
+
+                    bool isEdge = (x > 0 && !inRange[idx - 1])
+                        || (x < w - 1 && !inRange[idx + 1])
+                        || (y > 0 && !inRange[idx - w])
+                        || (y < h - 1 && !inRange[idx + w]);
+
+                    if (isEdge)
+                    {
+                        double temp = ThermalAnalysisHelper.RawToTemperature(rawGray[idx], tMin, tMax);
+                        output[idx] = temp >= mid ? edgeHotRed : edgeBrightYellow;
+                    }
+                    else
+                    {
+                        output[idx] = fillAmber;
+                    }
+                }
+            }
+
+            var bmp = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+            bmp.WritePixels(new System.Windows.Int32Rect(0, 0, w, h), output, w * 4, 0);
             bmp.Freeze();
             return bmp;
         }

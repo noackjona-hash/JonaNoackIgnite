@@ -26,6 +26,7 @@ namespace Ignite.Desktop
         PureDSA,
         IsothermSlice,
         DigitalSubtraction,
+        BaselineFollowUpDiff,
         PressureProxy,
         LaplacianHeatFlux,
         Anatomical3DCompensated,
@@ -42,7 +43,15 @@ namespace Ignite.Desktop
         PointProbe,
         WindowLevelDrag,
         Goniometer,
-        MagnifierLoupe
+        MagnifierLoupe,
+        RoiRectangle,
+        RoiEllipse,
+        RoiPolygon,
+        RoiFreehand,
+        DistanceRuler,
+        Angle3Point,
+        CobbAngle4Point,
+        ScaleCalibration2Pt
     }
 
     public partial class MainWindow : Window
@@ -66,9 +75,11 @@ namespace Ignite.Desktop
         private ActiveCanvasTool _activeTool = ActiveCanvasTool.PanZoom;
         private ActiveViewMode _activeViewMode = ActiveViewMode.DualView;
 
-        // Vascular & Window/Level State
+        // Vascular, Body Mask & Window/Level State
         private byte[]? _cachedVeinPixels = null;
         private byte[]? _cachedHotspotMaskPixels = null;
+        private byte[]? _cachedBodyMaskPixels = null;
+        private string? _customLuaRulePath = null;
         private double _windowWidth = 255.0;
         private double _windowCenter = 127.5;
         private double _veinOpacity = 0.85;
@@ -166,16 +177,29 @@ namespace Ignite.Desktop
             _engineService = new EngineService();
             _dbService = new DatabaseService();
 
-            _activePatientId = _dbService.EnsurePatient("Patient_001_Demo");
-            PatientIdText.Text = $"PATIENT: {_activePatientId}";
+            _activePatientId = _dbService.EnsurePatient("Standard_Praxisfall_001");
+            _activePatientProfile = _dbService.GetPatientProfile(_activePatientId) ?? new PatientCaseRecord
+            {
+                PatientHash = _activePatientId,
+                DisplayName = "Standard-Fall (Lokal)",
+                ClinicalIndication = "Diabetisches Fußsyndrom (Screening)",
+                AffectedSide = "Bilateral",
+                AcclimatizationMinutes = _calibration.AcclimatizationMinutes
+            };
+            _calibration.AcclimatizationMinutes = _activePatientProfile.AcclimatizationMinutes;
 
             LoadDefaultLuaRule();
             RefreshAuditGrid();
             InitializeFilmstripGallery();
             UpdateToolInstructions();
+            UpdateDynamicColorbar();
+            UpdateDynamicScaleBar();
+            UpdateClinicalOsd();
+            UpdateLiveReportTab();
+            RefreshClinicalAlerts();
             FilterInspectorTabsByCategory("Diagnostics");
 
-            // Load initial demo image from test-data if available
+            // Load initial image from local case archive if available
             TryLoadInitialDemoImage();
         }
 
@@ -419,6 +443,9 @@ end";
                 _currentROI = null;
                 _cachedVeinPixels = null;
                 _cachedHotspotMaskPixels = null;
+                _cachedBodyMaskPixels = null;
+                _cachedDepth3DPixels = null;
+                _cachedCorrected3DPixels = null;
                 _activeProfileStats = null;
                 _cachedPressureBitmap = null;
                 _cachedLaplaceBitmap = null;
@@ -428,10 +455,24 @@ end";
                 _cachedMirrorStats = null;
                 _cachedIschemiaBitmap = null;
                 _cachedIschemiaCharcot = null;
+                _cachedBaselineDiffBitmap = null;
+                _baselineDiffSummary = string.Empty;
                 _loupePinned = false;
                 _pressureStats = null;
+                _inProgressRoi = null;
+                _roiHoverPoint = null;
+                _clinicalRois.Clear();
+                _selectedRoi = null;
+                _probePoints.Clear();
+                _goniometerPoints.Clear();
+                _goniometerMeasurement = null;
                 OverlayOriginalCanvas.Children.Clear();
                 OverlayResultCanvas.Children.Clear();
+
+                if (BorderEmptyState != null) BorderEmptyState.Visibility = Visibility.Collapsed;
+
+                // Restore saved ROIs, calibration & patient profile for this study if present
+                TryRestoreStudyAnnotations(path);
 
                 // Match filmstrip highlight
                 int idx = _filmstripFiles.IndexOf(path);
@@ -468,32 +509,39 @@ end";
                 CanvasCurtain.Width = _rawWidth;
                 CanvasCurtain.Height = _rawHeight;
 
-                // Compute real-time histogram, anatomical zones & biomechanics
+                // Compute real-time histogram, anatomical zones, ROIs & biomechanics
                 UpdateHistogramData();
                 UpdateAnatomicalZonesData();
                 UpdateBiomechanicsUI();
                 UpdateIschemiaCharcotEntropyUI();
+                RecomputeAllRoisAndRefreshUi();
+                UpdateProbesUI();
+                UpdateGoniometerUI();
 
                 string fileName = System.IO.Path.GetFileName(path);
-                StatusText.Text = $"Thermogramm geladen: {fileName} ({_rawWidth}x{_rawHeight} Radiometrie-Matrix).";
-                if (TxtInspectorPatientTitle != null) TxtInspectorPatientTitle.Text = $"Fall: {fileName} · ID: {_activePatientId}";
-                if (TxtInspectorSensorSubtitle != null) TxtInspectorSensorSubtitle.Text = $"FLIR LWIR 17µm · {_rawWidth}×{_rawHeight} px · DIN EN ISO 13485";
+                StatusText.Text = $"Thermogramm geladen: {fileName} ({_rawWidth}×{_rawHeight} px).";
 
+                UpdateDynamicColorbar();
+                UpdateDynamicScaleBar();
+                UpdateIsothermOverlayImage();
                 UpdateHudReadouts();
+                UpdateClinicalOsd();
                 UpdateCurtainGeometry();
+                UpdateLiveReportTab();
                 RedrawInteractiveOverlays();
+                RefreshClinicalAlerts();
                 _ = RunPipelineAsync();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Laden des Bildes: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("Fehler beim Laden des Thermogramms", "Die ausgewählte Bilddatei konnte nicht geöffnet oder dekodiert werden.", ex);
             }
         }
 
         private void UpdateHistogramData()
         {
             if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0) return;
-            _cachedHistogram = ThermalTopographyService.ComputeHistogram(_rawGrayPixels, _rawWidth, _rawHeight, SliderK.Value);
+            _cachedHistogram = ThermalTopographyService.ComputeHistogram(_rawGrayPixels, _rawWidth, _rawHeight, SliderK.Value, _calibration.TMinC, _calibration.TMaxC);
             TxtHistoMedian.Text = $"{_cachedHistogram.MedianTemp:F1} °C";
             TxtHistoMad.Text = $"{_cachedHistogram.MadTemp:F1} K";
             TxtHistoThreshold.Text = $"{_cachedHistogram.OutlierThresholdTemp:F1} °C";
@@ -503,7 +551,7 @@ end";
         private void UpdateAnatomicalZonesData()
         {
             if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0) return;
-            var zones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight);
+            var zones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
             GridAnatomicalZones.ItemsSource = zones;
         }
 
@@ -532,7 +580,7 @@ end";
                     }
                     else
                     {
-                        MessageBox.Show("Bitte ein gültiges Wärmebild (.jpeg, .png, .bmp) ablegen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                        ShowToast("Bitte ein gültiges Wärmebild (.jpeg, .png, .bmp) ablegen.", "warning");
                     }
                 }
             }
@@ -571,7 +619,7 @@ end";
 
             try
             {
-                var result = await _engineService.RunAnalysisAsync(_currentImagePath, kFactor, kernelFactor, mode, vascular, perfusion, _currentROI, null, reconstruct3d);
+                var result = await _engineService.RunAnalysisAsync(_currentImagePath, kFactor, kernelFactor, mode, vascular, perfusion, _currentROI, _customLuaRulePath, reconstruct3d);
                 if (result == null)
                     return;
 
@@ -585,7 +633,7 @@ end";
                 TxtTissuePixels.Text = $"Gewebe-Pixel: {result.TissuePixelCount:N0}";
                 TxtHotspotCount.Text = $"Gefundene Herde: {result.TotalHotspots}";
                 TxtLatency.Text = $"Rechenzeit: {result.Timing.TotalMs:F1} ms (42 Stufen | Top-Hat AVX2: {result.Timing.TopHatMs:F1} ms)";
-                EngineTimingText.Text = $"Go Core: {result.Timing.TotalMs:F1} ms (42 Stufen / AVX2)";
+                EngineTimingText.Text = $"{result.Timing.TotalMs:F1} ms (42 Stufen / AVX2)";
 
                 // Update 42 Pipeline Stages Table
                 if (result.Stages != null && result.Stages.Count > 0)
@@ -607,6 +655,7 @@ end";
                 // Invalidate cached masks so new ones are loaded
                 _cachedVeinPixels = null;
                 _cachedHotspotMaskPixels = null;
+                _cachedBodyMaskPixels = null;
                 _cachedDepth3DPixels = null;
                 _cachedCorrected3DPixels = null;
 
@@ -634,7 +683,7 @@ end";
                     if (FloatingArmstrongBanner != null)
                     {
                         FloatingArmstrongBanner.Visibility = Visibility.Visible;
-                        TxtFloatingArmstrong.Text = $"ARMSTRONG-WARNUNG: ΔT = {maxVal:F1} K (≥ 2.2 K) — Hohes Ulkusrisiko!";
+                        TxtFloatingArmstrong.Text = $"ARMSTRONG-WARNUNG: ΔT = {maxVal:F1} K (≥ 2,2 K) — Hohes Ulkusrisiko";
                     }
                 }
                 else
@@ -658,13 +707,15 @@ end";
                     if (FloatingArmstrongBanner != null) FloatingArmstrongBanner.Visibility = Visibility.Collapsed;
                 }
 
-                // Update Perfusion Tab
+                // Update Perfusion Tab (high contrast on light card)
                 if (result.Perfusion != null)
                 {
                     string perfStatus = result.Perfusion.Status ?? "NORMAL";
                     TxtPerfusionStatus.Text = $"STATUS: {perfStatus}";
-                    TxtPerfusionStatus.Foreground = perfStatus.Contains("CRITICAL") ? Brushes.Red : Brushes.LightGreen;
-                    TxtPerfusionDrop.Text = $"Maximaler Gradientenabfall: {result.Perfusion.MaxGradientDrop:F2} K/Zeile";
+                    TxtPerfusionStatus.Foreground = perfStatus.Contains("CRITICAL")
+                        ? SafeFindBrush("CriticalBrush", Brushes.Red)
+                        : SafeFindBrush("SuccessBrush", Brushes.Green);
+                    TxtPerfusionDrop.Text = $"Maximaler Gradientenabfall: {_calibration.RawDeltaToKelvin(result.Perfusion.MaxGradientDrop):F2} K/Zeile";
                     TxtPerfusionDesc.Text = result.Perfusion.Description ?? string.Empty;
                 }
 
@@ -686,6 +737,12 @@ end";
                 // Update pAVK Ischemia, Charcot Midfoot Index & Shannon Thermal Entropy
                 UpdateIschemiaCharcotEntropyUI();
 
+                // Sync Live OSD, Report Tab & Alerts Bell
+                UpdateClinicalOsd();
+                UpdateLiveReportTab();
+                RefreshClinicalAlerts();
+                SaveCurrentStudyAnnotations();
+
                 // Log into SQLite database safely
                 if (_dbService != null && !string.IsNullOrEmpty(_activePatientId) && !string.IsNullOrEmpty(_currentImagePath))
                 {
@@ -697,8 +754,8 @@ end";
             }
             catch (Exception ex)
             {
-                StatusText.Text = $"Fehler bei der Analyse: {ex.Message}";
-                MessageBox.Show($"Pipeline-Fehler: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
+                StatusText.Text = $"Analyse fehlgeschlagen: {ex.Message}";
+                ShowClinicalErrorDialog("Fehler bei der Bildanalyse", "Der diagnostische Rechenkern konnte die Analyse nicht abschließen.", ex);
             }
             finally
             {
@@ -714,21 +771,25 @@ end";
             int w = _rawWidth > 0 ? _rawWidth : _originalBitmap.PixelWidth;
             int h = _rawHeight > 0 ? _rawHeight : _originalBitmap.PixelHeight;
 
-            // Handle 3D Relief mode
             if (_activeViewMode == ActiveViewMode.Relief3D && _rawGrayPixels != null)
             {
-                var reliefBmp = ThermalTopographyService.Generate3DReliefMap(_rawGrayPixels, w, h, _activePalette);
-                ImgResult.Source = reliefBmp;
-                OverlayResultCanvas.Children.Clear();
+                ImgResult.Source = ThermalTopographyService.Generate3DReliefMap(_rawGrayPixels, w, h, _activePalette, 0.35, _windowWidth, _windowCenter, _invertLut);
+                RedrawInteractiveOverlays();
                 return;
             }
 
-            // Handle Biomechanical Pressure Proxy mode
+            if (_activeViewMode == ActiveViewMode.BaselineFollowUpDiff && _rawGrayPixels != null)
+            {
+                RenderRealBaselineDiffIntoViewport();
+                RedrawInteractiveOverlays();
+                return;
+            }
+
             if (_activeViewMode == ActiveViewMode.PressureProxy && _rawGrayPixels != null)
             {
                 if (_cachedPressureBitmap == null || _pressureStats == null)
                 {
-                    var (pBmp, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, w, h);
+                    var (pBmp, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                     _cachedPressureBitmap = pBmp;
                     _pressureStats = stats;
                     UpdateBiomechanicsUI();
@@ -738,36 +799,29 @@ end";
                 return;
             }
 
-            // Handle Discrete 2D-Laplacian Heat Flux mode
             if (_activeViewMode == ActiveViewMode.LaplacianHeatFlux && _rawGrayPixels != null)
             {
-                if (_cachedLaplaceBitmap == null)
-                {
-                    _cachedLaplaceBitmap = AdvancedDiagnosticService.GenerateLaplacianHeatFluxMap(_rawGrayPixels, w, h);
-                }
+                _cachedLaplaceBitmap ??= AdvancedDiagnosticService.GenerateLaplacianHeatFluxMap(_rawGrayPixels, w, h);
                 ImgResult.Source = _cachedLaplaceBitmap;
                 RedrawInteractiveOverlays();
                 return;
             }
 
-            // Handle 3D Anatomical Reconstruction & Lambertian Edge Compensation mode
             if (_activeViewMode == ActiveViewMode.Anatomical3DCompensated && _rawGrayPixels != null)
             {
                 Ensure3DCacheLoaded(w, h);
                 byte[] tempSource = (_showCorrected2D && _cachedCorrected3DPixels != null) ? _cachedCorrected3DPixels : (_cachedCorrected3DPixels ?? _rawGrayPixels);
-                var anatomical3DBmp = ThermalTopographyService.GenerateAnatomical3DSurface(
-                    tempSource, _cachedDepth3DPixels, w, h, _activePalette, true, 0.45);
-                ImgResult.Source = anatomical3DBmp;
-                OverlayResultCanvas.Children.Clear();
+                ImgResult.Source = ThermalTopographyService.GenerateAnatomical3DSurface(
+                    tempSource, _cachedDepth3DPixels, w, h, _activePalette, true, 0.45, _windowWidth, _windowCenter, _invertLut);
+                RedrawInteractiveOverlays();
                 return;
             }
 
-            // Handle Pennes 2D Bioheat Perfusion mode
             if (_activeViewMode == ActiveViewMode.BioheatPerfusion && _rawGrayPixels != null)
             {
                 if (_cachedBioheatBitmap == null || _cachedBioheatStats == null)
                 {
-                    var (bBmp, bStats) = AdvancedDiagnosticService.GenerateBioheatPerfusionMap(_rawGrayPixels, w, h);
+                    var (bBmp, bStats) = AdvancedDiagnosticService.GenerateBioheatPerfusionMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                     _cachedBioheatBitmap = bBmp;
                     _cachedBioheatStats = bStats;
                 }
@@ -776,12 +830,11 @@ end";
                 return;
             }
 
-            // Handle Bilateral Mirror Difference |T_L - T_R| mode
             if (_activeViewMode == ActiveViewMode.BilateralMirrorDiff && _rawGrayPixels != null)
             {
                 if (_cachedMirrorDiffBitmap == null || _cachedMirrorStats == null)
                 {
-                    var (mBmp, mStats) = AdvancedDiagnosticService.GenerateBilateralMirrorDiffMap(_rawGrayPixels, w, h);
+                    var (mBmp, mStats) = AdvancedDiagnosticService.GenerateBilateralMirrorDiffMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                     _cachedMirrorDiffBitmap = mBmp;
                     _cachedMirrorStats = mStats;
                 }
@@ -790,13 +843,9 @@ end";
                 return;
             }
 
-            // Handle pAVK Acral Ischemia Cold-Spot map
             if (_activeViewMode == ActiveViewMode.IschemiaColdMap && _rawGrayPixels != null)
             {
-                if (_cachedIschemiaBitmap == null)
-                {
-                    _cachedIschemiaBitmap = AdvancedDiagnosticService.GenerateIschemiaColdSpotMap(_rawGrayPixels, w, h);
-                }
+                _cachedIschemiaBitmap ??= AdvancedDiagnosticService.GenerateIschemiaColdSpotMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                 ImgResult.Source = _cachedIschemiaBitmap;
                 RedrawInteractiveOverlays();
                 return;
@@ -804,7 +853,6 @@ end";
 
             byte[]? activeDisplayPixels = (_showCorrected2D && _cachedCorrected3DPixels != null) ? _cachedCorrected3DPixels : _rawGrayPixels;
 
-            // Load confirmed vascular & hotspot segmentation masks BEFORE branching into DualView / CurtainWipe
             EnsureAnalysisMasksLoaded(w, h, showVeins && _enableVeinOverlay, loadHotspotMask: true);
 
             BitmapSource baseBmp;
@@ -824,7 +872,6 @@ end";
                     ? PaletteService.ApplyPalette(activeDisplayPixels, w, h, _activePalette, _windowWidth, _windowCenter, _invertLut)
                     : PaletteService.ApplyPalette(_originalBitmap, _activePalette, _windowWidth, _windowCenter, _invertLut);
 
-                // Blend vein mask if active
                 if (showVeins && _enableVeinOverlay && _cachedVeinPixels != null)
                 {
                     baseBmp = PaletteService.BlendVeinOverlay(baseBmp, _cachedVeinPixels, _veinOpacity, _veinThreshold, _veinRenderMode);
@@ -832,8 +879,6 @@ end";
             }
 
             ImgResult.Source = baseBmp;
-
-            // Redraw vector annotations
             RedrawInteractiveOverlays();
         }
 
@@ -865,16 +910,29 @@ end";
                 }
                 catch { }
             }
+
+            if (_cachedBodyMaskPixels == null)
+            {
+                try
+                {
+                    string bodyMaskPath = System.IO.Path.Combine(_engineService.CacheDirectory, "body_mask.png");
+                    if (File.Exists(bodyMaskPath))
+                    {
+                        _cachedBodyMaskPixels = PaletteService.LoadVeinMaskBytes(bodyMaskPath, w, h);
+                    }
+                }
+                catch { }
+            }
         }
 
-        private static double ComputeHotspotDeltaT(HotspotRegion? reg, double origMed)
+        private double ComputeHotspotDeltaT(HotspotRegion? reg, double origMed)
         {
             if (reg == null) return 0.0;
             if (reg.ContraDelta > 0)
             {
-                return Math.Round(reg.ContraDelta * 0.1, 1);
+                return Math.Round(_calibration.RawDeltaToKelvin(reg.ContraDelta), 1);
             }
-            return Math.Round(Math.Max(reg.LocalProminence, reg.MaxVal - origMed) * 0.1, 1);
+            return Math.Round(_calibration.RawDeltaToKelvin(Math.Max(reg.LocalProminence, reg.MaxVal - origMed)), 1);
         }
 
         private void RefreshResultImageOnly()
@@ -885,22 +943,33 @@ end";
 
             if (_activeViewMode == ActiveViewMode.Relief3D && _rawGrayPixels != null)
             {
-                ImgResult.Source = ThermalTopographyService.Generate3DReliefMap(_rawGrayPixels, w, h, _activePalette);
-                OverlayResultCanvas.Children.Clear();
+                ImgResult.Source = ThermalTopographyService.Generate3DReliefMap(_rawGrayPixels, w, h, _activePalette, 0.35, _windowWidth, _windowCenter, _invertLut);
+                RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
             if (_activeViewMode == ActiveViewMode.IsothermSlice && _rawGrayPixels != null)
             {
-                ImgResult.Source = ClinicalAngiosomeService.RenderIsothermSlice(_rawGrayPixels, w, h, _isothermLow, _isothermHigh);
-                OverlayResultCanvas.Children.Clear();
+                ImgResult.Source = ClinicalAngiosomeService.RenderIsothermSlice(_rawGrayPixels, w, h, _isothermLow, _isothermHigh, _calibration.TMinC, _calibration.TMaxC);
+                RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
+                return;
+            }
+
+            if (_activeViewMode == ActiveViewMode.BaselineFollowUpDiff && _rawGrayPixels != null)
+            {
+                RenderRealBaselineDiffIntoViewport();
+                RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
             if (_activeViewMode == ActiveViewMode.DigitalSubtraction && _rawGrayPixels != null)
             {
-                ImgResult.Source = ClinicalAngiosomeService.RenderDigitalSubtraction(_rawGrayPixels, w, h, _dstOffset);
-                OverlayResultCanvas.Children.Clear();
+                ImgResult.Source = ClinicalAngiosomeService.RenderDigitalSubtraction(_rawGrayPixels, w, h, _dstOffset, _calibration.TMinC, _calibration.TMaxC);
+                RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
@@ -908,26 +977,23 @@ end";
             {
                 if (_cachedPressureBitmap == null || _pressureStats == null)
                 {
-                    var (pBmp, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, w, h);
+                    var (pBmp, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                     _cachedPressureBitmap = pBmp;
                     _pressureStats = stats;
                     UpdateBiomechanicsUI();
                 }
                 ImgResult.Source = _cachedPressureBitmap;
-                OverlayResultCanvas.Children.Clear();
                 RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
             if (_activeViewMode == ActiveViewMode.LaplacianHeatFlux && _rawGrayPixels != null)
             {
-                if (_cachedLaplaceBitmap == null)
-                {
-                    _cachedLaplaceBitmap = AdvancedDiagnosticService.GenerateLaplacianHeatFluxMap(_rawGrayPixels, w, h);
-                }
+                _cachedLaplaceBitmap ??= AdvancedDiagnosticService.GenerateLaplacianHeatFluxMap(_rawGrayPixels, w, h);
                 ImgResult.Source = _cachedLaplaceBitmap;
-                OverlayResultCanvas.Children.Clear();
                 RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
@@ -936,8 +1002,9 @@ end";
                 Ensure3DCacheLoaded(w, h);
                 byte[] tempSource = (_showCorrected2D && _cachedCorrected3DPixels != null) ? _cachedCorrected3DPixels : (_cachedCorrected3DPixels ?? _rawGrayPixels);
                 ImgResult.Source = ThermalTopographyService.GenerateAnatomical3DSurface(
-                    tempSource, _cachedDepth3DPixels, w, h, _activePalette, true, 0.45);
-                OverlayResultCanvas.Children.Clear();
+                    tempSource, _cachedDepth3DPixels, w, h, _activePalette, true, 0.45, _windowWidth, _windowCenter, _invertLut);
+                RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
@@ -945,13 +1012,13 @@ end";
             {
                 if (_cachedBioheatBitmap == null || _cachedBioheatStats == null)
                 {
-                    var (bBmp, bStats) = AdvancedDiagnosticService.GenerateBioheatPerfusionMap(_rawGrayPixels, w, h);
+                    var (bBmp, bStats) = AdvancedDiagnosticService.GenerateBioheatPerfusionMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                     _cachedBioheatBitmap = bBmp;
                     _cachedBioheatStats = bStats;
                 }
                 ImgResult.Source = _cachedBioheatBitmap;
-                OverlayResultCanvas.Children.Clear();
                 RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
@@ -959,25 +1026,22 @@ end";
             {
                 if (_cachedMirrorDiffBitmap == null || _cachedMirrorStats == null)
                 {
-                    var (mBmp, mStats) = AdvancedDiagnosticService.GenerateBilateralMirrorDiffMap(_rawGrayPixels, w, h);
+                    var (mBmp, mStats) = AdvancedDiagnosticService.GenerateBilateralMirrorDiffMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                     _cachedMirrorDiffBitmap = mBmp;
                     _cachedMirrorStats = mStats;
                 }
                 ImgResult.Source = _cachedMirrorDiffBitmap;
-                OverlayResultCanvas.Children.Clear();
                 RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
             if (_activeViewMode == ActiveViewMode.IschemiaColdMap && _rawGrayPixels != null)
             {
-                if (_cachedIschemiaBitmap == null)
-                {
-                    _cachedIschemiaBitmap = AdvancedDiagnosticService.GenerateIschemiaColdSpotMap(_rawGrayPixels, w, h);
-                }
+                _cachedIschemiaBitmap ??= AdvancedDiagnosticService.GenerateIschemiaColdSpotMap(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                 ImgResult.Source = _cachedIschemiaBitmap;
-                OverlayResultCanvas.Children.Clear();
                 RedrawInteractiveOverlays();
+                UpdateDynamicColorbar();
                 return;
             }
 
@@ -1009,6 +1073,8 @@ end";
             }
 
             ImgResult.Source = baseBmp;
+            RedrawInteractiveOverlays();
+            UpdateDynamicColorbar();
             UpdateHudReadouts();
         }
 
@@ -1070,6 +1136,17 @@ end";
                 ImgCurtainRaw.Visibility = Visibility.Collapsed;
                 CanvasCurtain.Visibility = Visibility.Collapsed;
                 TxtVp2Title.Text = $"ISOTHERMEN-BAND: [{_isothermLow:F1}°C bis {_isothermHigh:F1}°C]";
+            }
+            else if (RbViewBaselineDiff != null && RbViewBaselineDiff.IsChecked == true)
+            {
+                _activeViewMode = ActiveViewMode.BaselineFollowUpDiff;
+                ColViewport1.Width = new GridLength(1, GridUnitType.Star);
+                ColDivider.Width = new GridLength(1);
+                ColViewport2.Width = new GridLength(1, GridUnitType.Star);
+                ImgCurtainRaw.Visibility = Visibility.Collapsed;
+                CanvasCurtain.Visibility = Visibility.Collapsed;
+                SelectInspectorTab(TabIsotherms);
+                TxtVp2Title.Text = "VORHER/NACHHER VERLAUFS-DIFFERENZ (T_AKTUELL − T_BASELINE)";
             }
             else if (RbViewPressureProxy != null && RbViewPressureProxy.IsChecked == true)
             {
@@ -1300,7 +1377,7 @@ end";
                     int px = Math.Clamp(cx + dx, 0, _rawWidth - 1);
                     int py = Math.Clamp(cy + dy, 0, _rawHeight - 1);
                     byte raw = _rawGrayPixels[py * _rawWidth + px];
-                    double t = ThermalAnalysisHelper.RawToTemperature(raw);
+                    double t = _calibration.RawToCelsius(raw);
 
                     if (t < minT) minT = t;
                     if (t > maxT) maxT = t;
@@ -1506,7 +1583,7 @@ end";
             // 2. Draw Global Min/Max Extrema Tracker
             if (_showMinMaxTracker && _rawGrayPixels != null)
             {
-                var extrema = ThermalAnalysisHelper.FindExtrema(_rawGrayPixels, w, h, roi: _currentROI);
+                var extrema = ThermalAnalysisHelper.FindExtrema(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC, roi: _currentROI);
 
                 // Max Hotspot
                 DrawExtremumPin(OverlayResultCanvas, extrema.Max.X, extrema.Max.Y, extrema.Max.Temp, true);
@@ -1538,6 +1615,9 @@ end";
                 DrawProbePinsVector(OverlayResultCanvas);
             }
 
+            // 5b. Draw Multi-ROI & Calibrated Geometric Measurements (Rectangle, Ellipse, Polygon, Freehand, Spots, Rulers, Angles)
+            DrawAllClinicalRois(OverlayOriginalCanvas);
+            DrawAllClinicalRois(OverlayResultCanvas);
 
             // 7b. Draw Orthopedic Goniometer (3-Point Angle Caliper)
             if (_goniometerPoints.Count > 0)
@@ -1560,7 +1640,7 @@ end";
                     double deltaT = ComputeHotspotDeltaT(mainHotspot.Region, origMed);
                     if (deltaT < 1.0 && mainHotspot.Region.EdgeGradient > 0)
                     {
-                        deltaT = Math.Round(mainHotspot.Region.EdgeGradient * 0.1, 1);
+                        deltaT = Math.Round(_calibration.RawDeltaToKelvin(mainHotspot.Region.EdgeGradient), 1);
                     }
                     string riskText = mainHotspot.Assessment?.RiskLevel == "CRITICAL" ? "Kritisch" : "Auffällig";
 
@@ -1764,15 +1844,29 @@ end";
             if (!_isInitialized || RbToolPan == null) return;
 
             if (RbToolPan.IsChecked == true) _activeTool = ActiveCanvasTool.PanZoom;
-            else if (RbToolRoi.IsChecked == true) _activeTool = ActiveCanvasTool.RoiSelection;
-            else if (RbToolProfile.IsChecked == true) _activeTool = ActiveCanvasTool.ThermalProfile;
-            else if (RbToolProbe.IsChecked == true) _activeTool = ActiveCanvasTool.PointProbe;
+            else if (RbToolRoi != null && RbToolRoi.IsChecked == true) _activeTool = ActiveCanvasTool.RoiSelection;
+            else if (RbToolProfile != null && RbToolProfile.IsChecked == true) _activeTool = ActiveCanvasTool.ThermalProfile;
+            else if (RbToolProbe != null && RbToolProbe.IsChecked == true) _activeTool = ActiveCanvasTool.PointProbe;
             else if (RbToolGoniometer != null && RbToolGoniometer.IsChecked == true) _activeTool = ActiveCanvasTool.Goniometer;
-            else if (RbToolWL.IsChecked == true) _activeTool = ActiveCanvasTool.WindowLevelDrag;
+            else if (RbToolWL != null && RbToolWL.IsChecked == true) _activeTool = ActiveCanvasTool.WindowLevelDrag;
             else if (RbToolLoupe != null && RbToolLoupe.IsChecked == true) _activeTool = ActiveCanvasTool.MagnifierLoupe;
+            else if (RbToolRoiRect != null && RbToolRoiRect.IsChecked == true) _activeTool = ActiveCanvasTool.RoiRectangle;
+            else if (RbToolRoiEllipse != null && RbToolRoiEllipse.IsChecked == true) _activeTool = ActiveCanvasTool.RoiEllipse;
+            else if (RbToolRoiPolygon != null && RbToolRoiPolygon.IsChecked == true) _activeTool = ActiveCanvasTool.RoiPolygon;
+            else if (RbToolRoiFreehand != null && RbToolRoiFreehand.IsChecked == true) _activeTool = ActiveCanvasTool.RoiFreehand;
+            else if (RbToolRuler != null && RbToolRuler.IsChecked == true) _activeTool = ActiveCanvasTool.DistanceRuler;
+            else if (RbToolAngle != null && RbToolAngle.IsChecked == true) _activeTool = ActiveCanvasTool.Angle3Point;
+            else if (RbToolCobb != null && RbToolCobb.IsChecked == true) _activeTool = ActiveCanvasTool.CobbAngle4Point;
 
             if (_activeTool != ActiveCanvasTool.MagnifierLoupe)
                 _loupePinned = false;
+
+            if (_inProgressRoi != null && !IsNewRoiDrawingTool(_activeTool))
+            {
+                _inProgressRoi = null;
+                _roiHoverPoint = null;
+                RedrawInteractiveOverlays();
+            }
 
             UpdateToolInstructions();
         }
@@ -1924,38 +2018,86 @@ end";
             switch (_activeTool)
             {
                 case ActiveCanvasTool.PanZoom:
-                    StatusText.Text = "Werkzeug: Pan & Zoom | Ziehen Sie mit linker oder rechter Maustaste zum Verschieben, Mausrad zum Zoomen.";
-                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Mausrad = Zoom | Ziehen = Verschieben";
+                    StatusText.Text = "Werkzeug: Pan & Zoom | Ziehen zum Verschieben, Mausrad zum Zoomen. Klicken auf ROIs zum Auswählen/Verschieben.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Mausrad = Zoom | Ziehen = Verschieben | ROI-Handles aktiv";
                     CanvasOriginal.Cursor = Cursors.Hand;
                     CanvasResult.Cursor = Cursors.Hand;
                     break;
+                case ActiveCanvasTool.RoiRectangle:
+                    StatusText.Text = "Werkzeug: Rechteck-ROI | Aufziehen für Live-Statistik (T_min/T_max/T_mean/σ/Fläche mm²).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Rechteck-ROI ziehen | Taste R";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
+                case ActiveCanvasTool.RoiEllipse:
+                    StatusText.Text = "Werkzeug: Ellipsen-ROI | Aufziehen über Gelenke, MTH-Köpfe oder Läsionen.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Ellipsen-ROI ziehen | Taste E";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
+                case ActiveCanvasTool.RoiPolygon:
+                    StatusText.Text = "Werkzeug: Polygon-ROI | Klick = Eckpunkt setzen, Doppelklick / Rechtsklick / Enter = Schließen.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Klick = Eckpunkt | Doppelklick/Rechtsklick = Schließen";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
+                case ActiveCanvasTool.RoiFreehand:
+                    StatusText.Text = "Werkzeug: Freihand-Planimetrie | Gedrückt halten zum Umfahren (Fläche cm², Umfang, Hauptachsen).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Freihand umfahren (Planimetrie)";
+                    CanvasOriginal.Cursor = Cursors.Pen;
+                    CanvasResult.Cursor = Cursors.Pen;
+                    break;
+                case ActiveCanvasTool.DistanceRuler:
+                    StatusText.Text = "Werkzeug: Distanz-Lineal | Linie ziehen für kalibrierte Länge (mm/cm) und Endpunkt-ΔT.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Linie ziehen = Distanz mm/cm | Taste M";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
+                case ActiveCanvasTool.Angle3Point:
+                    StatusText.Text = "Werkzeug: 3-Punkt Winkel | 3 Punkte klicken (Schenkel 1 → Scheitelpunkt → Schenkel 2).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · 3 Punkte klicken = Winkel in °";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
+                case ActiveCanvasTool.CobbAngle4Point:
+                    StatusText.Text = "Werkzeug: 4-Punkt Cobb-Winkel | 2 Punkte je Achse klicken (Achse 1 → Achse 2).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · 4 Punkte klicken = Cobb-Winkel in °";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
+                case ActiveCanvasTool.ScaleCalibration2Pt:
+                    StatusText.Text = "Werkzeug: 2-Punkt Maßstabs-Kalibrierung | Bekannte Referenzstrecke aufziehen (z. B. 10 mm Marker).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Referenzstrecke aufziehen (mm/px kalibrieren)";
+                    CanvasOriginal.Cursor = Cursors.Cross;
+                    CanvasResult.Cursor = Cursors.Cross;
+                    break;
                 case ActiveCanvasTool.RoiSelection:
-                    StatusText.Text = "Werkzeug: ROI Fokus | Ziehen Sie ein Rechteck über ein interessierendes Gewebeareal (z. B. Großzehe).";
-                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Rechteck ziehen = Bereich wählen (Pixelgenau)";
+                    StatusText.Text = "Werkzeug: Analyse-Fokusbereich | Rechteck für Go-Core Neuanalyse im Ausschnitt aufziehen.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Analyse-Fokus aufziehen (Go-Core)";
                     CanvasOriginal.Cursor = Cursors.Cross;
                     CanvasResult.Cursor = Cursors.Cross;
                     break;
                 case ActiveCanvasTool.ThermalProfile:
-                    StatusText.Text = "Werkzeug: Schnittprofil T(s) | Ziehen Sie eine Linie über das Gewebe zur Erzeugung des Temperaturdiagramms.";
-                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Linie ziehen = Schnittprofil analysieren (Pixelgenau)";
+                    StatusText.Text = "Werkzeug: Schnittprofil T(s) | Linie über Gewebe ziehen für kalibriertes Temperaturprofil.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Linie ziehen = Schnittprofil T(s)";
                     CanvasOriginal.Cursor = Cursors.Pen;
                     CanvasResult.Cursor = Cursors.Pen;
                     break;
                 case ActiveCanvasTool.PointProbe:
-                    StatusText.Text = "Werkzeug: Punktsonden P₁-P₂ | Klicken Sie nacheinander auf zwei Stellen für den bilateralen Armstrong-Vergleich.";
-                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Klick = Messpunkt setzen (Armstrong ΔT)";
+                    StatusText.Text = "Werkzeug: Spot-Sonden | Beliebig viele Spots setzen (Taste P); P₁/P₂ berechnen zusätzlich Armstrong ΔT & Fourier-Fluss.";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Klick = Spot-Sonde setzen | Taste P";
                     CanvasOriginal.Cursor = Cursors.Cross;
                     CanvasResult.Cursor = Cursors.Cross;
                     break;
                 case ActiveCanvasTool.Goniometer:
-                    StatusText.Text = "Werkzeug: Goniometer (Winkelmessung) | Klicken Sie 3 Punkte im Bild (1. Schaft MT-I, 2. Scheitelpunkt MTP-I Gelenk, 3. Hallux).";
-                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · 3 Punkte setzen = Hallux-Valgus-Winkel (HVA) messen";
+                    StatusText.Text = "Werkzeug: HVA-Goniometer | 3 Punkte klicken (1. Schaft MT-I, 2. MTP-I Gelenk, 3. Hallux).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · 3 Punkte setzen = Hallux-Valgus-Winkel (HVA)";
                     CanvasOriginal.Cursor = Cursors.Cross;
                     CanvasResult.Cursor = Cursors.Cross;
                     break;
                 case ActiveCanvasTool.WindowLevelDrag:
-                    StatusText.Text = "Werkzeug: W/L Ziehen | Linke Maustaste gedrückt halten und ziehen (horizontal = Kontrast, vertikal = Helligkeit).";
-                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Ziehen = DICOM Fensterung (W/L)";
+                    StatusText.Text = "Werkzeug: W/L Fensterung | Ziehen (horizontal = Breite °C, vertikal = Center °C).";
+                    if (TxtToolHintVp1 != null) TxtToolHintVp1.Text = " · Ziehen = W/L Fensterung | Taste W";
                     CanvasOriginal.Cursor = Cursors.SizeAll;
                     CanvasResult.Cursor = Cursors.SizeAll;
                     break;
@@ -1978,6 +2120,9 @@ end";
             Canvas activeOverlay = (canvas == CanvasResult) ? OverlayResultCanvas : OverlayOriginalCanvas;
             Point pos = e.GetPosition(activeOverlay);
             pos = new Point(Math.Clamp(pos.X, 0, _rawWidth), Math.Clamp(pos.Y, 0, _rawHeight));
+
+            if (HandleRoiMouseDown(canvas, pos, e))
+                return;
 
             // Right or Middle button ALWAYS initiates Panning
             if (e.RightButton == MouseButtonState.Pressed || e.MiddleButton == MouseButtonState.Pressed)
@@ -2093,10 +2238,13 @@ end";
             if (_rawGrayPixels != null && x >= 0 && x < _rawWidth && y >= 0 && y < _rawHeight)
             {
                 byte val = _rawGrayPixels[y * _rawWidth + x];
-                double temp = ThermalAnalysisHelper.RawToTemperature(val);
+                double temp = _calibration.RawToCelsius(val);
                 CursorCoordsText.Text = $"X: {x}, Y: {y} | Radiometrie: T = {temp:F1}°C (Raw: {val})";
                 UpdateSynchronizedCrosshair(x, y);
             }
+
+            if (!_isPanning && !_isDraggingWL && !_isSelectingROI && !_isDrawingProfile && HandleRoiMouseMove(pos))
+                return;
 
             // Panning
             if (_isPanning)
@@ -2143,7 +2291,7 @@ end";
             if (_isDrawingProfile && _rawGrayPixels != null)
             {
                 _profileEndPoint = pos;
-                _activeProfileStats = ThermalAnalysisHelper.SampleProfileLine(_rawGrayPixels, _rawWidth, _rawHeight, _profileStartPoint, _profileEndPoint);
+                _activeProfileStats = ThermalAnalysisHelper.SampleProfileLine(_rawGrayPixels, _rawWidth, _rawHeight, _profileStartPoint, _profileEndPoint, _calibration.TMinC, _calibration.TMaxC);
                 RedrawInteractiveOverlays();
                 UpdateProfileUI();
                 return;
@@ -2180,6 +2328,9 @@ end";
                 _isDraggingWL = false;
                 canvas.ReleaseMouseCapture();
             }
+
+            if (HandleRoiMouseUp(canvas))
+                return;
 
             if (_isSelectingROI && _roiSelectionRect != null)
             {
@@ -2239,7 +2390,7 @@ end";
             int y = (int)Math.Clamp(pos.Y, 0, _rawHeight - 1);
 
             byte val = _rawGrayPixels[y * _rawWidth + x];
-            double temp = ThermalAnalysisHelper.RawToTemperature(val);
+            double temp = _calibration.RawToCelsius(val);
 
             if (_probePoints.Count >= 2)
             {
@@ -2256,6 +2407,9 @@ end";
                 Label = $"P{id}"
             };
             _probePoints.Add(probe);
+
+            // Also record in the unlimited Multi-ROI & Measurement registry
+            AddSpotProbeAsRoi(new Point(x, y));
 
             UpdateProbesUI();
             RedrawInteractiveOverlays();
@@ -2282,28 +2436,28 @@ end";
 
                 if (eval.IsPathologic)
                 {
-                    BadgeArmstrongState.Background = (Brush)FindResource("CriticalBrush");
-                    TxtProbeRiskBadge.Text = "PATHOLOGISCH (≥ 2.2 K)";
-                    TxtProbeRiskBadge.Foreground = Brushes.White;
-                    BorderArmstrongRiskCard.Background = new SolidColorBrush(Color.FromArgb(50, 255, 42, 85));
-                    BorderArmstrongRiskCard.BorderBrush = (Brush)FindResource("CriticalBrush");
+                    BadgeArmstrongState.Background = SafeFindBrush("CriticalBgBrush", Brushes.MistyRose);
+                    TxtProbeRiskBadge.Text = "PATHOLOGISCH (≥ 2,2 K)";
+                    TxtProbeRiskBadge.Foreground = SafeFindBrush("CriticalBrush", Brushes.Red);
+                    BorderArmstrongRiskCard.Background = SafeFindBrush("CriticalBgBrush", Brushes.MistyRose);
+                    BorderArmstrongRiskCard.BorderBrush = SafeFindBrush("CriticalBrush", Brushes.Red);
 
                     FloatingArmstrongBanner.Visibility = Visibility.Visible;
-                    TxtFloatingArmstrong.Text = $"ARMSTRONG-ALARM: ΔT = {eval.DeltaT:F1} K (≥ 2.2 K) — Hohes Ulkusrisiko!";
+                    TxtFloatingArmstrong.Text = $"ARMSTRONG-ALARM: ΔT = {eval.DeltaT:F1} K (≥ 2,2 K) — Hohes Ulkusrisiko!";
                 }
                 else
                 {
-                    BadgeArmstrongState.Background = new SolidColorBrush(Color.FromRgb(20, 50, 25));
+                    BadgeArmstrongState.Background = SafeFindBrush("SuccessBgBrush", Brushes.Honeydew);
                     TxtProbeRiskBadge.Text = "PHYSIOLOGISCH NORMAL";
-                    TxtProbeRiskBadge.Foreground = (Brush)FindResource("SuccessBrush");
-                    BorderArmstrongRiskCard.Background = (Brush)FindResource("SurfaceCardBrush");
-                    BorderArmstrongRiskCard.BorderBrush = (Brush)FindResource("BorderBrush");
+                    TxtProbeRiskBadge.Foreground = SafeFindBrush("SuccessBrush", Brushes.Green);
+                    BorderArmstrongRiskCard.Background = SafeFindBrush("SurfaceCardBrush", Brushes.White);
+                    BorderArmstrongRiskCard.BorderBrush = SafeFindBrush("BorderBrush", Brushes.LightGray);
 
                     FloatingArmstrongBanner.Visibility = Visibility.Collapsed;
                 }
 
                 // Dual-Probe Bioheat Fourier Conduction Diff-Meter
-                var diffComp = ThermalAnalysisHelper.CompareProbes(p1, p2);
+                var diffComp = ThermalAnalysisHelper.CompareProbes(p1, p2, _calibration.PixelPitchMm);
                 if (BorderProbeDiffMeterCard != null)
                 {
                     BorderProbeDiffMeterCard.Visibility = Visibility.Visible;
@@ -2516,18 +2670,23 @@ end";
             double w = CanvasProfileGraph.ActualWidth > 50 ? CanvasProfileGraph.ActualWidth : 420;
             double h = CanvasProfileGraph.ActualHeight > 50 ? CanvasProfileGraph.ActualHeight : 200;
 
-            double padLeft = 36, padRight = 14, padTop = 18, padBottom = 26;
+            double padLeft = 38, padRight = 14, padTop = 18, padBottom = 26;
             double plotW = w - padLeft - padRight;
             double plotH = h - padTop - padBottom;
 
-            double tMin = 20.0, tMax = 42.0;
+            double tMin = _calibration.TMinC;
+            double tMax = Math.Max(tMin + 2.0, _calibration.TMaxC);
+            double span = tMax - tMin;
+            double step = span <= 10.0 ? 2.0 : (span <= 24.0 ? 4.0 : 5.0);
+
             var gridBrush = new SolidColorBrush(Color.FromRgb(30, 41, 59));
             var axisBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184));
             var monoFont = new FontFamily("Consolas, Segoe UI Variable, Segoe UI");
 
-            for (double t = 20.0; t <= 40.0; t += 5.0)
+            double firstTick = Math.Ceiling(tMin / step) * step;
+            for (double t = firstTick; t <= tMax + 0.01; t += step)
             {
-                double yNorm = (t - tMin) / (tMax - tMin);
+                double yNorm = Math.Clamp((t - tMin) / span, 0.0, 1.0);
                 double yScreen = padTop + (1.0 - yNorm) * plotH;
 
                 var gridLine = new Line
@@ -2535,8 +2694,8 @@ end";
                     X1 = padLeft, Y1 = yScreen,
                     X2 = w - padRight, Y2 = yScreen,
                     Stroke = gridBrush,
-                    StrokeThickness = t == 20.0 ? 1.2 : 1.0,
-                    StrokeDashArray = t == 20.0 ? null : new DoubleCollection { 3, 2 }
+                    StrokeThickness = Math.Abs(t - firstTick) < 0.01 ? 1.2 : 1.0,
+                    StrokeDashArray = Math.Abs(t - firstTick) < 0.01 ? null : new DoubleCollection { 3, 2 }
                 };
                 CanvasProfileGraph.Children.Add(gridLine);
 
@@ -2548,7 +2707,7 @@ end";
                     Foreground = axisBrush,
                     HorizontalAlignment = HorizontalAlignment.Right
                 };
-                Canvas.SetLeft(tb, 6);
+                Canvas.SetLeft(tb, 4);
                 Canvas.SetTop(tb, yScreen - 7);
                 CanvasProfileGraph.Children.Add(tb);
             }
@@ -2575,7 +2734,7 @@ end";
             {
                 var s = stats.Samples[i];
                 double xNorm = i / (double)(n - 1);
-                double yNorm = Math.Clamp((s.Temperature - tMin) / (tMax - tMin), 0.0, 1.0);
+                double yNorm = Math.Clamp((s.Temperature - tMin) / span, 0.0, 1.0);
 
                 double sx = padLeft + xNorm * plotW;
                 double sy = padTop + (1.0 - yNorm) * plotH;
@@ -2589,13 +2748,14 @@ end";
             CanvasProfileGraph.Children.Add(areaPolygon);
             CanvasProfileGraph.Children.Add(polyline);
 
-            var tbStart = new TextBlock { Text = "0 px", FontFamily = monoFont, FontSize = 8.5, Foreground = axisBrush };
+            var tbStart = new TextBlock { Text = "0 mm", FontFamily = monoFont, FontSize = 8.5, Foreground = axisBrush };
             Canvas.SetLeft(tbStart, padLeft);
             Canvas.SetTop(tbStart, h - 18);
             CanvasProfileGraph.Children.Add(tbStart);
 
-            var tbEnd = new TextBlock { Text = $"{stats.TotalLengthPx:F0} px", FontFamily = monoFont, FontSize = 8.5, Foreground = axisBrush };
-            Canvas.SetLeft(tbEnd, w - padRight - 38);
+            double lenMm = _calibration.PixelsToMm(stats.TotalLengthPx);
+            var tbEnd = new TextBlock { Text = $"{lenMm:F1} mm ({stats.TotalLengthPx:F0} px)", FontFamily = monoFont, FontSize = 8.5, Foreground = axisBrush };
+            Canvas.SetLeft(tbEnd, Math.Max(padLeft + 40, w - padRight - 108));
             Canvas.SetTop(tbEnd, h - 18);
             CanvasProfileGraph.Children.Add(tbEnd);
         }
@@ -2604,26 +2764,26 @@ end";
         {
             if (_activeProfileStats == null || _activeProfileStats.Samples.Count == 0)
             {
-                MessageBox.Show("Keine Schnittprofildaten vorhanden. Bitte zuerst eine Linie im Bild ziehen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast("Keine Schnittprofildaten vorhanden. Bitte zuerst eine Linie im Bild ziehen.", "info");
                 return;
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine("Index;X;Y;Distance_px;Temperature_C;Gradient_K_per_px;RawVal");
+            sb.AppendLine("Index;X;Y;Distance_px;Distance_mm;Temperature_C;Gradient_K_per_px;RawVal");
             foreach (var s in _activeProfileStats.Samples)
             {
-                sb.AppendLine($"{s.Index};{s.X};{s.Y};{s.Distance:F2};{s.Temperature:F2};{s.Gradient:F3};{s.RawVal}");
+                sb.AppendLine($"{s.Index};{s.X};{s.Y};{s.Distance:F2};{_calibration.PixelsToMm(s.Distance):F2};{s.Temperature:F2};{s.Gradient:F3};{s.RawVal}");
             }
 
             try
             {
                 Clipboard.SetText(sb.ToString());
-                StatusText.Text = $"Profildaten ({_activeProfileStats.Samples.Count} Punkte) erfolgreich in Zwischenablage kopiert!";
-                MessageBox.Show("Schnittprofildaten erfolgreich als CSV in die Zwischenablage kopiert!", "CSV Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                StatusText.Text = $"Profildaten ({_activeProfileStats.Samples.Count} Punkte) in Zwischenablage kopiert.";
+                ShowToast($"Schnittprofil ({_activeProfileStats.Samples.Count} Messpunkte) als CSV kopiert.", "success");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Kopieren: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("CSV-Export fehlgeschlagen", "Die Schnittprofildaten konnten nicht in die Zwischenablage kopiert werden.", ex);
             }
         }
 
@@ -2662,12 +2822,31 @@ end";
             }
         }
 
+        private void ChkSyncViewports_Click(object sender, RoutedEventArgs e)
+        {
+            _syncViewports = ChkSyncViewports?.IsChecked == true;
+            if (_syncViewports && ScrollOriginal != null && ScrollResult != null)
+            {
+                _isSyncingScroll = true;
+                ScrollResult.ScrollToHorizontalOffset(ScrollOriginal.HorizontalOffset);
+                ScrollResult.ScrollToVerticalOffset(ScrollOriginal.VerticalOffset);
+                _isSyncingScroll = false;
+            }
+            UpdateClinicalOsd();
+            ShowToast(_syncViewports ? "Viewport-Synchronisierung aktiviert." : "Viewport-Synchronisierung deaktiviert.", "info");
+        }
+
         private void ApplyZoom()
         {
             var st = new ScaleTransform(_currentZoom, _currentZoom);
             CanvasOriginal.LayoutTransform = st;
             CanvasResult.LayoutTransform = st;
+            if (BtnZoomPercentLabel != null)
+            {
+                BtnZoomPercentLabel.Content = $"{(_currentZoom * 100):F0}%";
+            }
             UpdateHudReadouts();
+            UpdateDynamicScaleBar();
         }
 
         private void BtnZoomIn_Click(object sender, RoutedEventArgs e)
@@ -2706,36 +2885,51 @@ end";
         // --- Clinical Presets ---
         private void ComboPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (ComboPreset == null) return;
+            if (!_isInitialized || ComboPreset == null) return;
             switch (ComboPreset.SelectedIndex)
             {
+                case 0: // Standard-Protokoll
+                    if (ComboPalette != null) ComboPalette.SelectedIndex = 0;
+                    if (RbToolPan != null) RbToolPan.IsChecked = true;
+                    if (RbViewDual != null) RbViewDual.IsChecked = true;
+                    StatusText.Text = "Protokoll aktiv: Standard Radiometrie-Übersicht.";
+                    break;
+
                 case 1: // Diabetischer Fuß (Armstrong)
-                    ComboPalette.SelectedIndex = 0; // Ironbow
-                    RbToolProbe.IsChecked = true;
+                    if (ComboPalette != null) ComboPalette.SelectedIndex = 0; // Ironbow
+                    if (RbToolProbe != null) RbToolProbe.IsChecked = true;
                     SelectInspectorTab(TabProbes);
-                    StatusText.Text = "Preset aktiv: Diabetischer Fuß. Setzen Sie Sonden P₁/P₂ oder klicken Sie 'Füße trennen'.";
+                    StatusText.Text = "Protokoll aktiv: Diabetischer Fuß (Armstrong). Spot-Sonden oder kontralateraler Vergleich.";
                     break;
 
                 case 2: // Gefäßstatus / DSA (Frangi)
-                    ComboPalette.SelectedIndex = 0;
-                    RbViewDSA.IsChecked = true;
+                    if (ComboPalette != null) ComboPalette.SelectedIndex = 0;
+                    if (RbViewDSA != null) RbViewDSA.IsChecked = true;
                     SelectInspectorTab(TabVascular);
                     RefreshResultImageOnly();
-                    StatusText.Text = "Preset aktiv: Reiner Gefäßbaum DSA (Digital Subtraction Angiography).";
+                    StatusText.Text = "Protokoll aktiv: Reiner Gefäßbaum DSA (Digital Subtraction Angiography).";
                     break;
 
                 case 3: // Akute Entzündung (Top-Hat MAD)
-                    ComboPalette.SelectedIndex = 0;
-                    SliderK.Value = 3.0;
-                    RbToolRoi.IsChecked = true;
+                    if (ComboPalette != null) ComboPalette.SelectedIndex = 0;
+                    if (SliderK != null) SliderK.Value = 3.0;
+                    if (RbToolRoiRect != null) RbToolRoiRect.IsChecked = true;
                     SelectInspectorTab(TabHotspots);
-                    StatusText.Text = "Preset aktiv: Fokale Entzündungsdetektion (Top-Hat MAD k=3.0).";
+                    StatusText.Text = "Protokoll aktiv: Fokale Entzündungsdetektion (Top-Hat MAD k=3,0).";
                     break;
 
                 case 4: // Ischämie-Verdacht (Perfusion)
-                    ComboPalette.SelectedIndex = 2; // Inferno
+                    if (ComboPalette != null) ComboPalette.SelectedIndex = 6; // ArcticIschemia
                     SelectInspectorTab(TabPerfusion);
-                    StatusText.Text = "Preset aktiv: Longitudinale Perfusion & Temperaturgradient dT/dy.";
+                    if (RbViewIschemia != null) RbViewIschemia.IsChecked = true;
+                    StatusText.Text = "Protokoll aktiv: pAVK / Longitudinale Perfusion & distaler Gradient dT/dy.";
+                    break;
+
+                case 5: // Charcot Mittelfuß-Fokus
+                    if (ComboPalette != null) ComboPalette.SelectedIndex = 0;
+                    if (RbToolRoiEllipse != null) RbToolRoiEllipse.IsChecked = true;
+                    SelectInspectorTab(TabPrediction);
+                    StatusText.Text = "Protokoll aktiv: Charcot Mittelfuß-Screening (Ellipsen-ROI & IWGDF Risiko-Prädiktion).";
                     break;
             }
         }
@@ -2758,7 +2952,7 @@ end";
         {
             if (_currentImagePath == null || _originalBitmap == null)
             {
-                MessageBox.Show("Bitte zuerst ein Wärmebild öffnen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast("Bitte zuerst ein Wärmebild laden.", "info");
                 return;
             }
 
@@ -2771,15 +2965,16 @@ end";
                 if (symRes != null)
                 {
                     symRes.Zones ??= new();
+                    double maxK = _calibration.RawDeltaToKelvin(symRes.MaxDeltaT);
                     GridSymmetry.ItemsSource = symRes.Zones;
-                    TxtSymmetryAssessment.Text = $"{symRes.OverallStatus ?? "NORMAL"}: {symRes.ClinicalAssessment ?? string.Empty} (Max ΔT = {symRes.MaxDeltaT:F1} K)";
-                    SelectInspectorTab(TabSymmetry); // Switch to bilateral tab
-                    StatusText.Text = $"Beide Füße erfolgreich verglichen: Max ΔT = {symRes.MaxDeltaT:F1} K.";
+                    TxtSymmetryAssessment.Text = $"{symRes.OverallStatus ?? "NORMAL"}: {symRes.ClinicalAssessment ?? string.Empty} (Max ΔT = {maxK:F1} K)";
+                    SelectInspectorTab(TabSymmetry);
+                    StatusText.Text = $"Beide Füße verglichen: Max ΔT = {maxK:F1} K.";
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler bei der Fuß-Trennung: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("Bilaterale Fuß-Trennung fehlgeschlagen", "Die automatische Seitenanalyse konnte nicht durchgeführt werden.", ex);
             }
             finally
             {
@@ -2864,10 +3059,8 @@ end";
 
         private void UpdateHudReadouts()
         {
-            if (HudVp1BottomLeft != null)
-                HudVp1BottomLeft.Text = $"LUT: {_activePalette.ToString().ToUpper()}{(_invertLut ? " [INV]" : "")}\nW/L: {_windowWidth:F0} / {_windowCenter:F0}";
-            if (HudVp1TopRight != null)
-                HudVp1TopRight.Text = $"MATRIX: {_rawWidth}x{_rawHeight}\nZOOM: {(_currentZoom * 100):F0}%";
+            UpdateDynamicColorbar();
+            UpdateClinicalOsd();
         }
 
         // --- Window/Level Sliders ---
@@ -2875,7 +3068,8 @@ end";
         {
             if (TxtWindowWidth == null || SliderWindowWidth == null) return;
             _windowWidth = SliderWindowWidth.Value;
-            TxtWindowWidth.Text = $"{_windowWidth:F0}";
+            double spanK = _calibration.RawDeltaToKelvin(_windowWidth);
+            TxtWindowWidth.Text = $"{_windowWidth:F0} ({spanK:F1} K)";
             ApplyWindowLevelToViewports();
         }
 
@@ -2883,13 +3077,18 @@ end";
         {
             if (TxtWindowLevel == null || SliderWindowLevel == null) return;
             _windowCenter = SliderWindowLevel.Value;
-            TxtWindowLevel.Text = $"{_windowCenter:F0}";
+            double centerC = _calibration.RawToCelsius(_windowCenter);
+            TxtWindowLevel.Text = $"{_windowCenter:F0} ({centerC:F1} °C)";
             ApplyWindowLevelToViewports();
         }
 
         private void ApplyWindowLevelToViewports()
         {
-            if (_rawGrayPixels == null || _rawWidth == 0 || _rawHeight == 0) return;
+            if (_rawGrayPixels == null || _rawWidth == 0 || _rawHeight == 0)
+            {
+                UpdateHudReadouts();
+                return;
+            }
             _originalBitmap = PaletteService.ApplyPalette(_rawGrayPixels, _rawWidth, _rawHeight, _activePalette, _windowWidth, _windowCenter, _invertLut);
             ImgOriginal.Source = _originalBitmap;
             ImgCurtainRaw.Source = _originalBitmap;
@@ -2965,7 +3164,7 @@ end";
                 catch { }
 
                 double grad = sel.Region?.EdgeGradient ?? 0;
-                double halo = (sel.Region?.HaloDelta ?? 0) * 0.1;
+                double halo = _calibration.RawDeltaToKelvin(sel.Region?.HaloDelta ?? 0);
                 double lap = sel.Region?.ThermalLaplacian ?? 0;
                 double p2m = sel.Region?.PeakToMean ?? 1.0;
 
@@ -2987,7 +3186,7 @@ end";
                 TxtSelectedStagePhase.Text = stage.PhaseName;
                 TxtSelectedStageDuration.Text = $"Laufzeit: {stage.DurationUs:N0} µs ({(stage.DurationUs / 1000.0):F2} ms)";
                 TxtSelectedStageDesc.Text = stage.Description;
-                TxtSelectedStageStatus.Text = stage.Status == "COMPLETED" ? "✓ ERFOLGREICH" : stage.Status;
+                TxtSelectedStageStatus.Text = stage.Status == "COMPLETED" ? "OK · ERFOLGREICH" : stage.Status;
             }
         }
 
@@ -2997,15 +3196,21 @@ end";
         {
             try
             {
-                string rulePath = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "rules", "armstrong_criteria.lua"));
-                File.WriteAllText(rulePath, TxtLuaCode.Text);
-                _dbService.LogAuditAction("UPDATE_LUA_RULE", "Regel 'armstrong_criteria.lua' manuell über Editor aktualisiert.");
+                string customDir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "IGNITE",
+                    "custom_rules");
+                Directory.CreateDirectory(customDir);
+                string rulePath = System.IO.Path.Combine(customDir, "armstrong_criteria.lua");
+                File.WriteAllText(rulePath, TxtLuaCode.Text, new UTF8Encoding(false));
+                _customLuaRulePath = rulePath;
+                _dbService.LogAuditAction("UPDATE_LUA_RULE", "Regel 'armstrong_criteria.lua' über Editor aktualisiert.");
                 _ = RunPipelineAsync();
-                MessageBox.Show("Lua-Regel gespeichert und erfolgreich neu angewendet!", "Erfolg", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast("Lua-Regel gespeichert und für Analyse aktiviert.", "success");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Speichern der Regel: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("Lua-Regel Fehler", "Die Leitlinien-Regel konnte nicht gespeichert werden.", ex);
             }
         }
 
@@ -3051,7 +3256,7 @@ end";
         {
             if (string.IsNullOrEmpty(_currentImagePath) || string.IsNullOrEmpty(_contralateralImagePath))
             {
-                MessageBox.Show("Bitte laden Sie zuerst ein primäres Bild und ein zweites Kontralateral-Bild.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast("Bitte zuerst Primär- und Kontralateralbild wählen.", "info");
                 return;
             }
 
@@ -3063,11 +3268,17 @@ end";
                 if (symRes != null)
                 {
                     symRes.Zones ??= new();
+                    double maxK = _calibration.RawDeltaToKelvin(symRes.MaxDeltaT);
                     GridSymmetry.ItemsSource = symRes.Zones;
-                    TxtSymmetryAssessment.Text = $"{symRes.OverallStatus ?? "NORMAL"}: {symRes.ClinicalAssessment ?? string.Empty} (Max ΔT = {symRes.MaxDeltaT:F1} K)";
+                    TxtSymmetryAssessment.Text = $"{symRes.OverallStatus ?? "NORMAL"}: {symRes.ClinicalAssessment ?? string.Empty} (Max ΔT = {maxK:F1} K)";
                     SelectInspectorTab(TabSymmetry);
-                    StatusText.Text = $"Seitenvergleich abgeschlossen: Max ΔT = {symRes.MaxDeltaT:F1} K";
+                    StatusText.Text = $"Seitenvergleich abgeschlossen: Max ΔT = {maxK:F1} K";
+                    ShowToast($"Bilateraler Vergleich abgeschlossen: Max ΔT = {maxK:F1} K", maxK >= 2.2 ? "warning" : "success");
                 }
+            }
+            catch (Exception ex)
+            {
+                ShowClinicalErrorDialog("Bilateraler Vergleich fehlgeschlagen", "Die Analyse der Gegenseite ist fehlgeschlagen.", ex);
             }
             finally
             {
@@ -3121,111 +3332,11 @@ end";
         {
             if (_originalBitmap == null && _latestResult == null)
             {
-                MessageBox.Show("Bitte laden Sie zuerst ein Thermogramm und führen Sie die Diagnose aus.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast("Bitte laden Sie zuerst ein Thermogramm und führen Sie die Analyse aus.", "info");
                 return;
             }
 
-
-            // Ensure Angiosomes are computed
-            if (_cachedAngiosomes.Count == 0 && _rawGrayPixels != null)
-            {
-                _cachedAngiosomes = ClinicalAngiosomeService.ComputeAngiosomes(_rawGrayPixels, _rawWidth, _rawHeight);
-            }
-
-            // Capture rendered visual snapshot as PNG Base64
-            string base64Snapshot = "";
-            try
-            {
-                if (CanvasResult != null && _rawWidth > 0 && _rawHeight > 0)
-                {
-                    var rtb = new RenderTargetBitmap(_rawWidth, _rawHeight, 96, 96, PixelFormats.Pbgra32);
-                    rtb.Render(CanvasResult);
-                    var enc = new PngBitmapEncoder();
-                    enc.Frames.Add(BitmapFrame.Create(rtb));
-                    using var ms = new MemoryStream();
-                    enc.Save(ms);
-                    base64Snapshot = Convert.ToBase64String(ms.ToArray());
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Snapshot capture failed: {ex.Message}");
-            }
-
-            // Determine calibrated temperature bounds
-            double repMin = 22.0, repMax = 38.0;
-            if (_rawGrayPixels != null && _rawWidth > 0 && _rawHeight > 0)
-            {
-                var extrema = ThermalAnalysisHelper.FindExtrema(_rawGrayPixels, _rawWidth, _rawHeight);
-                repMin = extrema.Min.Temp;
-                repMax = extrema.Max.Temp;
-            }
-
-            string armstrongStage = _latestResult?.HighestRisk == "CRITICAL"
-                ? "Grad 1 (Hohes Ulkusrisiko, ΔT ≥ 2.2 K)"
-                : (_latestResult?.HighestRisk == "WARNING" ? "Grad 0 (Prä-ulzerativ / Hyperthermie)" : "Grad 0 (Physiologisch)");
-
-            // Build Clinical Report Model
-            var model = new ClinicalReportModel
-            {
-                PatientId = _activePatientId,
-                ExamDate = DateTime.Now,
-                Modality = "FLIR LWIR 17µm Mikrobolometer (8-14µm)",
-                ImageFileName = System.IO.Path.GetFileName(_currentImagePath ?? "Thermogramm.png"),
-                Base64ImagePng = base64Snapshot,
-                MinTemp = repMin,
-                MaxTemp = repMax,
-                MeanTemp = _latestResult?.Stats != null ? ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)_latestResult.Stats.OrigMedian, 0, 255)) : 31.0,
-                MadDeviation = _latestResult?.Stats != null ? Math.Round(_latestResult.Stats.Mad * 0.1, 2) : 1.2,
-                SimdLatencyMs = _latestResult?.Timing?.TotalMs ?? 24.8,
-                ArmstrongStage = armstrongStage,
-                OverallRiskLevel = _latestResult?.HighestRisk ?? "PHYSIOLOGISCH",
-                OverallRecommendation = _latestResult?.HighestRisk == "CRITICAL"
-                    ? "Pathologische Hyperthermie (ΔT ≥ 2.2 K nach Armstrong). Sofortige Druckentlastung (Vorfußentlastungsschuh), Ausschluss Ulkus/Charcot."
-                    : "Keine akute pathologische Asymmetrie nachweisbar. Regelmäßige präventive Fußpflege und 3-Monats-Follow-up empfohlen.",
-                Goniometer = _goniometerMeasurement,
-                Angiosomes = _cachedAngiosomes,
-                Reconstruction3D = _latestResult?.Reconstruction3D,
-                BioheatPerfusion = _cachedBioheatStats,
-                DualProbe = _probePoints.Count >= 2 ? ThermalAnalysisHelper.CompareProbes(_probePoints[0], _probePoints[1]) : null
-            };
-
-            if (_pressureStats != null && _rawGrayPixels != null)
-            {
-                double maxContra = 0.0;
-                if (_probePoints.Count >= 2) maxContra = Math.Max(maxContra, Math.Abs(_probePoints[0].Temperature - _probePoints[1].Temperature));
-                if (_latestResult?.Hotspots != null && _latestResult.Hotspots.Count > 0) maxContra = Math.Max(maxContra, _latestResult.Hotspots.Max(h => h.Region?.ContraDelta ?? 0.0));
-                var rZones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight);
-                if (rZones != null && rZones.Count > 0) maxContra = Math.Max(maxContra, rZones.Max(z => z.DeltaT));
-                double pPerf = _cachedBioheatStats?.MeanPerfusion ?? 3.5;
-                double hva = _goniometerMeasurement?.AngleDegrees ?? 0.0;
-                model.IwgdfPrognosis = AdvancedDiagnosticService.EvaluateIwgdfRisk(maxContra, _pressureStats.PeakPressureKpa, pPerf, hva, _latestResult?.Hotspots?.Count > 0);
-            }
-
-            if (_latestResult?.Hotspots != null)
-            {
-                foreach (var h in _latestResult.Hotspots)
-                {
-                    string? dt = h.Assessment?.DiagnosisType;
-                    if (string.IsNullOrWhiteSpace(dt)) dt = h.Region?.DiagnosisType ?? "INFLAMMATION";
-
-                    model.Hotspots.Add(new HotspotReportItem
-                    {
-                        Id = h.Region?.Id ?? 0,
-                        AreaPx = h.Region?.AreaPixels ?? 0,
-                        AreaPercent = h.Region?.AreaPercent ?? 0.0,
-                        MaxTemp = h.Region?.MaxVal != null ? ThermalAnalysisHelper.RawToTemperature((byte)h.Region.MaxVal) : 0,
-                        Circularity = h.Region?.Circularity ?? 0.0,
-                        RiskLevel = h.Assessment?.RiskLevel ?? "BENIGN",
-                        DiagnosisType = dt,
-                        DisplayDiagnosisType = h.DisplayDiagnosisType,
-                        EdgeGradient = h.Region?.EdgeGradient ?? 0.0,
-                        HaloDelta = h.Region?.HaloDelta ?? 0.0,
-                        Recommendation = h.Assessment?.Recommendation ?? "Keine Intervention"
-                    });
-                }
-            }
-
+            var model = BuildCurrentClinicalReportModel();
             string html = ClinicalReportService.GenerateHtmlReport(model);
 
             var dlg = new SaveFileDialog
@@ -3236,10 +3347,9 @@ end";
 
             if (dlg.ShowDialog() == true)
             {
-                File.WriteAllText(dlg.FileName, html, Encoding.UTF8);
-                _dbService.LogAuditAction("EXPORT_REPORT", $"Klinischer Befundbericht exportiert nach {dlg.FileName}");
+                File.WriteAllText(dlg.FileName, html, new UTF8Encoding(false));
+                _dbService.LogAuditAction("EXPORT_REPORT", $"Klinischer HTML-Befundbericht ({_activePatientId}) exportiert nach {dlg.FileName}");
 
-                // Proactively open in default browser for instant view & PDF print!
                 try
                 {
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -3253,7 +3363,7 @@ end";
                     System.Diagnostics.Debug.WriteLine($"Failed to auto-open report: {ex.Message}");
                 }
 
-                MessageBox.Show($"Befundbericht erfolgreich generiert und geöffnet:\n{dlg.FileName}", "Export abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast($"HTML-Befundbericht gespeichert und geöffnet: {System.IO.Path.GetFileName(dlg.FileName)}", "success");
             }
         }
 
@@ -3271,6 +3381,10 @@ end";
             if (_activeViewMode == ActiveViewMode.IsothermSlice)
             {
                 RefreshResultImageOnly();
+            }
+            if (_enableIsothermOverlay)
+            {
+                UpdateIsothermOverlayImage();
             }
         }
 
@@ -3294,7 +3408,7 @@ end";
 
             try
             {
-                var angiosomes = ClinicalAngiosomeService.ComputeAngiosomes(_rawGrayPixels, w, h);
+                var angiosomes = ClinicalAngiosomeService.ComputeAngiosomes(_rawGrayPixels, w, h, _calibration.TMinC, _calibration.TMaxC);
                 _cachedAngiosomes = angiosomes;
                 if (GridAngiosomes != null)
                 {
@@ -3305,18 +3419,24 @@ end";
                 if (_latestResult.Hotspots != null && _latestResult.Hotspots.Count > 0)
                 {
                     byte maxVal = _latestResult.Hotspots.Max(h => h.Region.MaxVal);
-                    double peakT = ThermalAnalysisHelper.RawToTemperature(maxVal);
-                    double medT = ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)Math.Round(_latestResult.Stats?.OrigMedian ?? 128), 0, 255));
+                    double peakT = _calibration.RawToCelsius(maxVal);
+                    double medT = _calibration.RawToCelsius(_latestResult.Stats?.OrigMedian ?? 128.0);
                     maxDeltaT = Math.Max(0.0, peakT - medT);
                 }
                 else if (_latestResult.Stats != null)
                 {
-                    double peakT = ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)Math.Round(_latestResult.Stats.Median + 20), 0, 255));
-                    double medT = ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)Math.Round(_latestResult.Stats.OrigMedian > 0 ? _latestResult.Stats.OrigMedian : _latestResult.Stats.Median), 0, 255));
+                    double peakT = _calibration.RawToCelsius(_latestResult.Stats.Median + 20.0);
+                    double medT = _calibration.RawToCelsius(_latestResult.Stats.OrigMedian > 0 ? _latestResult.Stats.OrigMedian : _latestResult.Stats.Median);
                     maxDeltaT = Math.Max(0.0, peakT - medT);
                 }
+                foreach (var roi in _clinicalRois)
+                {
+                    if (roi.Stats.PairedDeltaMeanK.HasValue)
+                        maxDeltaT = Math.Max(maxDeltaT, Math.Abs(roi.Stats.PairedDeltaMeanK.Value));
+                }
+
                 int hotCount = _latestResult.TotalHotspots > 0 ? _latestResult.TotalHotspots : (_latestResult.Hotspots?.Count ?? 0);
-                var pred = ClinicalAngiosomeService.CalculatePredictiveRisk(_rawGrayPixels, w, h, maxDeltaT, hotCount);
+                var pred = ClinicalAngiosomeService.CalculatePredictiveRisk(_rawGrayPixels, w, h, maxDeltaT, hotCount, _calibration.TMinC, _calibration.TMaxC);
                 _latestPredictiveRisk = pred;
 
                 if (TxtPredProbability != null) TxtPredProbability.Text = $"{pred.ProbabilityPercent:F1} %";
@@ -3330,11 +3450,38 @@ end";
                 if (TxtPredProbability != null)
                 {
                     if (pred.ProbabilityPercent >= 70.0)
-                        TxtPredProbability.Foreground = (Brush)FindResource("CriticalBrush");
+                    {
+                        TxtPredProbability.Foreground = SafeFindBrush("CriticalBrush", Brushes.Red);
+                        if (BorderPredRiskBanner != null)
+                        {
+                            BorderPredRiskBanner.Background = SafeFindBrush("CriticalBgBrush", Brushes.MistyRose);
+                            BorderPredRiskBanner.BorderBrush = SafeFindBrush("CriticalBrush", Brushes.Red);
+                        }
+                        if (TxtPredBannerLabel != null) TxtPredBannerLabel.Foreground = SafeFindBrush("CriticalBrush", Brushes.Red);
+                        if (TxtPredTier != null) TxtPredTier.Foreground = SafeFindBrush("CriticalBrush", Brushes.Red);
+                    }
                     else if (pred.ProbabilityPercent >= 30.0)
-                        TxtPredProbability.Foreground = (Brush)FindResource("WarningBrush");
+                    {
+                        TxtPredProbability.Foreground = SafeFindBrush("WarningBrush", Brushes.Orange);
+                        if (BorderPredRiskBanner != null)
+                        {
+                            BorderPredRiskBanner.Background = SafeFindBrush("WarningBgBrush", Brushes.LightYellow);
+                            BorderPredRiskBanner.BorderBrush = SafeFindBrush("WarningBrush", Brushes.Orange);
+                        }
+                        if (TxtPredBannerLabel != null) TxtPredBannerLabel.Foreground = SafeFindBrush("WarningBrush", Brushes.DarkOrange);
+                        if (TxtPredTier != null) TxtPredTier.Foreground = SafeFindBrush("WarningBrush", Brushes.DarkOrange);
+                    }
                     else
-                        TxtPredProbability.Foreground = (Brush)FindResource("SuccessBrush");
+                    {
+                        TxtPredProbability.Foreground = SafeFindBrush("SuccessBrush", Brushes.Green);
+                        if (BorderPredRiskBanner != null)
+                        {
+                            BorderPredRiskBanner.Background = SafeFindBrush("SuccessBgBrush", Brushes.Honeydew);
+                            BorderPredRiskBanner.BorderBrush = SafeFindBrush("SuccessBrush", Brushes.Green);
+                        }
+                        if (TxtPredBannerLabel != null) TxtPredBannerLabel.Foreground = SafeFindBrush("SuccessBrush", Brushes.Green);
+                        if (TxtPredTier != null) TxtPredTier.Foreground = SafeFindBrush("SuccessBrush", Brushes.Green);
+                    }
                 }
             }
             catch { }
@@ -3343,17 +3490,16 @@ end";
         private void MenuAbout_Click(object sender, RoutedEventArgs e)
         {
             MessageBox.Show(
-                "IGNITE Medical PACS Suite v5.0.0 (Research Grade SaMD)\n" +
-                "DIN EN ISO 13485 & IEC 62304 konforme radiometrische Präzisionsanalyse\n" +
-                "Jugend forscht 2026 – Fachgebiet Arbeitswelt / Informatik\n\n" +
-                "Klinische Diagnostik-Architektur:\n" +
-                "• Deterministische Signalverarbeitung: Go 1.27 + x86_64 AVX2 Vektor-SIMD (32 Pixel/Takt)\n" +
-                "• Klinische PACS-Workstation: C# .NET 10 (WPF DICOM GSDF konform)\n" +
-                "• Evidenzbasierte Leitlinien: Lua 5.1 (IWGDF 2023 & Armstrong et al.)\n" +
-                "• DSGVO Art. 30 & FDA 21 CFR Part 11 Audit-Trail: SQLite\n" +
-                "• Deterministisch & lokal: 100% reproduzierbar, keine Black-Box-KI\n\n" +
-                "Zweckbestimmung: Computer-assistierte thermografische Diagnostik (CAD) zur Früherkennung diabetischer Fußulzera und vaskulärer Perfusionsstörungen.",
-                "Über IGNITE Medical PACS", MessageBoxButton.OK, MessageBoxImage.Information);
+                "IGNITE Medical Imaging Suite v5.0\n" +
+                "Radiometrische & morphometrische Thermografie-Workstation\n" +
+                "Orientiert an DIN EN ISO 13485 & IWGDF / Armstrong-Leitlinien\n\n" +
+                "System-Architektur:\n" +
+                "• Deterministische Bildverarbeitung: Go Rechenkern + x86_64 AVX2 Vektor-SIMD\n" +
+                "• Klinische PACS-Workstation: C# .NET 10 (WPF) Multi-ROI & Planimetrie\n" +
+                "• Evidenzbasierte Entscheidungslogik: Konfigurierbare Lua 5.1 Regeln\n" +
+                "• Audit & Datensicherheit: Lokales DSGVO Art. 30 SQLite-Protokoll (SHA-256 Kette)\n\n" +
+                "Klinischer Hinweis: Entscheidungsunterstützung (CAD) für die ärztliche Befundung – ersetzt keine klinische Gesamtbeurteilung.",
+                "Über IGNITE Medical Imaging Suite", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void MenuDocs_Click(object sender, RoutedEventArgs e)
@@ -3690,7 +3836,7 @@ end";
             if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0) return;
             if (_pressureStats == null)
             {
-                var (pBmp, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, _rawWidth, _rawHeight);
+                var (pBmp, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
                 _cachedPressureBitmap = pBmp;
                 _pressureStats = stats;
             }
@@ -3707,21 +3853,21 @@ end";
                 {
                     if (_pressureStats.PeakPressureKpa >= 450.0)
                     {
-                        BadgeBiomechRisk.Background = new SolidColorBrush(Color.FromRgb(254, 226, 226));
-                        BadgeBiomechRisk.BorderBrush = (Brush)FindResource("CriticalBrush");
-                        if (TxtBiomechRiskCategory != null) TxtBiomechRiskCategory.Foreground = (Brush)FindResource("CriticalBrush");
+                        BadgeBiomechRisk.Background = SafeFindBrush("CriticalBgBrush", new SolidColorBrush(Color.FromRgb(254, 226, 226)));
+                        BadgeBiomechRisk.BorderBrush = SafeFindBrush("CriticalBrush", Brushes.Red);
+                        if (TxtBiomechRiskCategory != null) TxtBiomechRiskCategory.Foreground = SafeFindBrush("CriticalBrush", Brushes.Red);
                     }
                     else if (_pressureStats.PeakPressureKpa >= 320.0)
                     {
-                        BadgeBiomechRisk.Background = new SolidColorBrush(Color.FromRgb(254, 243, 199));
-                        BadgeBiomechRisk.BorderBrush = (Brush)FindResource("WarningBrush");
-                        if (TxtBiomechRiskCategory != null) TxtBiomechRiskCategory.Foreground = (Brush)FindResource("WarningBrush");
+                        BadgeBiomechRisk.Background = SafeFindBrush("WarningBgBrush", new SolidColorBrush(Color.FromRgb(254, 243, 199)));
+                        BadgeBiomechRisk.BorderBrush = SafeFindBrush("WarningBrush", Brushes.Orange);
+                        if (TxtBiomechRiskCategory != null) TxtBiomechRiskCategory.Foreground = SafeFindBrush("WarningBrush", Brushes.Orange);
                     }
                     else
                     {
-                        BadgeBiomechRisk.Background = new SolidColorBrush(Color.FromRgb(224, 242, 254));
-                        BadgeBiomechRisk.BorderBrush = (Brush)FindResource("CyanBrush");
-                        if (TxtBiomechRiskCategory != null) TxtBiomechRiskCategory.Foreground = (Brush)FindResource("CyanBrush");
+                        BadgeBiomechRisk.Background = SafeFindBrush("CyanBgBrush", new SolidColorBrush(Color.FromRgb(224, 242, 254)));
+                        BadgeBiomechRisk.BorderBrush = SafeFindBrush("CyanBrush", Brushes.DodgerBlue);
+                        if (TxtBiomechRiskCategory != null) TxtBiomechRiskCategory.Foreground = SafeFindBrush("CyanBrush", Brushes.DodgerBlue);
                     }
                 }
 
@@ -3749,17 +3895,23 @@ end";
                 }
                 if (_latestResult?.Hotspots != null && _latestResult.Hotspots.Count > 0)
                 {
-                    maxContraDeltaK = Math.Max(maxContraDeltaK, _latestResult.Hotspots.Max(h => h.Region?.ContraDelta ?? 0.0));
+                    double origMed = _latestResult.Stats?.OrigMedian ?? 128.0;
+                    maxContraDeltaK = Math.Max(maxContraDeltaK, _latestResult.Hotspots.Max(h => ComputeHotspotDeltaT(h.Region, origMed)));
                 }
-                var zones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight);
+                foreach (var r in _clinicalRois)
+                {
+                    if (r.Stats.PairedDeltaMeanK.HasValue)
+                        maxContraDeltaK = Math.Max(maxContraDeltaK, Math.Abs(r.Stats.PairedDeltaMeanK.Value));
+                }
+                var zones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
                 if (zones != null && zones.Count > 0)
                 {
-                    maxContraDeltaK = Math.Max(maxContraDeltaK, zones.Max(z => z.DeltaT));
+                    maxContraDeltaK = Math.Max(maxContraDeltaK, zones.Where(z => !double.IsNaN(z.DeltaT)).Select(z => z.DeltaT).DefaultIfEmpty(0.0).Max());
                 }
 
                 if (_cachedBioheatStats == null)
                 {
-                    var (_, bStats) = AdvancedDiagnosticService.GenerateBioheatPerfusionMap(_rawGrayPixels, _rawWidth, _rawHeight);
+                    var (_, bStats) = AdvancedDiagnosticService.GenerateBioheatPerfusionMap(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
                     _cachedBioheatStats = bStats;
                 }
 
@@ -3816,7 +3968,7 @@ end";
         {
             if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0) return;
 
-            var zones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight);
+            var zones = ThermalTopographyService.ComputeAnatomicalZones(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
             int midX = _rawWidth / 2;
 
             var zoneDefs = new (string Name, double y0, double y1, double xRel0, double xRel1)[]
@@ -3864,8 +4016,8 @@ end";
                 Canvas.SetTop(rectL, y);
                 canvas.Children.Add(rectL);
 
-                // Right Foot Zone Rect
-                double rightX = midX + zd.xRel0 * (_rawWidth - midX);
+                // Right Foot Zone Rect (anatomically mirrored across foot midline)
+                double rightX = midX + (1.0 - zd.xRel1) * (_rawWidth - midX);
                 double rightW = (zd.xRel1 - zd.xRel0) * (_rawWidth - midX);
 
                 var rectR = new System.Windows.Shapes.Rectangle
@@ -3885,6 +4037,7 @@ end";
                 canvas.Children.Add(rectR);
 
                 // Zone Tag Badge on Right limb
+                string deltaStr = double.IsNaN(zm.DeltaT) ? "--" : $"{zm.DeltaT:F1}K";
                 var badge = new Border
                 {
                     Background = new SolidColorBrush(Color.FromArgb(220, 15, 23, 42)),
@@ -3896,7 +4049,7 @@ end";
                 };
                 badge.Child = new TextBlock
                 {
-                    Text = $"{zd.Name} (ΔT={zm.DeltaT:F1}K)",
+                    Text = $"{zd.Name} (ΔT={deltaStr})",
                     FontSize = 8.5,
                     FontWeight = FontWeights.Bold,
                     Foreground = Brushes.White
@@ -3913,27 +4066,29 @@ end";
             {
                 if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0)
                 {
-                    MessageBox.Show("Kein Bilddatensatz geladen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ShowToast("Kein Bilddatensatz geladen.", "info");
                     return;
                 }
 
                 if (_pressureStats == null)
                 {
-                    var (_, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, _rawWidth, _rawHeight);
+                    var (_, stats) = AdvancedDiagnosticService.GeneratePressureProxyMap(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
                     _pressureStats = stats;
                 }
 
-                var extrema = ThermalAnalysisHelper.FindExtrema(_rawGrayPixels, _rawWidth, _rawHeight);
+                var extrema = ThermalAnalysisHelper.FindExtrema(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
                 double meanT = _latestResult?.Stats != null
-                    ? ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)_latestResult.Stats.OrigMedian, 0, 255))
-                    : 31.0;
+                    ? _calibration.RawToCelsius(_latestResult.Stats.OrigMedian)
+                    : _calibration.RawToCelsius(128.0);
                 double mad = _latestResult?.Stats != null
-                    ? Math.Round(_latestResult.Stats.Mad * 0.1, 2)
-                    : 1.2;
+                    ? Math.Round(_calibration.RawDeltaToKelvin(_latestResult.Stats.Mad), 2)
+                    : 0.0;
 
-                string armstrongStage = _latestResult?.HighestRisk == "CRITICAL"
-                    ? "Grad 1 (Hohes Ulkusrisiko, ΔT ≥ 2.2 K)"
-                    : (_latestResult?.HighestRisk == "WARNING" ? "Grad 0 (Prä-ulzerativ / Hyperthermie)" : "Grad 0 (Physiologisch)");
+                bool hasCriticalRoi = _clinicalRois.Any(r => r.Stats.IsArmstrongPositive);
+                string risk = (_latestResult?.HighestRisk == "CRITICAL" || hasCriticalRoi) ? "CRITICAL" : (_latestResult?.HighestRisk ?? "PHYSIOLOGISCH");
+                string armstrongStage = risk == "CRITICAL"
+                    ? "Grad 1 (Hohes Ulkusrisiko, ΔT ≥ 2,2 K)"
+                    : ((risk == "WARNING" || risk == "MODERATE") ? "Grad 0 (Prä-ulzerativ / Hyperthermie)" : "Grad 0 (Physiologisch)");
 
                 string text = AdvancedDiagnosticService.SynthesizeDoctorReportText(
                     _activePatientId,
@@ -3943,10 +4098,14 @@ end";
                     meanT,
                     mad,
                     armstrongStage,
-                    _latestResult?.HighestRisk ?? "PHYSIOLOGISCH",
+                    risk,
                     _goniometerMeasurement,
                     _pressureStats,
-                    _latestResult?.Hotspots);
+                    _latestResult?.Hotspots,
+                    _calibration.TMinC,
+                    _calibration.TMaxC,
+                    _clinicalRois.Where(r => r.IncludedInReport),
+                    _activePatientProfile);
 
                 Clipboard.SetText(text);
                 _dbService.LogAuditAction("COPY_DOCTOR_FINDINGS", $"Arztbrief-Befundtext für Patient {_activePatientId} kopiert.");
@@ -3956,11 +4115,11 @@ end";
                     StatusText.Text = "Strukturierter Arztbrief-Befundtext in die Zwischenablage kopiert.";
                 }
 
-                MessageBox.Show("Der strukturierte Befundtext wurde in die Zwischenablage kopiert und kann direkt in Ihre Praxissoftware (z. B. Turbomed, Medistar, EPA) eingefügt werden.", "Befund kopiert", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowToast("Arztbrief-Befundtext (KBV/IWGDF) in die Zwischenablage kopiert.", "success");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Kopieren des Befundes: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("Befundtext-Export fehlgeschlagen", "Der Arztbrieftext konnte nicht in die Zwischenablage kopiert werden.", ex);
             }
         }
 
@@ -4109,6 +4268,7 @@ end";
             public double CurtainX { get; set; } = 0.5;
             public double WindowWidth { get; set; } = 255.0;
             public double WindowCenter { get; set; } = 127.5;
+            public bool InvertLut { get; set; }
             public bool ShowCorrected2D { get; set; }
             public bool EnableVeinOverlay { get; set; }
             public bool ShowZonesOverlay { get; set; }
@@ -4117,11 +4277,31 @@ end";
             public List<Point> Probes { get; set; } = new();
             public List<Point> GoniometerPoints { get; set; } = new();
             public GoniometerMeasurement? GoniometerMeasurement { get; set; }
+            public RadiometricCalibration Calibration { get; set; } = new();
+            public List<ClinicalRoi> ClinicalRois { get; set; } = new();
         }
 
         private readonly Stack<WorkstationSnapshot> _undoStack = new();
         private readonly Stack<WorkstationSnapshot> _redoStack = new();
         private bool _isRestoringState = false;
+
+        private static ClinicalRoi CloneClinicalRoi(ClinicalRoi src)
+        {
+            return new ClinicalRoi
+            {
+                Id = src.Id,
+                Name = src.Name,
+                ShapeType = src.ShapeType,
+                Points = src.Points.Select(p => new RoiPoint(p.X, p.Y)).ToList(),
+                KernelRadiusPx = src.KernelRadiusPx,
+                ColorHex = src.ColorHex,
+                IsVisible = src.IsVisible,
+                IsContralateralMirror = src.IsContralateralMirror,
+                PairedRoiId = src.PairedRoiId,
+                IncludedInReport = src.IncludedInReport,
+                Notes = src.Notes
+            };
+        }
 
         private void PushUndoSnapshot(string desc)
         {
@@ -4143,6 +4323,7 @@ end";
                 CurtainX = _curtainPositionX,
                 WindowWidth = _windowWidth,
                 WindowCenter = _windowCenter,
+                InvertLut = _invertLut,
                 ShowCorrected2D = _showCorrected2D,
                 EnableVeinOverlay = _enableVeinOverlay,
                 ShowZonesOverlay = _showZonesOverlay,
@@ -4150,7 +4331,9 @@ end";
                 Roi = _currentROI != null ? (int[])_currentROI.Clone() : null,
                 Probes = _probePoints.Select(p => p.Position).ToList(),
                 GoniometerPoints = new List<Point>(_goniometerPoints),
-                GoniometerMeasurement = _goniometerMeasurement
+                GoniometerMeasurement = _goniometerMeasurement,
+                Calibration = _calibration.Clone(),
+                ClinicalRois = _clinicalRois.Select(CloneClinicalRoi).ToList()
             };
         }
 
@@ -4159,6 +4342,10 @@ end";
             _isRestoringState = true;
             try
             {
+                _calibration = s.Calibration?.Clone() ?? new RadiometricCalibration();
+                _invertLut = s.InvertLut;
+                if (ChkInvertLut != null) ChkInvertLut.IsChecked = _invertLut;
+
                 _currentZoom = s.Zoom;
                 ApplyZoom();
 
@@ -4192,14 +4379,23 @@ end";
                     case ActiveViewMode.PureDSA: if (RbViewDSA != null) RbViewDSA.IsChecked = true; break;
                     case ActiveViewMode.Relief3D: if (RbView3DRelief != null) RbView3DRelief.IsChecked = true; break;
                     case ActiveViewMode.IsothermSlice: if (RbViewIsotherm != null) RbViewIsotherm.IsChecked = true; break;
+                    case ActiveViewMode.BaselineFollowUpDiff: if (RbViewBaselineDiff != null) RbViewBaselineDiff.IsChecked = true; break;
                     case ActiveViewMode.PressureProxy: if (RbViewPressureProxy != null) RbViewPressureProxy.IsChecked = true; break;
                     case ActiveViewMode.LaplacianHeatFlux: if (RbViewLaplace != null) RbViewLaplace.IsChecked = true; break;
                     case ActiveViewMode.Anatomical3DCompensated: if (RbView3DAnatomy != null) RbView3DAnatomy.IsChecked = true; break;
+                    case ActiveViewMode.BioheatPerfusion: if (RbViewBioheat != null) RbViewBioheat.IsChecked = true; break;
+                    case ActiveViewMode.BilateralMirrorDiff: if (RbViewMirrorDiff != null) RbViewMirrorDiff.IsChecked = true; break;
+                    case ActiveViewMode.IschemiaColdMap: if (RbViewIschemia != null) RbViewIschemia.IsChecked = true; break;
                 }
                 ViewMode_Checked(this, new RoutedEventArgs());
 
-                // Restore ROI
+                // Restore ROI & Multi-ROIs
                 _currentROI = s.Roi;
+                _clinicalRois.Clear();
+                if (s.ClinicalRois != null)
+                    _clinicalRois.AddRange(s.ClinicalRois.Select(CloneClinicalRoi));
+                _selectedRoi = null;
+                _inProgressRoi = null;
 
                 // Restore Probes
                 _probePoints.Clear();
@@ -4208,7 +4404,7 @@ end";
                     byte raw = (_rawGrayPixels != null && _rawWidth > 0 && (int)pt.X >= 0 && (int)pt.X < _rawWidth && (int)pt.Y >= 0 && (int)pt.Y < _rawHeight)
                         ? _rawGrayPixels[(int)pt.Y * _rawWidth + (int)pt.X]
                         : (byte)0;
-                    double temp = ThermalAnalysisHelper.RawToTemperature(raw);
+                    double temp = _calibration.RawToCelsius(raw);
                     _probePoints.Add(new ThermalProbePoint { Id = _probePoints.Count + 1, Position = pt, RawVal = raw, Temperature = temp, Label = $"P{_probePoints.Count + 1}" });
                 }
                 UpdateProbesUI();
@@ -4218,6 +4414,10 @@ end";
                 _goniometerPoints.AddRange(s.GoniometerPoints);
                 _goniometerMeasurement = s.GoniometerMeasurement;
 
+                RecomputeAllRoisAndRefreshUi();
+                UpdateHudReadouts();
+                UpdateDynamicScaleBar();
+                UpdateLiveReportTab();
                 RedrawInteractiveOverlays();
 
                 if (_latestResult != null)
@@ -4278,7 +4478,72 @@ end";
             bool isTextInputFocused = Keyboard.FocusedElement is System.Windows.Controls.TextBox ||
                                       Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase;
 
-            if (isCtrl && e.Key == Key.Z)
+            if (e.Key == Key.Escape)
+            {
+                if (GridCommandPalette != null && GridCommandPalette.Visibility == Visibility.Visible)
+                {
+                    e.Handled = true;
+                    CloseCommandPalette();
+                    return;
+                }
+                if (_inProgressRoi != null)
+                {
+                    e.Handled = true;
+                    CompleteOrCancelInProgressRoi(false);
+                    return;
+                }
+                if (_selectedRoi != null)
+                {
+                    e.Handled = true;
+                    SelectRoi(null);
+                    return;
+                }
+            }
+            else if (!isTextInputFocused && e.Key == Key.Enter && _inProgressRoi != null)
+            {
+                e.Handled = true;
+                CompleteOrCancelInProgressRoi(true);
+                return;
+            }
+            else if (!isTextInputFocused && e.Key == Key.Delete && _selectedRoi != null)
+            {
+                e.Handled = true;
+                DeleteSelectedRoi();
+                return;
+            }
+
+            if (isCtrl && e.Key == Key.K)
+            {
+                e.Handled = true;
+                if (GridCommandPalette != null && GridCommandPalette.Visibility == Visibility.Visible)
+                    CloseCommandPalette();
+                else
+                    OpenCommandPalette();
+            }
+            else if (isCtrl && e.Key == Key.O)
+            {
+                e.Handled = true;
+                MenuOpenImage_Click(sender, e);
+            }
+            else if (isCtrl && e.Key == Key.N)
+            {
+                e.Handled = true;
+                BtnOpenPatientIntake_Click(sender, e);
+            }
+            else if (isCtrl && e.Key == Key.P)
+            {
+                e.Handled = true;
+                BtnViewStages_Click(sender, e);
+            }
+            else if (isCtrl && e.Key == Key.D1 && RailBtnWorkstation != null) { e.Handled = true; RailBtnWorkstation.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D2 && RailBtnVascular != null) { e.Handled = true; RailBtnVascular.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D3 && RailBtnHotspots != null) { e.Handled = true; RailBtnHotspots.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D4 && RailBtnAnatomy != null) { e.Handled = true; RailBtnAnatomy.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D5 && RailBtnRadiometry != null) { e.Handled = true; RailBtnRadiometry.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D6 && RailBtnReport != null) { e.Handled = true; RailBtnReport.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D7 && RailBtnParams != null) { e.Handled = true; RailBtnParams.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.D8 && RailBtnAudit != null) { e.Handled = true; RailBtnAudit.IsChecked = true; }
+            else if (isCtrl && e.Key == Key.Z)
             {
                 e.Handled = true;
                 if (isShift)
@@ -4312,17 +4577,50 @@ end";
             else if (e.Key == Key.F9 && RbViewIschemia != null) { e.Handled = true; RbViewIschemia.IsChecked = true; }
             else if (e.Key == Key.F11) { e.Handled = true; MenuCohortScan_Click(sender, e); }
             else if (e.Key == Key.F12) { e.Handled = true; BtnJuryDemoMode_Click(sender, e); }
-            else if (!isTextInputFocused && Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.L && RbToolLoupe != null && RbToolPan != null)
+            else if (!isTextInputFocused && Keyboard.Modifiers == ModifierKeys.None)
             {
-                e.Handled = true;
-                if (RbToolLoupe.IsChecked == true) RbToolPan.IsChecked = true;
-                else RbToolLoupe.IsChecked = true;
-            }
-            else if (!isTextInputFocused && Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.I && ChkInvertLut != null)
-            {
-                e.Handled = true;
-                ChkInvertLut.IsChecked = !(ChkInvertLut.IsChecked == true);
-                ChkInvertLut_Click(sender, e);
+                if (e.Key == Key.L && RbToolLoupe != null && RbToolPan != null)
+                {
+                    e.Handled = true;
+                    if (RbToolLoupe.IsChecked == true) RbToolPan.IsChecked = true;
+                    else RbToolLoupe.IsChecked = true;
+                }
+                else if (e.Key == Key.I && ChkInvertLut != null)
+                {
+                    e.Handled = true;
+                    ChkInvertLut.IsChecked = !(ChkInvertLut.IsChecked == true);
+                    ChkInvertLut_Click(sender, e);
+                }
+                else if (e.Key == Key.O)
+                {
+                    e.Handled = true;
+                    ToggleOsdVisibility();
+                }
+                else if (e.Key == Key.R && RbToolRoiRect != null)
+                {
+                    e.Handled = true;
+                    RbToolRoiRect.IsChecked = true;
+                }
+                else if (e.Key == Key.E && RbToolRoiEllipse != null)
+                {
+                    e.Handled = true;
+                    RbToolRoiEllipse.IsChecked = true;
+                }
+                else if (e.Key == Key.P && RbToolProbe != null)
+                {
+                    e.Handled = true;
+                    RbToolProbe.IsChecked = true;
+                }
+                else if (e.Key == Key.M && RbToolRuler != null)
+                {
+                    e.Handled = true;
+                    RbToolRuler.IsChecked = true;
+                }
+                else if (e.Key == Key.W && RbToolWL != null)
+                {
+                    e.Handled = true;
+                    RbToolWL.IsChecked = true;
+                }
             }
         }
 
@@ -4335,6 +4633,17 @@ end";
             if (ChkInvertLut != null) ChkInvertLut.IsChecked = false;
             if (RbToolPan != null) RbToolPan.IsChecked = true;
 
+            _calibration = new RadiometricCalibration();
+            _enableIsothermOverlay = false;
+            if (ChkIsothermOverlay != null) ChkIsothermOverlay.IsChecked = false;
+            if (ChkIsothermOverlayTab != null) ChkIsothermOverlayTab.IsChecked = false;
+            UpdateIsothermOverlayImage();
+
+            _baselineImagePath = null;
+            _baselineGrayPixels = null;
+            _cachedBaselineDiffBitmap = null;
+            _baselineDiffSummary = string.Empty;
+
             // Reset zoom & pan
             _currentZoom = 1.0;
             ApplyZoom();
@@ -4343,8 +4652,12 @@ end";
             _curtainPositionX = 0.5;
             UpdateCurtainGeometry();
 
-            // Reset ROI
+            // Reset ROI & Multi-ROIs
             _currentROI = null;
+            _clinicalRois.Clear();
+            _selectedRoi = null;
+            _inProgressRoi = null;
+            RefreshRoiGridAndInspector();
 
             // Reset Probes
             _probePoints.Clear();
@@ -4377,8 +4690,12 @@ end";
             if (RbViewCurtain != null) RbViewCurtain.IsChecked = true;
             ViewMode_Checked(this, new RoutedEventArgs());
 
-            // Redraw Overlays
+            // Redraw Overlays & Sync UI
             RedrawInteractiveOverlays();
+            UpdateHudReadouts();
+            UpdateDynamicScaleBar();
+            UpdateLiveReportTab();
+            RefreshClinicalAlerts();
 
             // Refresh views
             if (_latestResult != null)
@@ -4387,7 +4704,8 @@ end";
                 RefreshResultImageOnly();
 
             if (StatusText != null)
-                StatusText.Text = "↺ Workstation vollständig auf Ausgangszustand zurückgesetzt (Zoom 100%, zentriert, Sonden & ROIs geleert).";
+                StatusText.Text = "↺ Workstation vollständig auf Ausgangszustand zurückgesetzt (Zoom 100%, Kalibrierung, Sonden & ROIs geleert).";
+            ShowToast("Workstation auf Ausgangszustand zurückgesetzt.", "info");
         }
 
         // =========================================================================
@@ -4399,7 +4717,7 @@ end";
             {
                 if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0)
                 {
-                    MessageBox.Show("Kein Bilddatensatz geladen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ShowToast("Kein Bilddatensatz geladen.", "info");
                     return;
                 }
                 Ensure3DCacheLoaded(_rawWidth, _rawHeight);
@@ -4414,20 +4732,20 @@ end";
                     var mesh = Mesh3DExportService.BuildMesh(
                         _cachedDepth3DPixels,
                         _rawGrayPixels,
-                        null,
+                        _cachedBodyMaskPixels,
                         _rawWidth,
                         _rawHeight,
                         _latestResult?.Reconstruction3D?.MaxDepthMm ?? 35.0,
-                        0.6,
+                        _calibration.PixelPitchMm,
                         2);
                     Mesh3DExportService.ExportObj(dlg.FileName, mesh, _activePatientId);
-                    _dbService.LogAuditAction("EXPORT_3D_OBJ", $"3D OBJ exportiert nach {dlg.FileName}");
-                    MessageBox.Show($"3D OBJ Modell erfolgreich exportiert ({mesh.Vertices.Count:N0} Vertices, {mesh.Faces.Count:N0} Dreiecke):\n{dlg.FileName}", "3D Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                    _dbService.LogAuditAction("EXPORT_3D_OBJ", $"3D OBJ ({_activePatientId}) exportiert nach {dlg.FileName}");
+                    ShowToast($"3D OBJ Modell exportiert ({mesh.Vertices.Count:N0} Vertices, {mesh.Faces.Count:N0} Dreiecke).", "success");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim 3D-Export: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("3D OBJ-Export fehlgeschlagen", "Das 3D Wavefront OBJ Modell konnte nicht exportiert werden.", ex);
             }
         }
 
@@ -4437,7 +4755,7 @@ end";
             {
                 if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0)
                 {
-                    MessageBox.Show("Kein Bilddatensatz geladen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ShowToast("Kein Bilddatensatz geladen.", "info");
                     return;
                 }
                 Ensure3DCacheLoaded(_rawWidth, _rawHeight);
@@ -4452,20 +4770,20 @@ end";
                     var mesh = Mesh3DExportService.BuildMesh(
                         _cachedDepth3DPixels,
                         _rawGrayPixels,
-                        null,
+                        _cachedBodyMaskPixels,
                         _rawWidth,
                         _rawHeight,
                         _latestResult?.Reconstruction3D?.MaxDepthMm ?? 35.0,
-                        0.6,
+                        _calibration.PixelPitchMm,
                         2);
                     Mesh3DExportService.ExportPly(dlg.FileName, mesh, _activePatientId);
-                    _dbService.LogAuditAction("EXPORT_3D_PLY", $"3D PLY exportiert nach {dlg.FileName}");
-                    MessageBox.Show($"Stanford PLY Modell erfolgreich exportiert:\n{dlg.FileName}", "3D Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                    _dbService.LogAuditAction("EXPORT_3D_PLY", $"3D PLY ({_activePatientId}) exportiert nach {dlg.FileName}");
+                    ShowToast($"Stanford PLY Modell exportiert: {System.IO.Path.GetFileName(dlg.FileName)}", "success");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim PLY-Export: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("3D PLY-Export fehlgeschlagen", "Das Stanford PLY Modell konnte nicht exportiert werden.", ex);
             }
         }
 
@@ -4475,7 +4793,7 @@ end";
             {
                 if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0)
                 {
-                    MessageBox.Show("Kein Bilddatensatz geladen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ShowToast("Kein Bilddatensatz geladen.", "info");
                     return;
                 }
                 Ensure3DCacheLoaded(_rawWidth, _rawHeight);
@@ -4490,20 +4808,20 @@ end";
                     var mesh = Mesh3DExportService.BuildMesh(
                         _cachedDepth3DPixels,
                         _rawGrayPixels,
-                        null,
+                        _cachedBodyMaskPixels,
                         _rawWidth,
                         _rawHeight,
                         _latestResult?.Reconstruction3D?.MaxDepthMm ?? 35.0,
-                        0.6,
+                        _calibration.PixelPitchMm,
                         2);
                     Mesh3DExportService.ExportStl(dlg.FileName, mesh);
-                    _dbService.LogAuditAction("EXPORT_3D_STL", $"3D STL exportiert nach {dlg.FileName}");
-                    MessageBox.Show($"Binäres STL-Modell für 3D-Druck erfolgreich exportiert:\n{dlg.FileName}", "3D-Druck Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                    _dbService.LogAuditAction("EXPORT_3D_STL", $"3D STL ({_activePatientId}) exportiert nach {dlg.FileName}");
+                    ShowToast($"Binäres STL 3D-Druckmodell exportiert: {System.IO.Path.GetFileName(dlg.FileName)}", "success");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim STL-Export: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("STL-Export fehlgeschlagen", "Das 3D STL Modell konnte nicht exportiert werden.", ex);
             }
         }
 
@@ -4513,7 +4831,7 @@ end";
             {
                 if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0)
                 {
-                    MessageBox.Show("Kein Bilddatensatz geladen.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ShowToast("Kein Bilddatensatz geladen.", "info");
                     return;
                 }
                 Ensure3DCacheLoaded(_rawWidth, _rawHeight);
@@ -4525,15 +4843,23 @@ end";
                 };
                 if (dlg.ShowDialog() == true)
                 {
-                    var mesh = Mesh3DExportService.BuildMesh(_cachedDepth3DPixels, _rawGrayPixels, null, _rawWidth, _rawHeight, _latestResult?.Reconstruction3D?.MaxDepthMm ?? 35.0, 0.6, 2);
-                    Mesh3DExportService.ExportXyzPointCloud(dlg.FileName, mesh, 20.0, 42.0);
-                    _dbService.LogAuditAction("EXPORT_3D_XYZ", $"XYZ Punktwolke exportiert nach {dlg.FileName}");
-                    MessageBox.Show($"Punktwolke erfolgreich exportiert:\n{dlg.FileName}", "XYZ Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                    var mesh = Mesh3DExportService.BuildMesh(
+                        _cachedDepth3DPixels,
+                        _rawGrayPixels,
+                        _cachedBodyMaskPixels,
+                        _rawWidth,
+                        _rawHeight,
+                        _latestResult?.Reconstruction3D?.MaxDepthMm ?? 35.0,
+                        _calibration.PixelPitchMm,
+                        2);
+                    Mesh3DExportService.ExportXyzPointCloud(dlg.FileName, mesh, _calibration.TMinC, _calibration.TMaxC);
+                    _dbService.LogAuditAction("EXPORT_3D_XYZ", $"XYZ Punktwolke ({_activePatientId}) exportiert nach {dlg.FileName}");
+                    ShowToast($"Thermische 3D-Punktwolke exportiert: {System.IO.Path.GetFileName(dlg.FileName)}", "success");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Punktwolken-Export: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowClinicalErrorDialog("XYZ-Export fehlgeschlagen", "Die 3D Punktwolke konnte nicht exportiert werden.", ex);
             }
         }
 
@@ -4832,10 +5158,10 @@ end";
         {
             if (_rawGrayPixels == null || _rawWidth <= 0 || _rawHeight <= 0) return;
 
-            _cachedIschemiaCharcot ??= AdvancedDiagnosticService.EvaluateIschemiaCharcotAndEntropy(_rawGrayPixels, _rawWidth, _rawHeight);
+            _cachedIschemiaCharcot ??= AdvancedDiagnosticService.EvaluateIschemiaCharcotAndEntropy(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
             if (_cachedMirrorStats == null)
             {
-                var (mBmp, mStats) = AdvancedDiagnosticService.GenerateBilateralMirrorDiffMap(_rawGrayPixels, _rawWidth, _rawHeight);
+                var (mBmp, mStats) = AdvancedDiagnosticService.GenerateBilateralMirrorDiffMap(_rawGrayPixels, _rawWidth, _rawHeight, _calibration.TMinC, _calibration.TMaxC);
                 _cachedMirrorDiffBitmap = mBmp;
                 _cachedMirrorStats = mStats;
             }
@@ -4847,21 +5173,21 @@ end";
             if (BorderIschemiaBadge != null && TxtIschemiaStage != null)
             {
                 var brush = res.IsIschemiaCritical
-                    ? (Brush)FindResource("CriticalBrush")
-                    : (res.DistalProximalDropK >= 1.5 ? (Brush)FindResource("WarningBrush") : (Brush)FindResource("CyanBrush"));
+                    ? SafeFindBrush("CriticalBrush", Brushes.Red)
+                    : (res.DistalProximalDropK <= -1.2 ? SafeFindBrush("WarningBrush", Brushes.Orange) : SafeFindBrush("CyanBrush", Brushes.SteelBlue));
                 BorderIschemiaBadge.BorderBrush = brush;
                 TxtIschemiaStage.Foreground = brush;
             }
             if (TxtAbiThermalProxy != null) TxtAbiThermalProxy.Text = $"{res.AbiThermalProxy:F2}";
-            if (TxtDistalDropK != null) TxtDistalDropK.Text = $"{-res.DistalProximalDropK:+0.00;-0.00;0.00} K";
+            if (TxtDistalDropK != null) TxtDistalDropK.Text = $"{res.DistalProximalDropK:+0.00;-0.00;0.00} K";
             if (TxtColdestAcralTemp != null) TxtColdestAcralTemp.Text = $"{res.ColdestAcralTempC:F1} °C";
             if (TxtProximalDistalDetail != null) TxtProximalDistalDetail.Text = $"Proximal: {res.ProximalMeanTempC:F1} °C · Distal: {res.DistalMeanTempC:F1} °C";
-            if (TxtColdSpotAreaPct != null) TxtColdSpotAreaPct.Text = $"Hypothermie-Fläche (< 28,5 °C): {res.ColdSpotAreaPct:F1} % ({res.ColdSpotPixelCount:N0} px)";
+            if (TxtColdSpotAreaPct != null) TxtColdSpotAreaPct.Text = $"Hypothermie-Fläche (< T_mean − 1,8 K): {res.ColdSpotAreaPct:F1} % ({res.ColdSpotPixelCount:N0} px)";
 
             if (TxtCharcotStage != null) TxtCharcotStage.Text = res.CharcotEichenholtzStage.ToUpperInvariant();
             if (BorderCharcotBadge != null && TxtCharcotStage != null)
             {
-                var cBrush = res.IsCharcotActive ? (Brush)FindResource("CriticalBrush") : (Brush)FindResource("SuccessBrush");
+                var cBrush = res.IsCharcotActive ? SafeFindBrush("CriticalBrush", Brushes.Red) : SafeFindBrush("SuccessBrush", Brushes.Green);
                 BorderCharcotBadge.BorderBrush = cBrush;
                 TxtCharcotStage.Foreground = cBrush;
             }
@@ -4920,12 +5246,14 @@ end";
 
             try
             {
+                double tMin = _calibration.TMinC;
+                double tMax = _calibration.TMaxC;
                 var scanned = await Task.Run(() =>
                 {
                     var results = new List<AdvancedDiagnosticService.CohortCaseSummary>(files.Count);
                     for (int i = 0; i < files.Count; i++)
                     {
-                        results.Add(AdvancedDiagnosticService.EvaluateCaseFast(i + 1, files[i]));
+                        results.Add(AdvancedDiagnosticService.EvaluateCaseFast(i + 1, files[i], tMin, tMax));
                     }
                     return results;
                 });
@@ -5128,10 +5456,12 @@ end";
             if (_juryDemoTimer != null && _juryDemoTimer.IsEnabled)
             {
                 StopJuryDemoMode();
+                ShowToast("Funktions-Tour gestoppt.", "info");
                 return;
             }
 
             _juryDemoStep = 0;
+            ShowToast("Geführte Funktions-Tour gestartet (6 Ansichten, F12 zum Stoppen).", "info");
             ExecuteJuryDemoStep(_juryDemoStep);
 
             _juryDemoTimer = new System.Windows.Threading.DispatcherTimer
@@ -5144,7 +5474,8 @@ end";
                 if (_juryDemoStep >= 6)
                 {
                     StopJuryDemoMode();
-                    if (StatusText != null) StatusText.Text = "Jury-Präsentationsmodus (6/6 Stufen) erfolgreich abgeschlossen.";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour (6/6 Ansichten) abgeschlossen.";
+                    ShowToast("Geführte Funktions-Tour (6/6) abgeschlossen.", "success");
                     return;
                 }
                 ExecuteJuryDemoStep(_juryDemoStep);
@@ -5158,43 +5489,40 @@ end";
             {
                 _juryDemoTimer.Stop();
             }
-            if (TxtJuryDemoLabel != null) TxtJuryDemoLabel.Text = "Jury-Demo";
         }
 
         private void ExecuteJuryDemoStep(int step)
         {
-            if (TxtJuryDemoLabel != null) TxtJuryDemoLabel.Text = $"Stop ({step + 1}/6)";
-
             switch (step)
             {
                 case 0:
                     if (RbViewDual != null) RbViewDual.IsChecked = true;
                     SelectInspectorTab(TabHotspots);
-                    if (StatusText != null) StatusText.Text = "Jury-Demo 1/6: Dual-Viewport + Morphologischer Top-Hat & MAD-Outlier Hotspot-Detektion.";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour 1/6: Dual-Viewport + Morphologischer Top-Hat & MAD-Outlier Hotspot-Detektion.";
                     break;
                 case 1:
                     if (RbViewCurtain != null) RbViewCurtain.IsChecked = true;
-                    if (StatusText != null) StatusText.Text = "Jury-Demo 2/6: Synchroner Vorhang-Wipe (Roh-LWIR vs. AVX2-Segmentierung & Frangi-Venenbaum).";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour 2/6: Synchroner Vorhang-Wipe (Roh-LWIR vs. Segmentierung & Frangi-Venenbaum).";
                     break;
                 case 2:
                     if (RbViewMirrorDiff != null) RbViewMirrorDiff.IsChecked = true;
                     SelectInspectorTab(TabIschemiaCharcot);
-                    if (StatusText != null) StatusText.Text = "Jury-Demo 3/6: Bilaterale Spiegelsymmetrie |T_L − T_R| nach Armstrong ≥ 2,2 K & Charcot Midfoot-Index.";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour 3/6: Bilaterale Spiegelsymmetrie |T_L − T_R| nach Armstrong ≥ 2,2 K & Charcot Midfoot-Index.";
                     break;
                 case 3:
                     if (RbViewIschemia != null) RbViewIschemia.IsChecked = true;
                     SelectInspectorTab(TabIschemiaCharcot);
-                    if (StatusText != null) StatusText.Text = "Jury-Demo 4/6: pAVK Akrale Ischämie Cold-Spot Map, ABI-Proxy & Shannon Gewebeentropie.";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour 4/6: pAVK Akrale Ischämie Cold-Spot Map, ABI-Proxy & Shannon Gewebeentropie.";
                     break;
                 case 4:
                     if (RbView3DAnatomy != null) RbView3DAnatomy.IsChecked = true;
                     SelectInspectorTab(Tab3DReconstruction);
-                    if (StatusText != null) StatusText.Text = "Jury-Demo 5/6: 3D-Oberflächenrekonstruktion & Lambertian Kanten-Kompensation.";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour 5/6: 3D-Oberflächenrekonstruktion & Lambertian Kanten-Kompensation.";
                     break;
                 case 5:
                     if (RbViewDual != null) RbViewDual.IsChecked = true;
                     MenuCohortScan_Click(this, new RoutedEventArgs());
-                    if (StatusText != null) StatusText.Text = "Jury-Demo 6/6: Deterministischer Batch Kohorten-Scan & Longitudinale Verlaufs-Trajektorie.";
+                    if (StatusText != null) StatusText.Text = "Funktions-Tour 6/6: Deterministischer Batch Kohorten-Scan & Longitudinale Verlaufs-Trajektorie.";
                     break;
             }
         }
@@ -5202,23 +5530,28 @@ end";
         private void MenuHotkeys_Click(object sender, RoutedEventArgs e)
         {
             MessageBox.Show(
-                "PACS WORKSTATION TASTENKÜRZEL:\n\n" +
-                "  F1   Dual-Viewport Befund\n" +
-                "  F2   Vorhang-Wipe Compare\n" +
-                "  F3   3D Topographie-Relief\n" +
-                "  F4   Frangi DSA Gefäßbaum\n" +
-                "  F5   42-Stufen AVX2-Analyse starten\n" +
-                "  F6   Plantardruck-Proxy (Bioheat)\n" +
-                "  F7   Mikrovaskuläre Perfusion (ω_b)\n" +
-                "  F8   Bilaterale Spiegelkarte |T_L − T_R|\n" +
-                "  F9   pAVK Akrale Ischämie-Map\n" +
-                "  F11  Batch Kohorten-Studie öffnen\n" +
-                "  F12  Jury-Präsentationsmodus (Start/Stop)\n\n" +
+                "IGNITE PACS WORKSTATION TASTENKÜRZEL:\n\n" +
+                "Navigation & Dateien:\n" +
+                "  Strg+K        Command Palette (Schnellbefehle)\n" +
+                "  Strg+O        Thermogramm öffnen\n" +
+                "  Strg+N        Patientenaufnahme / Indikation bearbeiten\n" +
+                "  Strg+1 bis 8  Workstation-Module (Navigationsleiste)\n" +
+                "  Strg+P        42-Stufen Pipeline-Protokoll anzeigen\n\n" +
+                "ROI & Messwerkzeuge:\n" +
+                "  R / E         Rechteck-ROI / Ellipsen-ROI\n" +
+                "  P / M / W     Spot-Sonde / Distanz-Lineal (mm) / W/L-Fensterung\n" +
                 "  L             4× Thermale Lupe an/aus\n" +
-                "  I             Farbskala (LUT) invertieren\n" +
-                "  Strg+Umsch+S  192 DPI PACS-Snapshot exportieren\n" +
-                "  Strg+R        Alle Ansichten zurücksetzen\n" +
-                "  Strg+Z / Y    Rückgängig / Wiederholen",
+                "  Enter / Esc   Polygon abschließen / ROI abwählen\n" +
+                "  Entf          Ausgewählte ROI löschen\n\n" +
+                "Ansichten & Analyse:\n" +
+                "  F1–F4         Dual-View / Vorhang / 3D-Relief / Frangi DSA\n" +
+                "  F5            Diagnose-Pipeline starten\n" +
+                "  F6–F9         Plantardruck / Bioheat / Spiegelkarte / pAVK Ischämie\n" +
+                "  F11 / F12     Kohorten-Scan / Geführte Funktions-Tour\n" +
+                "  I / O         Farbskala invertieren / OSD-Telemetrie umschalten\n" +
+                "  Strg+Umsch+S  HiRes PACS-Snapshot (192 DPI) speichern\n" +
+                "  Strg+Z / Y    Rückgängig / Wiederholen\n" +
+                "  Strg+R        Alle Ansichten zurücksetzen",
                 "IGNITE PACS Tastenkürzel",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

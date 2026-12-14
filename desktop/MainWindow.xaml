@@ -1,10 +1,11 @@
 <Window x:Class="Ignite.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="IGNITE Klinische Diagnose-Workstation · DIN EN ISO 13485 Research Grade"
-        Height="980" Width="1620"
+        Title="IGNITE Clinical Workstation · DIN EN ISO 13485"
+        Height="900" Width="1480"
+        MinHeight="720" MinWidth="1180"
         Background="{StaticResource AppBgBrush}" Foreground="{StaticResource TextPrimaryBrush}"
-        FontFamily="Segoe UI Variable, Segoe UI, -apple-system, Arial"
+        FontFamily="Segoe UI Variable, Segoe UI, Arial"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True"
         Drop="Window_Drop"
@@ -27,14 +28,14 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- Brand App Logo -->
                     <RowDefinition Height="*"/>    <!-- Navigation Squircles -->
-                    <RowDefinition Height="Auto"/> <!-- User Avatar & Settings -->
+                    <RowDefinition Height="Auto"/> <!-- Patient Profile & System Info -->
                 </Grid.RowDefinitions>
 
                 <!-- Brand App Icon & Divider -->
                 <StackPanel Grid.Row="0" Margin="0,12,0,8" HorizontalAlignment="Center">
-                    <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource CyanBrush}" Cursor="Hand" ToolTip="IGNITE Klinische Diagnose-Workstation">
+                    <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource CyanBrush}" Cursor="Hand" MouseDown="BtnBrandLogo_MouseDown" ToolTip="IGNITE Clinical Workstation · Ansicht einpassen">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="10" Direction="270" ShadowDepth="2" Opacity="0.28" Color="#0284C7"/>
+                            <DropShadowEffect BlurRadius="8" Direction="270" ShadowDepth="2" Opacity="0.22" Color="#0284C7"/>
                         </Border.Effect>
                         <Path Data="{StaticResource IconIgniteBolt}" Fill="#FFFFFF" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -46,45 +47,45 @@
                     <RadioButton x:Name="RailBtnWorkstation" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" IsChecked="True" Checked="NavRail_Checked" ToolTip="Workstation / Dual-View (Strg+1)">
                         <Path Data="{StaticResource IconWorkstation}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
-                    
+
                     <RadioButton x:Name="RailBtnVascular" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Vaskuläre Gefäßkartierung / Venenfinder (Strg+2)">
                         <Path Data="{StaticResource IconVascular}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
 
-                    <RadioButton x:Name="RailBtnHotspots" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Entzündungsherde &amp; Top-Hat Morphologie (Strg+3)">
+                    <RadioButton x:Name="RailBtnHotspots" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Entzündungsherde &amp; ROI-Messungen (Strg+3)">
                         <Path Data="{StaticResource IconThermal}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
 
-                    <RadioButton x:Name="RailBtnAnatomy" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Armstrong 5-Zonen &amp; Angiosome (Strg+5)">
+                    <RadioButton x:Name="RailBtnAnatomy" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Armstrong 5-Zonen &amp; Angiosome (Strg+4)">
                         <Path Data="{StaticResource IconAnatomy}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
 
-                    <RadioButton x:Name="RailBtnRadiometry" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Radiometrisches Spektrum &amp; Profil T(s) (Strg+6)">
+                    <RadioButton x:Name="RailBtnRadiometry" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Radiometrisches Spektrum &amp; Profil T(s) (Strg+5)">
                         <Path Data="{StaticResource IconRadiometry}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
 
-                    <RadioButton x:Name="RailBtnReport" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Strukturierter Arztbericht IWGDF (Strg+7)">
+                    <RadioButton x:Name="RailBtnReport" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Strukturierter Arztbericht IWGDF (Strg+6)">
                         <Path Data="{StaticResource IconReport}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
 
-                    <RadioButton x:Name="RailBtnParams" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Pipeline-Parameter &amp; W/L (Strg+8)">
+                    <RadioButton x:Name="RailBtnParams" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="Pipeline-Parameter &amp; Radiometrie (Strg+7)">
                         <Path Data="{StaticResource IconParams}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
 
-                    <RadioButton x:Name="RailBtnAudit" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="DSGVO Art. 30 Audit-Log &amp; SQLite (Strg+9)">
+                    <RadioButton x:Name="RailBtnAudit" Style="{StaticResource VoicemodRailRadioStyle}" GroupName="NavRail" Checked="NavRail_Checked" ToolTip="DSGVO Art. 30 Audit-Log &amp; Fallhistorie (Strg+8)">
                         <Path Data="{StaticResource IconAudit}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="17" Height="17" Stretch="Uniform"/>
                     </RadioButton>
                 </StackPanel>
 
-                <!-- Bottom User Avatar & System Info -->
+                <!-- Bottom Patient Intake & System Info -->
                 <StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12">
                     <Border Height="1" Width="32" Background="{StaticResource BorderBrush}" Margin="0,0,0,8"/>
-                    <Button Style="{StaticResource VoicemodRailButtonStyle}" Click="MenuAbout_Click" ToolTip="Info &amp; Jugend forscht 2026">
+                    <Button Style="{StaticResource VoicemodRailButtonStyle}" Click="MenuAbout_Click" ToolTip="Systeminformation &amp; Klinische Konformität">
                         <Path Data="{StaticResource IconInfo}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="16" Height="16" Stretch="Uniform"/>
                     </Button>
-                    <Border Width="36" Height="36" CornerRadius="10" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" Margin="0,6,0,0" ToolTip="Angemeldeter Facharzt: Dr. Jona Noack">
-                        <Path Data="{StaticResource IconDoctor}" Fill="{StaticResource TextSecondaryBrush}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Button Style="{StaticResource VoicemodRailButtonStyle}" Click="BtnOpenPatientIntake_Click" Margin="0,4,0,0" ToolTip="Patientenaufnahme &amp; Fallakte verwalten (Strg+N)">
+                        <Path Data="{StaticResource IconPatient}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="16" Height="16" Stretch="Uniform"/>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -103,42 +104,45 @@
 
             <!-- ============================================================ -->
             <!-- ROW 0: TOP CLINICAL WORKSTATION HEADER BAR                   -->
-            <!-- Brand Title, Search Input, Patient Telemetry Bar, Actions    -->
             <!-- ============================================================ -->
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,8">
+            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,7">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/> <!-- Left: Brand Title, Nav, Search -->
-                        <ColumnDefinition Width="*"/>    <!-- Center: Patient & Triage Telemetry Bar -->
-                        <ColumnDefinition Width="Auto"/> <!-- Right: Action Pills & Primary CTA -->
+                        <ColumnDefinition Width="Auto"/> <!-- Left: Brand Title, Case Nav, Search -->
+                        <ColumnDefinition Width="*"/>    <!-- Center: Patient & Calibration Pill -->
+                        <ColumnDefinition Width="Auto"/> <!-- Right: Undo/Redo, Menu, Export, Alerts, Primary CTA -->
                     </Grid.ColumnDefinitions>
 
-                    <!-- Left: Brand Title Block, Nav Controls & Search Input -->
+                    <!-- Left: Brand Lockup, Prev/Next Case, Search & Ctrl+K -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                             <TextBlock Text="IGNITE PACS" FontWeight="Black" FontSize="13.5" Foreground="{StaticResource TextPrimaryBrush}"/>
-                            <TextBlock Text="DIN EN ISO 13485" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontFamily="Consolas, Segoe UI"/>
+                            <TextBlock Text="DIN EN ISO 13485" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontFamily="Cascadia Mono, Consolas, Segoe UI"/>
                         </StackPanel>
 
-                        <Button Content="‹" Click="BtnZoomReset_Click" Width="28" Height="28" Padding="0" Margin="0,0,3,0" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="Ansicht zurücksetzen"/>
-                        <Button Content="›" Width="28" Height="28" Padding="0" Margin="0,0,10,0" FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="Vorwärts"/>
+                        <Button x:Name="BtnPrevCase" Click="BtnPrevCase_Click" Width="28" Height="28" Padding="0" Margin="0,0,3,0" ToolTip="Vorherige Aufnahme in der Serie">
+                            <Path Data="{StaticResource IconChevronLeft}" Fill="{StaticResource TextSecondaryBrush}" Width="12" Height="12" Stretch="Uniform"/>
+                        </Button>
+                        <Button x:Name="BtnNextCase" Click="BtnNextCase_Click" Width="28" Height="28" Padding="0" Margin="0,0,8,0" ToolTip="Nächste Aufnahme in der Serie">
+                            <Path Data="{StaticResource IconChevronRight}" Fill="{StaticResource TextSecondaryBrush}" Width="12" Height="12" Stretch="Uniform"/>
+                        </Button>
 
                         <!-- Search Input -->
-                        <Border Width="245" Height="32" CornerRadius="7" Background="{StaticResource InputBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="10,0">
+                        <Border Width="210" Height="30" CornerRadius="6" Background="{StaticResource InputBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="9,0">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Path Grid.Column="0" Data="{StaticResource IconSearch}" Fill="{StaticResource TextMutedBrush}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox Grid.Column="1" x:Name="SearchBox" 
+                                <Path Grid.Column="0" Data="{StaticResource IconSearch}" Fill="{StaticResource TextMutedBrush}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBox Grid.Column="1" x:Name="SearchBox"
                                          Background="Transparent" BorderThickness="0" Padding="0"
-                                         Foreground="{StaticResource TextPrimaryBrush}" 
-                                         CaretBrush="{StaticResource CyanBrush}" 
+                                         Foreground="{StaticResource TextPrimaryBrush}"
+                                         CaretBrush="{StaticResource CyanBrush}"
                                          FontSize="11" VerticalAlignment="Center"
                                          TextChanged="SearchBox_TextChanged"/>
-                                <TextBlock Grid.Column="1" Text="PACS Fall oder Herd suchen..." 
-                                           FontSize="11" Foreground="{StaticResource TextMutedBrush}" 
+                                <TextBlock Grid.Column="1" Text="Fall im Archiv filtern..."
+                                           FontSize="11" Foreground="{StaticResource TextMutedBrush}"
                                            VerticalAlignment="Center" IsHitTestVisible="False">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -153,76 +157,87 @@
                                 </TextBlock>
                             </Grid>
                         </Border>
+
+                        <!-- Command Palette Trigger (Ctrl+K) -->
+                        <Button x:Name="BtnCommandPalette" Click="BtnCommandPalette_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="6,0,0,0" ToolTip="Befehls-Palette öffnen (Strg+K)">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconCommandPalette}" Fill="{StaticResource CyanBrush}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
+                                <TextBlock Text="Strg+K" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
 
-                    <!-- Center: Unified Patient & Triage Telemetry Bar -->
+                    <!-- Center: Interactive Patient, Triage & Calibration Telemetry Pill -->
                     <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,4">
+                            Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,3" Margin="8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border x:Name="BorderTriageBadge" Background="{StaticResource SuccessBgBrush}" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="0,0,10,0">
+                            <Border x:Name="BorderTriageBadge" Background="{StaticResource SuccessBgBrush}" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border x:Name="BadgeAiStatusDot" Width="7" Height="7" Background="{StaticResource SuccessBrush}" CornerRadius="3.5" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="TxtHeaderAiStatus" Text="STABIL" FontWeight="Bold" FontSize="10.5" Foreground="#15803D" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtHeaderAiStatus" Text="BEREIT" FontWeight="Bold" FontSize="10.5" Foreground="#15803D" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <Border Width="1" Height="14" Background="#CBD5E1" Margin="0,0,10,0"/>
-                            <TextBlock x:Name="PatientIdText" Text="PATIENT ID: 123456789" FontFamily="Consolas, Segoe UI" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                            <Border Width="1" Height="14" Background="#CBD5E1" Margin="10,0"/>
-                            <TextBlock x:Name="EngineTimingText" Text="14.8 ms (AVX2 SIMD)" FontFamily="Consolas, Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" VerticalAlignment="Center"/>
+
+                            <Button x:Name="BtnPatientProfile" Click="BtnOpenPatientIntake_Click" Background="Transparent" BorderThickness="0" Padding="5,2" Cursor="Hand" ToolTip="Patientendaten &amp; Fallhistorie öffnen (Strg+N)">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconPatient}" Fill="{StaticResource CyanBrush}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="PatientIdText" Text="PATIENT: --" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Border Width="1" Height="14" Background="#CBD5E1" Margin="6,0"/>
+
+                            <Button x:Name="BtnOpenCalibrationHeader" Click="BtnOpenCalibration_Click" Background="Transparent" BorderThickness="0" Padding="5,2" Cursor="Hand" ToolTip="Radiometrische &amp; räumliche Kalibrierung öffnen">
+                                <TextBlock x:Name="TxtHeaderCalibSummary" Text="ε=0,98 · 20–42°C · 0,60 mm/px" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            </Button>
+
+                            <Border Width="1" Height="14" Background="#CBD5E1" Margin="6,0"/>
+                            <TextBlock x:Name="EngineTimingText" Text="Core bereit" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
-                    <!-- Right: Undo/Redo, Menu, Optionen, Exportieren, Berichte, Primary CTA Button -->
+                    <!-- Right: Undo/Redo, Styled Menus, Snapshot, Alerts Bell & Primary CTA -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="BtnUndo" Click="BtnUndo_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,3,0" ToolTip="Rückgängig (Strg+Z)" IsEnabled="False">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconUndo}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
-                                <TextBlock Text="Undo" VerticalAlignment="Center" FontSize="11"/>
-                            </StackPanel>
+                            <Path Data="{StaticResource IconUndo}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform"/>
                         </Button>
                         <Button x:Name="BtnRedo" Click="BtnRedo_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,6,0" ToolTip="Wiederholen (Strg+Y)" IsEnabled="False">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconRedo}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
-                                <TextBlock Text="Redo" VerticalAlignment="Center" FontSize="11"/>
-                            </StackPanel>
+                            <Path Data="{StaticResource IconRedo}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform"/>
                         </Button>
 
-                        <!-- Menu Dropdown -->
+                        <!-- Menu Dropdown (Modern Win11 Template) -->
                         <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
                             <MenuItem Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold" FontSize="11">
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{StaticResource IconMenu}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" SnapsToDevicePixels="True"/>
-                                        <TextBlock Text="Menü" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Datei &amp; Extras" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </MenuItem.Header>
-                                <MenuItem Header="_Neues Wärmebild öffnen..." Click="MenuOpenImage_Click" InputGestureText="Strg+O"/>
+                                <MenuItem Header="_Thermogramm öffnen..." Click="MenuOpenImage_Click" InputGestureText="Strg+O"/>
                                 <MenuItem Header="_Kontralaterales Bild laden..." Click="MenuOpenContralateral_Click"/>
-                                <Separator Background="{StaticResource BorderBrush}"/>
+                                <MenuItem Header="_Baseline / Voraufnahme laden (Vorher/Nachher)..." Click="BtnLoadBaselineImage_Click"/>
+                                <Separator/>
+                                <MenuItem Header="_Patientenaufnahme &amp; Stammdaten..." Click="BtnOpenPatientIntake_Click" InputGestureText="Strg+N"/>
+                                <MenuItem Header="_Radiometrische &amp; Maßstabs-Kalibrierung..." Click="BtnOpenCalibration_Click"/>
+                                <MenuItem Header="_Befehls-Palette öffnen..." Click="BtnCommandPalette_Click" InputGestureText="Strg+K"/>
+                                <Separator/>
                                 <MenuItem Header="_Rückgängig" Click="BtnUndo_Click" InputGestureText="Strg+Z"/>
                                 <MenuItem Header="_Wiederholen" Click="BtnRedo_Click" InputGestureText="Strg+Y"/>
                                 <MenuItem Header="_Alles Zurücksetzen" Click="BtnResetAll_Click" InputGestureText="Strg+R"/>
-                                <Separator Background="{StaticResource BorderBrush}"/>
-                                <MenuItem Header="_Ärztlichen Befundbericht exportieren (PDF)..." Click="MenuExportReport_Click"/>
-                                <MenuItem Header="_DSGVO Art. 30 Audit-Protokoll einsehen" Click="MenuAuditLog_Click"/>
-                                <MenuItem Header="_42-Stufige Diagnostische Pipeline inspizieren" Click="BtnViewStages_Click" InputGestureText="Strg+P"/>
-                                <MenuItem Header="_Kohorten-Studie &amp; Verlaufsanalyse..." Click="MenuCohortScan_Click"/>
-                                <MenuItem Header="_Klinische Lua-Entscheidungsregeln" Click="MenuLuaEditor_Click"/>
-                                <MenuItem Header="_Hardware-Benchmark (AVX2 Vektor)" Click="MenuBenchmark_Click"/>
-                                <MenuItem Header="_Tastenkürzel &amp; PACS-Bedienung..." Click="MenuHotkeys_Click"/>
-                                <Separator Background="{StaticResource BorderBrush}"/>
-                                <MenuItem Header="_Über IGNITE (Jugend forscht 2026)..." Click="MenuAbout_Click"/>
+                                <Separator/>
+                                <MenuItem Header="_42-Stufen Pipeline inspizieren" Click="BtnViewStages_Click" InputGestureText="Strg+P"/>
+                                <MenuItem Header="_Kohorten-Studie &amp; Verlaufsanalyse..." Click="MenuCohortScan_Click" InputGestureText="F11"/>
+                                <MenuItem Header="_Klinische Lua-Leitlinien" Click="MenuLuaEditor_Click"/>
+                                <MenuItem Header="_DSGVO Art. 30 Audit-Protokoll" Click="MenuAuditLog_Click"/>
+                                <MenuItem Header="_System-Benchmark (AVX2)" Click="MenuBenchmark_Click"/>
+                                <MenuItem Header="_Geführte Funktions-Tour (Start/Stop)" Click="BtnJuryDemoMode_Click" InputGestureText="F12"/>
+                                <Separator/>
+                                <MenuItem Header="_Tastenkürzel &amp; Bedienung..." Click="MenuHotkeys_Click"/>
+                                <MenuItem Header="_Über IGNITE Clinical..." Click="MenuAbout_Click"/>
                                 <MenuItem Header="_Beenden" Click="MenuExit_Click"/>
                             </MenuItem>
                         </Menu>
-
-                        <!-- Optionen Button -->
-                        <Button Click="MenuOpenOptions_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,4,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconParams}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                <TextBlock Text="Optionen" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
 
                         <!-- Export Dropdown -->
                         <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
@@ -230,89 +245,83 @@
                                 <MenuItem.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{StaticResource IconExport}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" SnapsToDevicePixels="True"/>
-                                        <TextBlock Text="Exportieren ▼" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Export" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </MenuItem.Header>
-                                <MenuItem Header="-- 3D REKONSTRUKTION &amp; CAD --" IsEnabled="False" FontWeight="Bold"/>
-                                <MenuItem Header="_Wavefront 3D-Netz (*.obj mit Farben)..." Click="Export3D_Obj_Click"/>
-                                <MenuItem Header="_Stanford PLY Mesh (*.ply)..." Click="Export3D_Ply_Click"/>
-                                <MenuItem Header="_Stereolithographie STL 3D-Druck (*.stl)..." Click="Export3D_Stl_Click"/>
-                                <MenuItem Header="_XYZ Thermografische Punktwolke (*.xyz)..." Click="Export3D_Xyz_Click"/>
-                                <MenuItem Header="_3D Tiefenprofil Matrix (*.csv)..." Click="Export3D_DepthCsv_Click"/>
-                                <Separator Background="{StaticResource BorderBrush}"/>
-                                <MenuItem Header="-- KLINISCHE BERICHTE &amp; DATEN --" IsEnabled="False" FontWeight="Bold"/>
-                                <MenuItem Header="_Ärztlicher Befundbericht (PDF)..." Click="MenuExportReport_Click"/>
-                                <MenuItem Header="_Vollständiger Patientendatensatz (JSON)..." Click="ExportClinicalJson_Click"/>
+                                <MenuItem Header="-- KLINISCHE BERICHTE &amp; ROIs --" IsEnabled="False" FontWeight="Bold"/>
+                                <MenuItem Header="_Ärztlicher Befundbericht direkt als PDF..." Click="ExportClinicalPdfDirect_Click"/>
+                                <MenuItem Header="_Befundbericht (HTML Druckvorschau)..." Click="MenuExportReport_Click"/>
+                                <MenuItem Header="_ROIs &amp; Messungen (CSV)..." Click="BtnExportRoisCsv_Click"/>
+                                <MenuItem Header="_Vollständiger Fall-Datensatz (JSON)..." Click="ExportClinicalJson_Click"/>
                                 <MenuItem Header="_Hotspot- &amp; Ulkusrisikotabelle (CSV)..." Click="ExportHotspotsCsv_Click"/>
-                                <MenuItem Header="_5-Zonen Plantardruck- &amp; Biomechaniktabelle (CSV)..." Click="ExportBiomechanicsCsv_Click"/>
-                                <MenuItem Header="_2D Radiometrische Temperaturmatrix (CSV)..." Click="BtnExportCsv_Click"/>
-                                <Separator Background="{StaticResource BorderBrush}"/>
-                                <MenuItem Header="-- BILDER &amp; VIEWS --" IsEnabled="False" FontWeight="Bold"/>
-                                <MenuItem Header="_Aktuelle Viewport-Ansicht exportieren (*.png)..." Click="ExportCurrentView_Click"/>
-                                <MenuItem Header="_Annotierter PACS-Diagnose-Snapshot (HiRes PNG)..." Click="ExportAnnotatedPacsSnapshot_Click" InputGestureText="Strg+Umschalt+S"/>
+                                <MenuItem Header="_5-Zonen Plantardrucktabelle (CSV)..." Click="ExportBiomechanicsCsv_Click"/>
+                                <MenuItem Header="_2D Radiometrische Matrix (CSV)..." Click="BtnExportCsv_Click"/>
+                                <Separator/>
+                                <MenuItem Header="-- BILDER &amp; SNAPSHOTS --" IsEnabled="False" FontWeight="Bold"/>
+                                <MenuItem Header="_Annotierter PACS-Snapshot (192 DPI PNG)..." Click="ExportAnnotatedPacsSnapshot_Click" InputGestureText="Strg+Umschalt+S"/>
+                                <MenuItem Header="_Aktuelle Viewport-Ansicht (*.png)..." Click="ExportCurrentView_Click"/>
                                 <MenuItem Header="_Diagnostisches Befund-Overlay (*.png)..." Click="ExportDiagnosticOverlay_Click"/>
-                                <MenuItem Header="_Vaskulärer Frangi-Gefäßbaum (*.png)..." Click="ExportVascularTree_Click"/>
-                                <MenuItem Header="_3D Tiefenrelief Farbkarte (*.png)..." Click="Export3DDepthMap_Click"/>
+                                <MenuItem Header="_Vaskulärer Gefäßbaum (*.png)..." Click="ExportVascularTree_Click"/>
+                                <MenuItem Header="_3D Tiefenrelief (*.png)..." Click="Export3DDepthMap_Click"/>
+                                <Separator/>
+                                <MenuItem Header="-- 3D REKONSTRUKTION &amp; CAD --" IsEnabled="False" FontWeight="Bold"/>
+                                <MenuItem Header="_Wavefront 3D-Netz (*.obj)..." Click="Export3D_Obj_Click"/>
+                                <MenuItem Header="_Stanford PLY Mesh (*.ply)..." Click="Export3D_Ply_Click"/>
+                                <MenuItem Header="_STL 3D-Druckmodell (*.stl)..." Click="Export3D_Stl_Click"/>
+                                <MenuItem Header="_XYZ Radiometrische Punktwolke (*.xyz)..." Click="Export3D_Xyz_Click"/>
+                                <MenuItem Header="_3D Tiefenprofil Matrix (*.csv)..." Click="Export3D_DepthCsv_Click"/>
                             </MenuItem>
                         </Menu>
 
                         <!-- PACS HiRes Snapshot -->
-                        <Button x:Name="BtnPacsSnapshot" Click="ExportAnnotatedPacsSnapshot_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,8,0" ToolTip="Hochauflösender PACS-Diagnose-Snapshot (192 DPI PNG) inkl. Overlay, Fadenkreuz &amp; Radiometrie">
+                        <Button x:Name="BtnPacsSnapshot" Click="ExportAnnotatedPacsSnapshot_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,4,0" ToolTip="PACS-Snapshot inkl. ROIs &amp; Overlay (Strg+Umschalt+S)">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconImage}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
+                                <Path Data="{StaticResource IconImage}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,4,0"/>
                                 <TextBlock Text="Snapshot" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Jury Demo Mode -->
-                        <Button x:Name="BtnJuryDemo" Click="BtnJuryDemoMode_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,8,0" ToolTip="6-stufiger interaktiver Jugend forscht 2026 Jury-Präsentationsmodus (Taste F12)">
+                        <!-- Direct PDF Quick Export -->
+                        <Button x:Name="BtnQuickPdfExport" Click="ExportClinicalPdfDirect_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,6,0" ToolTip="Strukturierten Arztbericht direkt als PDF speichern">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconSparkles}" Fill="{StaticResource CyanBrush}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                <TextBlock x:Name="TxtJuryDemoLabel" Text="Jury-Demo" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <!-- Berichte Button -->
-                        <Button Click="MenuExportReport_Click" Style="{StaticResource VoicemodButtonPillStyle}" Margin="0,0,8,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconReport}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                <TextBlock Text="Berichte" VerticalAlignment="Center"/>
+                                <Path Data="{StaticResource IconPdf}" Fill="{StaticResource CyanBrush}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,4,0"/>
+                                <TextBlock Text="PDF" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <!-- PRIMARY BLUE CTA BUTTON -->
-                        <Button Click="BtnRunAnalysis_Click" Style="{StaticResource VoicemodLimeHeroButtonStyle}" ToolTip="Führt die vollständige radiometrische AVX2-Befundung aus">
+                        <Button Click="BtnRunAnalysis_Click" Style="{StaticResource VoicemodLimeHeroButtonStyle}" ToolTip="Vollständige radiometrische Befundung ausführen (F5)">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Path Data="{StaticResource IconPlay}" Fill="#FFFFFF" Width="10" Height="10" Stretch="Uniform" Margin="0,0,6,0"/>
                                 <TextBlock Text="Diagnose Starten" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <!-- Notifications & Help -->
-                        <Border Margin="8,0,2,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="Benachrichtigungen" Width="28" Height="28" CornerRadius="6" Background="Transparent">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#F1F5F9"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <Path Data="{StaticResource IconBell}" Fill="{StaticResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border Margin="2,0,0,0" VerticalAlignment="Center" Cursor="Hand" MouseDown="MenuAbout_Click" ToolTip="Hilfe" Width="28" Height="28" CornerRadius="6" Background="Transparent">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#F1F5F9"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <Path Data="{StaticResource IconHelp}" Fill="{StaticResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <!-- Real Clinical Alerts Bell Button + Popup -->
+                        <Grid Margin="6,0,2,0" VerticalAlignment="Center">
+                            <Button x:Name="BtnClinicalAlerts" Click="BtnClinicalAlerts_Click" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Klinische Alarme &amp; Grenzwert-Warnungen">
+                                <Path Data="{StaticResource IconAlerts}" Fill="{StaticResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform"/>
+                            </Button>
+                            <Border x:Name="BadgeAlertCount" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0"
+                                    MinWidth="14" Height="14" CornerRadius="7" Background="{StaticResource CriticalBrush}" IsHitTestVisible="False" Padding="3,0">
+                                <TextBlock x:Name="TxtAlertCount" Text="0" FontSize="8.5" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Popup x:Name="PopupAlerts" PlacementTarget="{Binding ElementName=BtnClinicalAlerts}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                                <Border Width="340" MaxHeight="360" Margin="4" Background="#FFFFFF" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Effect="{StaticResource ShadowFloating}">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <TextBlock Text="Klinische Alarme &amp; Hinweise" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock x:Name="TxtAlertsSummaryCount" Text="0 aktiv" HorizontalAlignment="Right" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource CyanBrush}"/>
+                                        </Grid>
+                                        <ListBox x:Name="ListClinicalAlerts" BorderThickness="0" Background="Transparent" MaxHeight="270" SelectionChanged="ListClinicalAlerts_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+
+                        <Button Click="MenuHotkeys_Click" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Tastenkürzel &amp; PACS-Hilfe">
+                            <Path Data="{StaticResource IconHelp}" Fill="{StaticResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform"/>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -320,7 +329,7 @@
             <!-- ============================================================ -->
             <!-- ROW 1: SUB-NAVIGATION VIEW-MODE & RADIOMETRY BAR             -->
             <!-- ============================================================ -->
-            <Border Grid.Row="1" Background="{StaticResource AppBgBrush}" Padding="14,7,14,7">
+            <Border Grid.Row="1" Background="{StaticResource AppBgBrush}" Padding="12,6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -334,25 +343,25 @@
 
                             <Border Background="#FFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <RadioButton x:Name="RbViewDual" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Doppelansicht: Rohbild und Befund">
+                                    <RadioButton x:Name="RbViewDual" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Doppelansicht: Rohbild und Befund (F1)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconWorkstation}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
                                             <TextBlock Text="2D Dual-View" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewCurtain" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" IsChecked="True" Checked="ViewMode_Checked" ToolTip="Interaktiver Schiebe-Vorhang">
+                                    <RadioButton x:Name="RbViewCurtain" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" IsChecked="True" Checked="ViewMode_Checked" ToolTip="Interaktiver Schiebe-Vorhang (F2)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconCurtain}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
                                             <TextBlock Text="Vorhang-Split" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewDSA" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Digitale Subtraktions-Angiographie (Venen)">
+                                    <RadioButton x:Name="RbViewDSA" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Digitale Subtraktions-Angiographie (F4)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconVascular}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Gefäßbaum (DSA)" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Gefäßbaum" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbView3DRelief" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="2.5D Topografisches Höhenmodell">
+                                    <RadioButton x:Name="RbView3DRelief" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="2.5D Topografisches Höhenmodell (F3)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconRelief}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
                                             <TextBlock Text="3D-Relief" VerticalAlignment="Center"/>
@@ -364,73 +373,76 @@
                                             <TextBlock Text="Isothermen" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewPressureProxy" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Biomechanische Plantardruck- &amp; Scherspannungsschätzung (Pennes-Bioheat in kPa)">
+                                    <RadioButton x:Name="RbViewBaselineDiff" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Echter Vorher/Nachher Verlaufsvergleich gegen Baseline-Aufnahme">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconCompareBaseline}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Vorher/Nachher" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbViewPressureProxy" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Plantardruck-Proxy in kPa (F6)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconPressure}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
                                             <TextBlock Text="Druck-Proxy" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewLaplace" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Laplace Tiefengewebe-Abszess &amp; Wärmestau-Filterung">
+                                    <RadioButton x:Name="RbViewLaplace" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Laplace Wärmestau- &amp; Tiefengewebefilter">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconLaplace}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Wärmestau (∇²T)" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Wärmestau" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbView3DAnatomy" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="3D-Anatomische Rekonstruktion &amp; Lambert'sche Kantenkorrektur">
+                                    <RadioButton x:Name="RbView3DAnatomy" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="3D-Kantenkompensation (Lambert)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconRelief}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
                                             <TextBlock Text="3D-Kanten" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewBioheat" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Pennes 2D Bioheat Mikrovaskuläre Perfusionskarte (ml / 100g / min)">
+                                    <RadioButton x:Name="RbViewBioheat" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Pennes 2D Bioheat Perfusion (F7)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconVascular}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Bioheat (ω_b)" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Bioheat" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewMirrorDiff" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Bilaterale Spiegelsymmetrie-Differenzkarte |T_L − T_R| mit Armstrong ≥ 2,2 K Konturen">
+                                    <RadioButton x:Name="RbViewMirrorDiff" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="Bilaterale Spiegelkarte |T_L − T_R| (F8)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconScale}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
                                             <TextBlock Text="Mirror ΔT" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbViewIschemia" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="pAVK Akrale Ischämie Cold-Spot Perfusionsabbruchkarte (Hypothermie &lt; 28,5 °C)">
+                                    <RadioButton x:Name="RbViewIschemia" Style="{StaticResource VoicemodPillStyle}" GroupName="PillViewFilter" Checked="ViewMode_Checked" ToolTip="pAVK Ischämie Cold-Spot Map (F9)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconPerfusion}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Ischämie-Map" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Ischämie" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                 </StackPanel>
                             </Border>
 
-                            <Border Width="1" Height="22" Margin="8,0" Background="{StaticResource BorderBrightBrush}"/>
+                            <Border Width="1" Height="22" Margin="6,0" Background="{StaticResource BorderBrightBrush}"/>
 
-                            <Button Content="Extremitäten trennen" Click="BtnAutoSplitFeet_Click" Padding="10,4" Margin="2,0" ToolTip="Trennt linken &amp; rechten Fuß automatisch"/>
-                            <Button Content="Reset ROI" Click="BtnResetROI_Click" Padding="9,4" Margin="2,0"/>
-                            <Button Content="Reset Sonden" Click="BtnResetProbes_Click" Padding="9,4" Margin="2,0"/>
-                            <Button x:Name="BtnResetAll" Click="BtnResetAll_Click" Padding="10,4" Margin="2,0" ToolTip="Setzt Zoom, Pan, Sonden, ROIs, Filter und Ansichten auf Ausgangszustand zurück (Strg+R)" Style="{StaticResource VoicemodButtonPillStyle}">
+                            <Button Content="Seitenvergleich" Click="BtnAutoSplitFeet_Click" Padding="9,4" Margin="2,0" ToolTip="Trennt linken &amp; rechten Fuß automatisch nach Armstrong"/>
+                            <Button x:Name="BtnResetAll" Click="BtnResetAll_Click" Padding="9,4" Margin="2,0" ToolTip="Workstation zurücksetzen (Strg+R)" Style="{StaticResource VoicemodButtonPillStyle}">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconReset}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Alles Zurücksetzen" VerticalAlignment="Center"/>
+                                    <Path Data="{StaticResource IconReset}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Reset" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Right Preset, LUT & Overlay Controls Card -->
+                    <!-- Right Preset, LUT, Calibration & Overlay Controls Card -->
                     <Border Grid.Column="1" Background="#FFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,3" Margin="8,0,0,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="PRESET:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextMutedBrush}" FontSize="9.5" FontWeight="Bold"/>
-                            <ComboBox x:Name="ComboPreset" Width="152" SelectionChanged="ComboPreset_SelectionChanged" Margin="0,0,8,0">
-                                <ComboBoxItem Content="-- Standard Diagnostik --" IsSelected="True"/>
-                                <ComboBoxItem Content="Diabetischer Fuß (Armstrong DFS)"/>
-                                <ComboBoxItem Content="Vaskulär / Angiographie (Frangi)"/>
-                                <ComboBoxItem Content="Akute Hyperthermie (Top-Hat)"/>
-                                <ComboBoxItem Content="Periphere Ischämie (Perfusion)"/>
+                            <ComboBox x:Name="ComboPreset" Width="154" SelectionChanged="ComboPreset_SelectionChanged" Margin="0,0,6,0" ToolTip="Klinisches Untersuchungsprotokoll wählen">
+                                <ComboBoxItem Content="Protokoll: Standard" IsSelected="True"/>
+                                <ComboBoxItem Content="DFS Armstrong Screening"/>
+                                <ComboBoxItem Content="Vaskulär / Angiographie"/>
+                                <ComboBoxItem Content="Akute Entzündung (Top-Hat)"/>
+                                <ComboBoxItem Content="pAVK / Ischämie-Protokoll"/>
+                                <ComboBoxItem Content="Charcot Mittelfuß-Fokus"/>
                             </ComboBox>
 
-                            <TextBlock Text="LUT:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextMutedBrush}" FontSize="9.5" FontWeight="Bold"/>
-                            <ComboBox x:Name="ComboPalette" Width="112" SelectionChanged="ComboPalette_SelectionChanged" Margin="0,0,6,0" ToolTip="Radiometrische Falschfarben-LUT wählen">
+                            <ComboBox x:Name="ComboPalette" Width="106" SelectionChanged="ComboPalette_SelectionChanged" Margin="0,0,5,0" ToolTip="Radiometrische Farbskala (LUT)">
                                 <ComboBoxItem Content="Ironbow" IsSelected="True"/>
                                 <ComboBoxItem Content="Rainbow"/>
                                 <ComboBoxItem Content="Inferno"/>
@@ -440,14 +452,20 @@
                                 <ComboBoxItem Content="Arctic Ischemia"/>
                             </ComboBox>
 
-                            <CheckBox x:Name="ChkInvertLut" Content="Inv" IsChecked="False" Click="ChkInvertLut_Click" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Farbskala invertieren (Taste I: kalt=hell / heiß=dunkel)"/>
+                            <Button x:Name="BtnCalibration" Click="BtnOpenCalibration_Click" Padding="7,3" Margin="0,0,6,0" ToolTip="Radiometrie (°C, Emissionsgrad ε) &amp; 2-Punkt-Maßstab kalibrieren">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconCalibration}" Fill="{StaticResource CyanBrush}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Kalib." FontSize="10.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
 
-                            <Border Width="1" Height="18" Background="{StaticResource BorderBrush}" Margin="0,0,10,0"/>
-
-                            <CheckBox x:Name="ChkSyncViewports" Content="Sync" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Synchroner Zoom beider Viewports"/>
-                            <CheckBox x:Name="ChkMinMaxTracker" Content="Min/Max" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0" Click="ChkMinMaxTracker_Click" ToolTip="Markiert kälteste und heißeste Stelle"/>
-                            <CheckBox x:Name="ChkEnableVeinOverlay" Content="Venen" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0" Click="ChkEnableVeinOverlay_Click" ToolTip="Frangi-Gefäßfilter Überlagerung"/>
-                            <CheckBox x:Name="ChkShowZonesOverlay" Content="Zonen" IsChecked="False" VerticalAlignment="Center" Margin="0,0,2,0" Click="ChkShowZonesOverlay_Click" ToolTip="Anatomische 5-Zonen Konturen &amp; Belastungsmarker auf Canvas einblenden"/>
+                            <CheckBox x:Name="ChkIsothermOverlay" Content="Iso" IsChecked="False" Click="ChkIsothermOverlay_Click" VerticalAlignment="Center" Margin="0,0,7,0" ToolTip="Isothermen-Band als Überlagerung hervorheben"/>
+                            <CheckBox x:Name="ChkShowOsd" Content="OSD" IsChecked="True" Click="ChkShowOsd_Click" VerticalAlignment="Center" Margin="0,0,7,0" ToolTip="Bild-Telemetrie ein-/ausblenden (Taste O)"/>
+                            <CheckBox x:Name="ChkInvertLut" Content="Inv" IsChecked="False" Click="ChkInvertLut_Click" VerticalAlignment="Center" Margin="0,0,7,0" ToolTip="Farbskala invertieren (Taste I)"/>
+                            <CheckBox x:Name="ChkSyncViewports" Content="Sync" IsChecked="True" Click="ChkSyncViewports_Click" VerticalAlignment="Center" Margin="0,0,7,0" ToolTip="Synchrones Scrollen &amp; Zoomen beider Viewports"/>
+                            <CheckBox x:Name="ChkMinMaxTracker" Content="Min/Max" IsChecked="True" VerticalAlignment="Center" Margin="0,0,7,0" Click="ChkMinMaxTracker_Click" ToolTip="Globale Min/Max-Temperaturmarker"/>
+                            <CheckBox x:Name="ChkEnableVeinOverlay" Content="Venen" IsChecked="True" VerticalAlignment="Center" Margin="0,0,7,0" Click="ChkEnableVeinOverlay_Click" ToolTip="Frangi-Gefäßüberlagerung"/>
+                            <CheckBox x:Name="ChkShowZonesOverlay" Content="Zonen" IsChecked="False" VerticalAlignment="Center" Margin="0,0,2,0" Click="ChkShowZonesOverlay_Click" ToolTip="Anatomische 5-Zonen einblenden"/>
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -503,52 +521,52 @@
 
                                 <!-- VIEWPORT 1 (Raw Thermal Image) -->
                                 <Grid Grid.Column="0" Background="{StaticResource ViewportDarkBrush}" ClipToBounds="True">
-                                    <ScrollViewer x:Name="ScrollOriginal" 
-                                                  HorizontalScrollBarVisibility="Auto" 
+                                    <ScrollViewer x:Name="ScrollOriginal"
+                                                  HorizontalScrollBarVisibility="Auto"
                                                   VerticalScrollBarVisibility="Auto"
                                                   PreviewMouseWheel="Viewport_PreviewMouseWheel"
                                                   ScrollChanged="ScrollOriginal_ScrollChanged">
                                         <!-- Centered Grid matching exact image dimensions with ZERO offset -->
-                                        <Grid x:Name="CanvasOriginal" 
+                                        <Grid x:Name="CanvasOriginal"
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center"
                                               Background="Transparent"
-                                              MouseDown="ViewportOriginal_MouseDown" 
-                                              MouseMove="ViewportOriginal_MouseMove" 
-                                              MouseUp="ViewportOriginal_MouseUp" 
+                                              MouseDown="ViewportOriginal_MouseDown"
+                                              MouseMove="ViewportOriginal_MouseMove"
+                                              MouseUp="ViewportOriginal_MouseUp"
                                               MouseLeave="ViewportOriginal_MouseLeave">
                                             <Image x:Name="ImgOriginal" Stretch="None"/>
-                                            <TextBlock Text="FLIR" FontWeight="Black" FontSize="18" Foreground="#1E293B" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14,12,0,0" IsHitTestVisible="False" Opacity="0.6"/>
                                             <Canvas x:Name="OverlayOriginalCanvas" IsHitTestVisible="False"/>
                                             <Canvas x:Name="CrosshairOriginalCanvas" IsHitTestVisible="False"/>
                                         </Grid>
                                     </ScrollViewer>
 
-                                    <!-- DICOM 4-Corner OSD Telemetry Badges (Dark-Glass PACS Style) -->
-                                    <Grid IsHitTestVisible="False" Margin="10">
+                                    <!-- DICOM 4-Corner OSD Telemetry Badges (Dynamic, Toggleable with O) -->
+                                    <Grid x:Name="GridOsdVp1" IsHitTestVisible="False" Margin="10">
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                            <TextBlock Text="PATIENT: MUSTERN, GERHARD (M)&#x0a;PID: DFS-2026-8812 · 68 J.&#x0a;MODALITÄT: IR-THERMOGRAFIE&#x0a;DATUM: 01.10.2026  14:22:15" 
-                                                       FontSize="9" FontFamily="Consolas, Cascadia Mono, Segoe UI" Foreground="#E2E8F0"/>
+                                            <TextBlock x:Name="TxtOsdVp1TopLeft"
+                                                       Text="FALL: BEREIT&#x0a;PSEUDONYM: --&#x0a;MODALITÄT: LWIR THERMOGRAFIE&#x0a;STATUS: KEINE DATEN"
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0"/>
                                         </Border>
 
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <TextBlock x:Name="HudVp1TopRight" 
-                                                       Text="DIABETES-ZENTRUM / RADIOLOGIE&#x0a;SENSOR: LWIR 17µm FLIR&#x0a;MATRIX: 640x480 (16-BIT)&#x0a;ZOOM: 100%" 
-                                                       FontSize="9" FontFamily="Consolas, Cascadia Mono, Segoe UI" Foreground="#E2E8F0" TextAlignment="Right"/>
+                                            <TextBlock x:Name="HudVp1TopRight"
+                                                       Text="SENSOR: LWIR 8–14 µm&#x0a;MATRIX: --&#x0a;PITCH: 0,60 mm/px&#x0a;ZOOM: 100%"
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0" TextAlignment="Right"/>
                                         </Border>
 
-                                        <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,50">
-                                            <TextBlock x:Name="HudVp1BottomLeft" 
-                                                       Text="LUT: IRONBOW MEDICAL GSDF&#x0a;W: 255 (ΔT: 22.0K)  L: 128 (31.0°C)&#x0a;INTERPOLATION: BILINEAR" 
-                                                       FontSize="9" FontFamily="Consolas, Cascadia Mono, Segoe UI" Foreground="#38BDF8"/>
+                                        <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,58">
+                                            <TextBlock x:Name="HudVp1BottomLeft"
+                                                       Text="LUT: IRONBOW&#x0a;FENSTER: 20,0–42,0 °C (ε=0,98)&#x0a;RAUM: 22,0 °C"
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#38BDF8"/>
                                         </Border>
                                     </Grid>
 
-                                    <!-- Physical 50mm Scale Bar -->
-                                    <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,14" IsHitTestVisible="False"
+                                    <!-- Dynamic Zoom- & Pitch-Calibrated Physical Scale Bar -->
+                                    <Border x:Name="BorderScaleBar" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,14" IsHitTestVisible="False"
                                             Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,3">
-                                        <StackPanel Width="136">
-                                            <TextBlock Text="50 mm" FontSize="8.5" FontFamily="Consolas" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                                        <StackPanel x:Name="BarScaleGraphic" Width="83" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="TxtScaleBarLabel" Text="50 mm (0,60 mm/px)" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#94A3B8" HorizontalAlignment="Center"/>
                                             <Border Height="2" Background="#38BDF8" Margin="0,2,0,0"/>
                                             <Grid>
                                                 <Rectangle HorizontalAlignment="Left" Width="1" Height="4" Fill="#38BDF8"/>
@@ -564,19 +582,19 @@
 
                                 <!-- VIEWPORT 2 (Diagnostic Findings & Overlays) -->
                                 <Grid Grid.Column="2" Background="{StaticResource ViewportDarkBrush}" ClipToBounds="True">
-                                    <ScrollViewer x:Name="ScrollResult" 
-                                                  HorizontalScrollBarVisibility="Auto" 
+                                    <ScrollViewer x:Name="ScrollResult"
+                                                  HorizontalScrollBarVisibility="Auto"
                                                   VerticalScrollBarVisibility="Auto"
                                                   PreviewMouseWheel="Viewport_PreviewMouseWheel"
                                                   ScrollChanged="ScrollResult_ScrollChanged">
                                         <!-- Centered Grid matching exact image dimensions with ZERO offset -->
-                                        <Grid x:Name="CanvasResult" 
+                                        <Grid x:Name="CanvasResult"
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center"
                                               Background="Transparent"
-                                              MouseDown="ViewportResult_MouseDown" 
-                                              MouseMove="ViewportResult_MouseMove" 
-                                              MouseUp="ViewportResult_MouseUp" 
+                                              MouseDown="ViewportResult_MouseDown"
+                                              MouseMove="ViewportResult_MouseMove"
+                                              MouseUp="ViewportResult_MouseUp"
                                               MouseLeave="Viewport_MouseLeave">
                                             <Image x:Name="ImgResult" Stretch="None"/>
 
@@ -586,6 +604,8 @@
                                                 </Image.Clip>
                                             </Image>
 
+                                            <Image x:Name="ImgIsothermOverlay" Stretch="None" Visibility="Collapsed" IsHitTestVisible="False"/>
+
                                             <Canvas x:Name="OverlayResultCanvas" IsHitTestVisible="False"/>
                                             <Canvas x:Name="CrosshairResultCanvas" IsHitTestVisible="False"/>
 
@@ -593,152 +613,209 @@
                                             <Canvas x:Name="CanvasCurtain" Visibility="Collapsed" IsHitTestVisible="True" MouseDown="CurtainHandle_MouseDown">
                                                 <Line x:Name="LineCurtain" Stroke="#38BDF8" StrokeThickness="1.5"/>
                                                 <Border x:Name="CurtainLabelLeft" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,3" IsHitTestVisible="False">
-                                                    <TextBlock Text="◀ ROH-INFRAROT" FontSize="8.5" FontWeight="Bold" FontFamily="Consolas, Segoe UI" Foreground="#E2E8F0"/>
+                                                    <TextBlock Text="ROH-THERMOGRAMM" FontSize="8.5" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0"/>
                                                 </Border>
                                                 <Border x:Name="CurtainLabelRight" Background="#D90284C7" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="4" Padding="7,3" IsHitTestVisible="False">
-                                                    <TextBlock Text="DIAGNOSE ▶" FontSize="8.5" FontWeight="Bold" FontFamily="Consolas, Segoe UI" Foreground="#FFFFFF"/>
+                                                    <TextBlock Text="BEFUND &amp; ROIs" FontSize="8.5" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#FFFFFF"/>
                                                 </Border>
-                                                <Border x:Name="BorderCurtainHandle" Width="44" Height="28" Background="{StaticResource SurfaceDarkBrush}" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="14" Cursor="SizeWE" MouseDown="CurtainHandle_MouseDown">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect BlurRadius="8" Direction="270" ShadowDepth="2" Opacity="0.35" Color="#0284C7"/>
-                                                    </Border.Effect>
+                                                <Border x:Name="BorderCurtainHandle" Width="40" Height="26" Background="{StaticResource SurfaceDarkBrush}" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="13" Cursor="SizeWE" MouseDown="CurtainHandle_MouseDown">
                                                     <TextBlock Text="◀ ┃ ▶" FontSize="9" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
                                             </Canvas>
                                         </Grid>
                                     </ScrollViewer>
 
-                                    <!-- Floating Armstrong High-Alert Banner -->
-                                    <Border x:Name="FloatingArmstrongBanner" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0" 
-                                            Background="#E6450A0A" BorderBrush="#EF4444" BorderThickness="1.5" CornerRadius="6" Padding="14,6" IsHitTestVisible="False">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconWarning}" Fill="#F87171" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <TextBlock x:Name="TxtFloatingArmstrong" Text="ARMSTRONG-WARNUNG: ΔT = 2.8 K (≥ 2.2 K) — Hohes Ulkusrisiko!" FontWeight="Bold" FontSize="11" Foreground="#FEE2E2" VerticalAlignment="Center"/>
+                                    <!-- Empty State Prompt (shown when no image loaded) -->
+                                    <Border x:Name="BorderEmptyState" Visibility="Visible" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="24,20">
+                                        <StackPanel HorizontalAlignment="Center" Width="320">
+                                            <Border Width="44" Height="44" CornerRadius="10" Background="#1E293B" Margin="0,0,0,10">
+                                                <Path Data="{StaticResource IconThermal}" Fill="#38BDF8" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Text="Kein Thermogramm geladen" FontWeight="Bold" FontSize="14" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Ziehen Sie eine radiometrische Aufnahme (JPEG / PNG) per Drag-and-Drop hierher oder wählen Sie einen Fall aus der Galerie." FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,14"/>
+                                            <Button Content="Thermogramm öffnen (Strg+O)" Click="MenuOpenImage_Click" Style="{StaticResource VoicemodLimeHeroButtonStyle}" HorizontalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- DICOM 4-Corner OSD Telemetry Badges (Dark-Glass PACS Style) -->
-                                    <Grid IsHitTestVisible="False" Margin="10">
+                                    <!-- Floating Armstrong High-Alert Banner -->
+                                    <Border x:Name="FloatingArmstrongBanner" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
+                                            Background="#E6450A0A" BorderBrush="#EF4444" BorderThickness="1.5" CornerRadius="6" Padding="14,6" IsHitTestVisible="False">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconWarning}" Fill="#F87171" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock x:Name="TxtFloatingArmstrong" Text="ARMSTRONG-WARNUNG: ΔT >= 2,2 K — Hohes Ulkusrisiko" FontWeight="Bold" FontSize="11" Foreground="#FEE2E2" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- DICOM 4-Corner OSD Telemetry Badges (Dynamic, Toggleable with O) -->
+                                    <Grid x:Name="GridOsdVp2" IsHitTestVisible="False" Margin="10">
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                            <TextBlock Text="BEFUNDUNG: TOP-HAT + FRANGI-HESSE&#x0a;STATISTIK: ROBUSTES MAD (k=3.0)&#x0a;ENGINE: x86_64 AVX2 (256-BIT SIMD)&#x0a;DETERMINISTISCH (REPRODUZIERBAR)" 
-                                                       FontSize="9" FontFamily="Consolas, Cascadia Mono, Segoe UI" Foreground="#E2E8F0"/>
+                                            <TextBlock x:Name="TxtOsdVp2TopLeft"
+                                                       Text="BEFUNDUNG: TOP-HAT + FRANGI-HESSE&#x0a;STATISTIK: ROBUSTES MAD (k=3,0)&#x0a;LEITLINIEN: LUA 5.1 / IWGDF 2023"
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0"/>
                                         </Border>
 
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <TextBlock x:Name="HudVp2TopRight" 
-                                                       Text="KLASSIFIKATION: LEITLINIE IWGDF&#x0a;AUDIT: REVISIONSSICHER SQLITE&#x0a;HASH: SHA-256 SIGNIERT&#x0a;BEWERTUNG: DETERMINISTISCH / CAD" 
-                                                       FontSize="9" FontFamily="Consolas, Cascadia Mono, Segoe UI" Foreground="#E2E8F0" TextAlignment="Right"/>
+                                            <TextBlock x:Name="HudVp2TopRight"
+                                                       Text="ROIs AKTIV: 0&#x0a;HERDE: 0&#x0a;AUDIT: SHA-256 SQLITE"
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0" TextAlignment="Right"/>
                                         </Border>
 
-                                        <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,16">
-                                            <TextBlock x:Name="HudVp2BottomLeft" 
-                                                       Text="VASKULÄR: FRANGI-GEFÄSSFILTER&#x0a;HERDE: MORPHOLOGISCHE DETEKTION&#x0a;ARMSTRONG SCHWELLE: ΔT >= 2.2 K" 
-                                                       FontSize="9" FontFamily="Consolas, Cascadia Mono, Segoe UI" Foreground="#38BDF8"/>
+                                        <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,58">
+                                            <TextBlock x:Name="HudVp2BottomLeft"
+                                                       Text="MODUS: VORHANG-SPLIT&#x0a;ARMSTRONG SCHWELLE: ΔT ≥ 2,2 K&#x0a;DETERMINISTISCH (ISO 13485)"
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#38BDF8"/>
                                         </Border>
                                     </Grid>
 
-                                    <!-- Vertical Calibrated Temperature Scale Bar (Dark-Glass PACS LUT Legend) -->
-                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" 
-                                            Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="7,10">
-                                        <Border.Effect>
-                                            <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.25" Color="#000000"/>
-                                        </Border.Effect>
-                                        <StackPanel Width="40" HorizontalAlignment="Center">
-                                            <TextBlock Text="42°C" FontSize="8.5" FontFamily="Consolas, Segoe UI" FontWeight="Bold" Foreground="#F87171" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="37°C" FontSize="8" FontFamily="Consolas, Segoe UI" Foreground="#FBBF24" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                            <Border Height="140" Width="10" Margin="0,4" CornerRadius="2" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1">
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                        <GradientStop Color="#FFFFFF" Offset="0.0"/>
-                                                        <GradientStop Color="#FFFF00" Offset="0.18"/>
-                                                        <GradientStop Color="#FF0000" Offset="0.42"/>
-                                                        <GradientStop Color="#800080" Offset="0.72"/>
-                                                        <GradientStop Color="#000080" Offset="1.0"/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
+                                    <!-- Dynamic Calibrated LUT Colorbar Legend -->
+                                    <Border x:Name="BorderLutLegend" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False"
+                                            Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="7,8">
+                                        <StackPanel Width="48" HorizontalAlignment="Center">
+                                            <TextBlock x:Name="TxtLutUnit" Text="°C" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="TxtLutMax" Text="42,0" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#F87171" HorizontalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtLutMidHigh" Text="36,5" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#FBBF24" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            <Border Height="136" Width="12" Margin="0,4" CornerRadius="2" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" ClipToBounds="True">
+                                                <Image x:Name="ImgLutColorbar" Width="12" Height="136" Stretch="Fill"/>
                                             </Border>
-                                            <TextBlock Text="26°C" FontSize="8" FontFamily="Consolas, Segoe UI" Foreground="#38BDF8" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="20°C" FontSize="8.5" FontFamily="Consolas, Segoe UI" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                            <TextBlock x:Name="TxtLutMidLow" Text="25,5" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#38BDF8" HorizontalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtLutMin" Text="20,0" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Non-blocking Clinical Toast Host -->
+                                    <Border x:Name="BorderToast" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,58" Style="{StaticResource ClinicalToastStyle}" IsHitTestVisible="False">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="ToastAccentDot" Width="8" Height="8" CornerRadius="4" Background="#38BDF8" Margin="0,0,8,0"/>
+                                            <TextBlock x:Name="TxtToastMessage" Text="" MaxWidth="340" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </Border>
                                 </Grid>
                             </Grid>
 
                             <!-- ============================================================ -->
-                            <!-- FLOATING ACTION DOCK (HIGH-CONTRAST CLINICAL TOOLBAR)        -->
+                            <!-- COMPACT FLOATING TOOL DOCK (PACS MEASUREMENTS & ROIs)        -->
                             <!-- ============================================================ -->
-                            <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,16" 
-                                    Background="#F5FFFFFF" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="10" Padding="8,4">
+                            <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
+                                    Background="#F5FFFFFF" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="9" Padding="6,3">
                                 <Border.Effect>
-                                    <DropShadowEffect BlurRadius="16" Direction="270" ShadowDepth="3" Opacity="0.18" Color="#0F172A"/>
+                                    <DropShadowEffect BlurRadius="12" Direction="270" ShadowDepth="2" Opacity="0.16" Color="#0F172A"/>
                                 </Border.Effect>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <!-- Interactive Tool Radio Buttons -->
-                                    <RadioButton x:Name="RbToolPan" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" IsChecked="True" Checked="ToolRadio_Checked" ToolTip="Pan &amp; Zoom">
+                                    <!-- Navigation & W/L -->
+                                    <RadioButton x:Name="RbToolPan" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" IsChecked="True" Checked="ToolRadio_Checked" ToolTip="Pan &amp; Zoom / ROI auswählen (Ziehen verschiebt ausgewählte ROI)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconPan}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="PAN" VerticalAlignment="Center"/>
+                                            <Path Data="{StaticResource IconPan}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Pan" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbToolRoi" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Rechteck zur fokussierten Analyse aufziehen (Pixelgenau, ohne Offset)">
+                                    <RadioButton x:Name="RbToolWL" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Fensterung W/L ziehen (Kontrast / Temperaturzentrum)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="ROI" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton x:Name="RbToolProfile" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Linie für Temperatur-Schnittprofil ziehen (Pixelgenau)">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconProfile}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="PROFIL" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton x:Name="RbToolProbe" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Punkt-Messsonden P1, P2 setzen">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconProbe}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="SONDEN" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton x:Name="RbToolGoniometer" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Orthopädisches 3-Punkt Goniometer (Hallux Valgus Winkel HVA &amp; IMA)">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconGoniometer}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="WINKEL" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton x:Name="RbToolWL" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Interaktive Kontrast- &amp; Helligkeitsfensterung">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconWindowLevel}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
+                                            <Path Data="{StaticResource IconWindowLevel}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
                                             <TextBlock Text="W/L" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="RbToolLoupe" Style="{StaticResource VoicemodDockRadioStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="4× Thermale Live-Lupe (9×9 px Mikro-HUD, Klick fixiert Position, Taste L)">
+                                    <RadioButton x:Name="RbToolLoupe" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="4× Thermale Lupe 9×9 px (Taste L)">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconMagnifier}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Lupe 4×" VerticalAlignment="Center"/>
+                                            <Path Data="{StaticResource IconMagnifier}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0"/>
+                                            <TextBlock Text="Lupe" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
 
-                                    <Border Width="1" Height="20" Margin="6,0" Background="{StaticResource BorderBrush}"/>
+                                    <Border Width="1" Height="18" Margin="4,0" Background="{StaticResource BorderBrush}"/>
+
+                                    <!-- Multi-ROI Suite -->
+                                    <RadioButton x:Name="RbToolRoiRect" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Rechteck-ROI (Fläche mm², Min/Max/Mean/Median/MAD)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconRectRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Rect" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolRoiEllipse" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Ellipsen-/Kreis-ROI (z. B. MTH / Gelenk / Hallux)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconEllipseRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Oval" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolRoiPolygon" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Polygon-ROI (Klick = Eckpunkt, Doppelklick / Rechtsklick = Schließen)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconPolygonRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Poly" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolRoiFreehand" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Freihand-Lasso / Wundplanimetrie (Fläche, Umfang, Hauptachsen)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconFreehandRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Frei" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolProbe" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Spot-Messsonde (beliebig viele Sonden + Fourier-Vergleich)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconProbe}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Spot" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <Border Width="1" Height="18" Margin="4,0" Background="{StaticResource BorderBrush}"/>
+
+                                    <!-- Geometric Measurements & Analysis Crop -->
+                                    <RadioButton x:Name="RbToolProfile" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Linien-Schnittprofil T(s) ziehen">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconProfile}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Profil" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolRuler" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Kalibriertes Distanz-Lineal (mm / cm &amp; Endpunkt-ΔT)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconRuler}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="mm" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolAngle" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Allgemeine 3-Punkt Winkelmessung (0–180°)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconAngle}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Winkel" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolCobb" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Orthopädischer 4-Punkt Cobb-Winkel (2 Achsen)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconCobbAngle}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Cobb" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolGoniometer" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Hallux-Valgus 3-Punkt Goniometer (HVA)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconGoniometer}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="HVA" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbToolRoi" Style="{StaticResource CompactDockToolStyle}" GroupName="CanvasTools" Checked="ToolRadio_Checked" ToolTip="Analyse-Fokusbereich aufziehen (Go-Core Neuanalyse im Ausschnitt)">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,3,0"/>
+                                            <TextBlock Text="Fokus" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <Button x:Name="BtnQuickMirrorRoi" Click="BtnMirrorSelectedRoi_Click" Padding="6,4" Margin="2,0" ToolTip="Ausgewählte ROI kontralateral spiegeln (L ↔ R Armstrong ΔT)">
+                                        <Path Data="{StaticResource IconMirrorRoi}" Fill="{StaticResource CyanBrush}" Width="12" Height="12" Stretch="Uniform"/>
+                                    </Button>
+
+                                    <Border Width="1" Height="18" Margin="4,0" Background="{StaticResource BorderBrush}"/>
 
                                     <!-- Compact Action Run Button -->
-                                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource CyanBrush}" Cursor="Hand" Margin="2,0" 
-                                            MouseDown="BtnCentralRun_MouseDown" ToolTip="Diagnose sofort ausführen">
-                                        <Border.Effect>
-                                            <DropShadowEffect BlurRadius="8" Direction="270" ShadowDepth="1" Opacity="0.3" Color="#0284C7"/>
-                                        </Border.Effect>
-                                        <Path Data="{StaticResource IconIgniteBolt}" Fill="#FFFFFF" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource CyanBrush}" Cursor="Hand" Margin="1,0"
+                                            MouseDown="BtnCentralRun_MouseDown" ToolTip="Diagnose sofort ausführen (F5)">
+                                        <Path Data="{StaticResource IconIgniteBolt}" Fill="#FFFFFF" Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
 
-                                    <Border Width="1" Height="20" Margin="6,0" Background="{StaticResource BorderBrush}"/>
+                                    <Border Width="1" Height="18" Margin="4,0" Background="{StaticResource BorderBrush}"/>
 
                                     <!-- Quick Zoom Controls -->
-                                    <Button Content="-" Click="BtnZoomOut_Click" Width="26" Height="26" Padding="0" Margin="2,0" ToolTip="Zoom verkleinern"/>
-                                    <Button Content="100%" Click="BtnZoomReset_Click" Height="26" Padding="7,0" Margin="2,0" FontSize="10" FontFamily="Consolas, Segoe UI" ToolTip="Originalgröße"/>
-                                    <Button Content="+" Click="BtnZoomIn_Click" Width="26" Height="26" Padding="0" Margin="2,0" ToolTip="Zoom vergrößern"/>
-                                    <Button Click="BtnZoomFit_Click" Height="26" Padding="7,0" Margin="2,0" FontSize="10" ToolTip="Ganzes Bild einpassen">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconZoomFit}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="10" Height="10" Stretch="Uniform" Margin="0,0,4,0"/>
-                                            <TextBlock Text="FIT" VerticalAlignment="Center"/>
-                                        </StackPanel>
+                                    <Button Content="-" Click="BtnZoomOut_Click" Width="24" Height="26" Padding="0" Margin="1,0" ToolTip="Zoom verkleinern"/>
+                                    <Button x:Name="BtnZoomPercentLabel" Content="100%" Click="BtnZoomReset_Click" Height="26" Padding="6,0" Margin="1,0" FontSize="10" FontFamily="Cascadia Mono, Consolas, Segoe UI" ToolTip="Originalgröße (100%)"/>
+                                    <Button Content="+" Click="BtnZoomIn_Click" Width="24" Height="26" Padding="0" Margin="1,0" ToolTip="Zoom vergrößern"/>
+                                    <Button Click="BtnZoomFit_Click" Height="26" Padding="6,0" Margin="1,0" FontSize="10" ToolTip="Ganzes Bild einpassen">
+                                        <Path Data="{StaticResource IconZoomFit}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Control}}" Width="10" Height="10" Stretch="Uniform"/>
                                     </Button>
                                 </StackPanel>
                             </Border>
@@ -772,38 +849,38 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <!-- Case Thumbnail Squircle -->
-                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="8" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" Margin="0,0,10,0">
+                                <!-- Case Thumbnail Squircle (Clickable to edit patient) -->
+                                <Button Grid.Column="0" Click="BtnOpenPatientIntake_Click" Width="38" Height="38" Padding="0" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" Margin="0,0,10,0" ToolTip="Patientendaten &amp; Indikation bearbeiten (Strg+N)">
                                     <Path Data="{StaticResource IconDicom}" Fill="{StaticResource CyanBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
+                                </Button>
 
                                 <!-- Demographics & Dynamic Case Subtitle -->
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtInspectorPatientTitle" Text="Patient: Mustern, Gerhard · 68 J. (M)" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="TxtInspectorSensorSubtitle" Text="FLIR LWIR 17µm · DIN EN ISO 13485" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock x:Name="TxtInspectorPatientTitle" Text="Kein Fall geladen · ANON-BEREIT" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TxtInspectorSensorSubtitle" Text="LWIR 8–14 µm · ε=0,98 · DIN EN ISO 13485" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,1,0,0"/>
                                     <Border HorizontalAlignment="Left" Background="#E0F2FE" BorderBrush="#BAE6FD" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,3,0,0">
-                                        <TextBlock x:Name="TxtInspectorCaseRisk" Text="ARMSTRONG STADIUM 0" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
+                                        <TextBlock x:Name="TxtInspectorCaseRisk" Text="BEREIT FÜR ANALYSE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                     </Border>
                                 </StackPanel>
 
                                 <!-- Quick Action Buttons -->
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Click="BtnCopyDoctorText_Click" Padding="7,4" Margin="0,0,3,0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrightBrush}" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" ToolTip="Kopiert strukturierten Arztbrief-Befundtext in die Zwischenablage für Praxis-EDV">
+                                    <Button Click="BtnCopyDoctorText_Click" Padding="7,4" Margin="0,0,3,0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrightBrush}" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" ToolTip="Kopiert strukturierten Arztbrief-Befundtext inkl. ROIs in die Zwischenablage">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconCopy}" Fill="{StaticResource CyanBrush}" Width="10" Height="10" Stretch="Uniform" Margin="0,0,4,0"/>
                                             <TextBlock Text="Befund" FontSize="10" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <Button Click="BtnExportCsv_Click" Padding="7,4" Margin="0,0,3,0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrightBrush}" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" ToolTip="Exportiert die 2D-Temperaturmatrix als wissenschaftliche CSV-Tabelle">
+                                    <Button Click="BtnExportRoisCsv_Click" Padding="7,4" Margin="0,0,3,0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrightBrush}" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" ToolTip="Exportiert alle ROIs &amp; Messungen als klinische CSV-Tabelle">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="{StaticResource IconRadiometry}" Fill="{StaticResource CyanBrush}" Width="10" Height="10" Stretch="Uniform" Margin="0,0,4,0"/>
                                             <TextBlock Text="CSV" FontSize="10" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <Button Click="MenuExportReport_Click" Padding="7,4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrightBrush}" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" ToolTip="Vollständigen Befundbericht generieren &amp; drucken">
+                                    <Button Click="ExportClinicalPdfDirect_Click" Padding="7,4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrightBrush}" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" ToolTip="Vollständigen Arztbericht direkt als PDF speichern">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconDownload}" Fill="{StaticResource CyanBrush}" Width="10" Height="10" Stretch="Uniform" Margin="0,0,4,0"/>
-                                            <TextBlock Text="Export" FontSize="10" VerticalAlignment="Center"/>
+                                            <Path Data="{StaticResource IconPdf}" Fill="{StaticResource CyanBrush}" Width="10" Height="10" Stretch="Uniform" Margin="0,0,4,0"/>
+                                            <TextBlock Text="PDF" FontSize="10" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
@@ -820,10 +897,10 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <RadioButton x:Name="CatBtnDiagnostics" Grid.Column="0" Content="Diagnose" Style="{StaticResource InspectorCategoryRadioStyle}" IsChecked="True" Checked="InspectorCategory_Checked" ToolTip="Klinische Diagnostik &amp; Triage (Herde, Bericht, Ulkus-Prädiktion, Bilateral)"/>
+                                    <RadioButton x:Name="CatBtnDiagnostics" Grid.Column="0" Content="Diagnose" Style="{StaticResource InspectorCategoryRadioStyle}" IsChecked="True" Checked="InspectorCategory_Checked" ToolTip="Klinische Diagnostik, ROIs, Messungen, Arztbericht &amp; Triage"/>
                                     <RadioButton x:Name="CatBtnAnatomy" Grid.Column="1" Content="Anatomie" Style="{StaticResource InspectorCategoryRadioStyle}" Checked="InspectorCategory_Checked" ToolTip="Anatomische Zonen, Angiosome, Biomechanik &amp; 3D"/>
-                                    <RadioButton x:Name="CatBtnSignals" Grid.Column="2" Content="Signale" Style="{StaticResource InspectorCategoryRadioStyle}" Checked="InspectorCategory_Checked" ToolTip="Venen/DSA, Histogramm, Schnittprofil &amp; Punktsonden"/>
-                                    <RadioButton x:Name="CatBtnSystem" Grid.Column="3" Content="System" Style="{StaticResource InspectorCategoryRadioStyle}" Checked="InspectorCategory_Checked" ToolTip="Parameter, W/L, 42 Stufen, Lua &amp; DSGVO Audit"/>
+                                    <RadioButton x:Name="CatBtnSignals" Grid.Column="2" Content="Signale" Style="{StaticResource InspectorCategoryRadioStyle}" Checked="InspectorCategory_Checked" ToolTip="Venen/DSA, Histogramm, Schnittprofil &amp; Isothermen"/>
+                                    <RadioButton x:Name="CatBtnSystem" Grid.Column="3" Content="System" Style="{StaticResource InspectorCategoryRadioStyle}" Checked="InspectorCategory_Checked" ToolTip="Parameter, Kalibrierung, 42 Stufen, Lua &amp; DSGVO Audit"/>
                                 </Grid>
                             </Border>
                         </Border>
@@ -831,7 +908,7 @@
                         <!-- Row 2: Inspector Tabs (Filtered by Category) -->
                         <TabControl Grid.Row="2" x:Name="InspectorTabs" Background="Transparent" BorderThickness="0" Padding="8,6,8,0">
 
-                            <!-- TAB 0: PARAMETERS & WINDOW/LEVEL (Matching Screenshot) -->
+                            <!-- TAB 0: PARAMETERS, WINDOW/LEVEL & CALIBRATION -->
                             <TabItem x:Name="TabParams" Tag="System">
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -841,27 +918,30 @@
                                 </TabItem.Header>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
                                     <StackPanel>
-                                        <TextBlock Text="Diagnostische Pipeline-Parameter" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
+                                        <TextBlock Text="Diagnostische Pipeline &amp; Radiometrie" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
 
                                         <!-- Window / Level Card -->
                                         <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
                                             <StackPanel>
-                                                <TextBlock Text="DICOM-Fensterung (Kontrast / Level):" FontWeight="Bold" FontSize="11" Margin="0,0,0,8"/>
-                                                
+                                                <Grid Margin="0,0,0,8">
+                                                    <TextBlock Text="Thermische Fensterung (W/L):" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
+                                                    <Button Click="BtnOpenCalibration_Click" HorizontalAlignment="Right" Padding="7,2" FontSize="10" Content="Kalibrierung..."/>
+                                                </Grid>
+
                                                 <!-- W Slider -->
                                                 <Grid Margin="0,0,0,6">
-                                                    <TextBlock Text="Fensterbreite (Kontrast W)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Fensterbreite (Span W)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                                     <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
-                                                        <TextBlock x:Name="TxtWindowWidth" Text="255" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
+                                                        <TextBlock x:Name="TxtWindowWidth" Text="255 (22,0 K)" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="10.5"/>
                                                     </Border>
                                                 </Grid>
                                                 <Slider x:Name="SliderWindowWidth" Minimum="40" Maximum="255" Value="255" SmallChange="5" ValueChanged="SliderWindowWidth_ValueChanged" Margin="0,0,0,8"/>
 
                                                 <!-- L Slider -->
                                                 <Grid Margin="0,0,0,6">
-                                                    <TextBlock Text="Fensterzentrum (Helligkeit L)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Fensterzentrum (Level L)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                                     <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
-                                                        <TextBlock x:Name="TxtWindowLevel" Text="128" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
+                                                        <TextBlock x:Name="TxtWindowLevel" Text="128 (31,0 °C)" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="10.5"/>
                                                     </Border>
                                                 </Grid>
                                                 <Slider x:Name="SliderWindowLevel" Minimum="20" Maximum="235" Value="128" SmallChange="5" ValueChanged="SliderWindowLevel_ValueChanged" Margin="0,0,0,10"/>
@@ -996,6 +1076,96 @@
                                         </StackPanel>
                                     </Border>
                                 </Grid>
+                            </TabItem>
+
+                            <!-- TAB: UNIFIED CLINICAL ROIs & MEASUREMENTS SUITE (Diagnostics) -->
+                            <TabItem x:Name="TabRoiMeasurements" Tag="Diagnostics">
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconRectRoi}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" SnapsToDevicePixels="True"/>
+                                        <TextBlock Text="ROIs &amp; Mess." VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                                    <StackPanel>
+                                        <!-- Quick ROI Draw Bar -->
+                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="Klinische ROIs &amp; Geometrie-Messungen" FontWeight="Bold" FontSize="12" Foreground="{StaticResource CyanBrush}"/>
+                                                    <TextBlock x:Name="TxtRoiTotalBadge" Text="0 Objekte" HorizontalAlignment="Right" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                </Grid>
+                                                <WrapPanel>
+                                                    <Button Content="+ Rechteck" Click="BtnQuickToolRect_Click" Padding="7,3" Margin="0,0,4,4" FontSize="10"/>
+                                                    <Button Content="+ Ellipse" Click="BtnQuickToolEllipse_Click" Padding="7,3" Margin="0,0,4,4" FontSize="10"/>
+                                                    <Button Content="+ Polygon" Click="BtnQuickToolPolygon_Click" Padding="7,3" Margin="0,0,4,4" FontSize="10"/>
+                                                    <Button Content="+ Lineal (mm)" Click="BtnQuickToolRuler_Click" Padding="7,3" Margin="0,0,4,4" FontSize="10"/>
+                                                    <Button Content="+ Cobb-Winkel" Click="BtnQuickToolCobb_Click" Padding="7,3" Margin="0,0,4,4" FontSize="10"/>
+                                                    <Button Content="CSV Export" Click="BtnExportRoisCsv_Click" Padding="7,3" Margin="0,0,4,4" FontSize="10"/>
+                                                    <Button Content="Alle löschen" Click="BtnClearAllRois_Click" Padding="7,3" Margin="0,0,0,4" FontSize="10" Foreground="{StaticResource CriticalBrush}"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- ROI Summary Table -->
+                                        <DataGrid x:Name="GridRois" Height="165" IsReadOnly="True" SelectionChanged="GridRois_SelectionChanged" Margin="0,0,0,8">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="36"/>
+                                                <DataGridTextColumn Header="Bezeichnung" Binding="{Binding Name}" Width="92" FontWeight="SemiBold"/>
+                                                <DataGridTextColumn Header="Typ" Binding="{Binding DisplayType}" Width="66"/>
+                                                <DataGridTextColumn Header="Mean" Binding="{Binding DisplayTMean}" Width="56"/>
+                                                <DataGridTextColumn Header="Max" Binding="{Binding DisplayTMax}" Width="50"/>
+                                                <DataGridTextColumn Header="ΔT" Binding="{Binding DisplayDelta}" Width="54"/>
+                                                <DataGridTextColumn Header="Geometrie / Status" Binding="{Binding DisplayGeometry}" Width="*"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+
+                                        <!-- Selected ROI Live Inspector Card -->
+                                        <Border x:Name="BorderSelectedRoiCard" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <TextBlock Text="AUSGEWÄHLTE ROI / MESSUNG" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="0,0,0,6"/>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="TxtSelectedRoiName" Grid.Column="0" LostFocus="TxtSelectedRoiMeta_LostFocus" ToolTip="Anatomische Bezeichnung (z. B. Hallux links)"/>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <CheckBox x:Name="ChkSelectedRoiVisible" Content="Sichtbar" Click="ChkSelectedRoiOption_Click" Margin="0,0,8,0"/>
+                                                        <CheckBox x:Name="ChkSelectedRoiReport" Content="Bericht" Click="ChkSelectedRoiOption_Click"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <TextBlock x:Name="TxtSelectedRoiStats" Text="Zeichnen oder wählen Sie eine ROI im Bild zur quantitativen Statistik (Min/Max/Mean/Median/MAD, Fläche mm²)." TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6"/>
+                                                <TextBox x:Name="TxtSelectedRoiNotes" Height="42" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" LostFocus="TxtSelectedRoiMeta_LostFocus" ToolTip="Klinische Notiz zu dieser Messregion"/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                                    <Button x:Name="BtnMirrorSelectedRoi" Content="Spiegeln (L ↔ R)" Click="BtnMirrorSelectedRoi_Click" Padding="8,4" FontSize="10.5"/>
+                                                    <Button x:Name="BtnInsertRoisToReport" Content="In Befund" Click="BtnInsertRoisToReport_Click" Padding="8,4" FontSize="10.5" Margin="4,0,0,0"/>
+                                                    <Button x:Name="BtnDeleteSelectedRoi" Content="Löschen" Click="BtnDeleteSelectedRoi_Click" Padding="8,4" FontSize="10.5" Margin="4,0,0,0" Foreground="{StaticResource CriticalBrush}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Inter-ROI Comparator -->
+                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
+                                            <StackPanel>
+                                                <TextBlock Text="ROI-VS-ROI ΔT VERGLEICH (ARMSTRONG ≥ 2,2 K)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="22"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <ComboBox x:Name="ComboCompareRoiA" Grid.Column="0" DisplayMemberPath="Name" SelectionChanged="ComboCompareRoi_SelectionChanged"/>
+                                                    <TextBlock Grid.Column="1" Text="vs" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    <ComboBox x:Name="ComboCompareRoiB" Grid.Column="2" DisplayMemberPath="Name" SelectionChanged="ComboCompareRoi_SelectionChanged"/>
+                                                </Grid>
+                                                <Border x:Name="BorderRoiCompareBadge" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                                    <TextBlock x:Name="TxtRoiCompareResult" Text="Wählen Sie zwei ROIs für den direkten Temperaturvergleich." TextWrapping="Wrap" FontSize="10.5" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </ScrollViewer>
                             </TabItem>
 
                             <!-- TAB 3: 256-BIN RADIOMETRIC HISTOGRAM -->
@@ -1211,12 +1381,12 @@
                                         <TextBlock Text="Automatisierte Segmentierung der Extremität in 5 funktionelle Belastungszonen." FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                                     </StackPanel>
 
-                                    <DataGrid Grid.Row="1" x:Name="GridAnatomicalZones">
+                                    <DataGrid Grid.Row="1" x:Name="GridAnatomicalZones" IsReadOnly="True">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Anatomische Zone" Binding="{Binding ZoneName}" Width="135"/>
-                                            <DataGridTextColumn Header="Links °C" Binding="{Binding MeanTempLeft, StringFormat={}{0:F1}}" Width="60"/>
-                                            <DataGridTextColumn Header="Rechts °C" Binding="{Binding MeanTempRight, StringFormat={}{0:F1}}" Width="60"/>
-                                            <DataGridTextColumn Header="ΔT (K)" Binding="{Binding DeltaT, StringFormat={}{0:F1}}" Width="50"/>
+                                            <DataGridTextColumn Header="Links °C" Binding="{Binding DisplayMeanTempLeft}" Width="60"/>
+                                            <DataGridTextColumn Header="Rechts °C" Binding="{Binding DisplayMeanTempRight}" Width="60"/>
+                                            <DataGridTextColumn Header="ΔT (K)" Binding="{Binding DisplayDeltaT}" Width="50"/>
                                             <DataGridTextColumn Header="Klinischer Status" Binding="{Binding RiskAssessment}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
@@ -1269,17 +1439,17 @@
                                         <TextBlock Text="Multivariates 7-Tage Ulzerations-Risikomodell" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource CyanBrush}" Margin="0,0,0,2"/>
                                         <TextBlock Text="Prädiktive Wahrscheinlichkeitsrechnung basierend auf Armstrong-Delta &amp; Pennes-Bioheat THDI." FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"/>
 
-                                        <!-- KPI Risk Banner -->
-                                        <Border Background="#FEE2E2" BorderBrush="{StaticResource CriticalBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                                        <!-- KPI Risk Banner (Dynamic Color via BorderPredRiskBanner) -->
+                                        <Border x:Name="BorderPredRiskBanner" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="7-TAGE ULKUS-WAHRSCHEINLICHKEIT:" FontSize="10" FontWeight="Bold" Foreground="#991B1B"/>
-                                                    <TextBlock x:Name="TxtPredProbability" Text="-- %" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="26" FontWeight="Black" Foreground="{StaticResource CriticalBrush}" Margin="0,2,0,0"/>
-                                                    <TextBlock x:Name="TxtPredTier" Text="KEINE DATEN" FontSize="11" FontWeight="Bold" Foreground="#DC2626" Margin="0,2,0,0"/>
+                                                    <TextBlock x:Name="TxtPredBannerLabel" Text="7-TAGE ULKUS-WAHRSCHEINLICHKEIT:" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                    <TextBlock x:Name="TxtPredProbability" Text="-- %" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="26" FontWeight="Black" Foreground="{StaticResource CyanBrush}" Margin="0,2,0,0"/>
+                                                    <TextBlock x:Name="TxtPredTier" Text="KEINE DATEN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                                 <Border Grid.Column="1" VerticalAlignment="Center" Background="#FFFFFF" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8">
                                                     <StackPanel>
@@ -1654,7 +1824,9 @@
                                                         <TextBlock x:Name="TxtIsothermRange" Text="32.0 °C - 36.0 °C" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
                                                     </Border>
                                                 </Grid>
-                                                
+
+                                                <CheckBox x:Name="ChkIsothermOverlayTab" Content="Band als Live-Überlagerung im Befund-Viewport anzeigen" IsChecked="False" Click="ChkIsothermOverlayTab_Click" Margin="0,2,0,8"/>
+
                                                 <TextBlock Text="Untere Schwelle:" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,2"/>
                                                 <Slider x:Name="SliderIsothermLow" Minimum="20.0" Maximum="38.0" Value="32.0" SmallChange="0.5" ValueChanged="SliderIsotherm_ValueChanged" Margin="0,0,0,8"/>
 
@@ -1665,15 +1837,18 @@
 
                                         <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
                                             <StackPanel>
-                                                <Grid Margin="0,0,0,6">
-                                                    <TextBlock Text="Digital Subtraction Thermography:" FontWeight="Bold" FontSize="11"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
-                                                        <TextBlock x:Name="TxtDstOffset" Text="-1.2 K (Besserung)" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" FontSize="11"/>
-                                                    </Border>
-                                                </Grid>
-                                                <Slider x:Name="SliderDstOffset" Minimum="-3.0" Maximum="3.0" Value="-1.2" SmallChange="0.2" ValueChanged="SliderDst_ValueChanged"/>
+                                                <TextBlock Text="Echte Verlaufs-Differenz (Vorher / Nachher)" FontWeight="Bold" FontSize="11" Foreground="{StaticResource CyanBrush}" Margin="0,0,0,4"/>
+                                                <TextBlock x:Name="TxtBaselineStatus" Text="Keine Voraufnahme geladen. Laden Sie eine Baseline-Aufnahme für die echte Heilungs-/Progressionskarte (T_aktuell − T_baseline)." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="Baseline laden..." Click="BtnLoadBaselineImage_Click" Style="{StaticResource VoicemodPrimaryButtonStyle}" Padding="10,4" FontSize="10.5"/>
+                                                    <Button Content="Leeren" Click="BtnClearBaselineImage_Click" Padding="9,4" FontSize="10.5" Margin="6,0,0,0"/>
+                                                </StackPanel>
+                                                <TextBlock x:Name="TxtBaselineDiffMetrics" Text="" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,8,0,0"/>
                                             </StackPanel>
                                         </Border>
+                                        <!-- Keep SliderDstOffset collapsed fallback for code backwards-compat -->
+                                        <TextBlock x:Name="TxtDstOffset" Visibility="Collapsed"/>
+                                        <Slider x:Name="SliderDstOffset" Visibility="Collapsed" Minimum="-3.0" Maximum="3.0" Value="0"/>
                                     </StackPanel>
                                 </ScrollViewer>
                             </TabItem>
@@ -1769,7 +1944,7 @@
                                 </Grid>
                             </TabItem>
 
-                            <!-- TAB 13: AUDIT TRAIL (SQLITE) -->
+                            <!-- TAB 13: AUDIT TRAIL (SQLITE & SHA-256 INTEGRITÄT) -->
                             <TabItem x:Name="TabAudit" Tag="System">
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
@@ -1780,21 +1955,29 @@
                                 <Grid Margin="12">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
 
-                                    <TextBlock Grid.Row="0" Text="DSGVO Art. 30 Evaluationsprotokoll (SQLite):" FontWeight="Bold" Margin="0,0,0,6" Foreground="{StaticResource CyanBrush}" FontSize="12"/>
+                                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                                        <TextBlock Text="DSGVO Art. 30 Evaluations- &amp; Studienprotokoll:" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="12" VerticalAlignment="Center"/>
+                                        <Button Content="Integrität prüfen" Click="BtnVerifyAuditChain_Click" HorizontalAlignment="Right" Padding="8,3" FontSize="10"/>
+                                    </Grid>
 
-                                    <DataGrid Grid.Row="1" x:Name="GridAudit">
+                                    <Border Grid.Row="1" x:Name="BorderAuditIntegrity" Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,8">
+                                        <TextBlock x:Name="TxtAuditIntegrity" Text="SHA-256 Hash-Kette bereit zur Verifikation · Doppelklick auf Fall zum Laden." FontSize="10" FontWeight="SemiBold" Foreground="#166534" TextWrapping="Wrap"/>
+                                    </Border>
+
+                                    <DataGrid Grid.Row="2" x:Name="GridAudit" IsReadOnly="True" MouseDoubleClick="GridAudit_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="30"/>
-                                            <DataGridTextColumn Header="Zeitstempel" Binding="{Binding Timestamp}" Width="125"/>
-                                            <DataGridTextColumn Header="Patient" Binding="{Binding PatientId}" Width="90"/>
-                                            <DataGridTextColumn Header="Modus" Binding="{Binding AnalysisType}" Width="110"/>
-                                            <DataGridTextColumn Header="Herde" Binding="{Binding HotspotsFound}" Width="45"/>
-                                            <DataGridTextColumn Header="Max ΔT" Binding="{Binding MaxDeltaT, StringFormat={}{0:F1} K}" Width="60"/>
-                                            <DataGridTextColumn Header="Risiko" Binding="{Binding RiskLevel}" Width="75"/>
-                                            <DataGridTextColumn Header="Laufzeit" Binding="{Binding ExecutionTimeMs, StringFormat={}{0:F1} ms}" Width="*"/>
+                                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="34"/>
+                                            <DataGridTextColumn Header="Zeitstempel" Binding="{Binding Timestamp, StringFormat={}{0:dd.MM HH:mm}}" Width="90"/>
+                                            <DataGridTextColumn Header="Patient" Binding="{Binding PatientHash}" Width="88"/>
+                                            <DataGridTextColumn Header="Modus" Binding="{Binding Mode}" Width="95"/>
+                                            <DataGridTextColumn Header="Herde" Binding="{Binding HotspotCount}" Width="45"/>
+                                            <DataGridTextColumn Header="Max ΔT" Binding="{Binding MaxDeltaT, StringFormat={}{0:F1} K}" Width="55"/>
+                                            <DataGridTextColumn Header="Risiko" Binding="{Binding HighestRisk}" Width="68"/>
+                                            <DataGridTextColumn Header="Dauer" Binding="{Binding ExecutionTimeMs, StringFormat={}{0:F0} ms}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Grid>
@@ -1869,7 +2052,7 @@
                                 </ScrollViewer>
                             </TabItem>
 
-                            <!-- TAB 15: STRUCTURED CLINICAL FINDINGS (ARZTBERICHT) -->
+                            <!-- TAB 15: STRUCTURED CLINICAL FINDINGS (LIVE DYNAMIC ARZTBERICHT) -->
                             <TabItem x:Name="TabReport" Tag="Diagnostics">
                                 <TabItem.Header>
                                     <StackPanel Orientation="Horizontal">
@@ -1877,14 +2060,20 @@
                                         <TextBlock Text="Arztbericht" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </TabItem.Header>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                                     <StackPanel>
-                                        <TextBlock Text="Strukturierter Ärztlicher Befundbericht" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource CyanBrush}" Margin="0,0,0,2"/>
-                                        <TextBlock Text="Automatisierte klinische Befundung nach IWGDF-Leitlinien &amp; Wagner-Armstrong Kriterien." FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                        <Grid Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <TextBlock Text="Live-Arztbericht (IWGDF &amp; Armstrong)" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource CyanBrush}"/>
+                                                <TextBlock Text="Dynamisch synchronisiert mit Analyse, ROIs, Sonden &amp; Kalibrierung." FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            </StackPanel>
+                                            <Button Content="Patient..." Click="BtnOpenPatientIntake_Click" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="8,3" FontSize="10"/>
+                                        </Grid>
 
-                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                             <Grid>
                                                 <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
                                                 </Grid.RowDefinitions>
@@ -1894,52 +2083,69 @@
                                                 </Grid.ColumnDefinitions>
 
                                                 <StackPanel Grid.Row="0" Grid.Column="0">
-                                                    <TextBlock Text="PATIENT:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <TextBlock Text="Mustern, Gerhard (M, 68 J.)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="PATIENT / PSEUDONYM:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    <TextBlock x:Name="TxtRepPatient" Text="--" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Row="0" Grid.Column="1">
-                                                    <TextBlock Text="FALL-ID:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <TextBlock Text="DFS-2026-8812 / #940214" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="FALL / DATEI:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    <TextBlock x:Name="TxtRepExamId" Text="--" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
 
-                                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,8,0,0">
-                                                    <TextBlock Text="INDIKATION:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <TextBlock Text="V.a. Diabetisches Fußsyndrom" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,6,0,0">
+                                                    <TextBlock Text="INDIKATION / SEITE:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    <TextBlock x:Name="TxtRepIndication" Text="--" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
-                                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0">
-                                                    <TextBlock Text="AKQUISITION:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <TextBlock Text="01.10.2026 14:22:15 CET" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,6,0,0">
+                                                    <TextBlock Text="UNTERSUCHUNG:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    <TextBlock x:Name="TxtRepDate" Text="--" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                 </StackPanel>
+
+                                                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="TxtRepCalib" Text="Kalibrierung: 20,0–42,0 °C · ε=0,98 · 0,60 mm/px" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"/>
                                             </Grid>
                                         </Border>
 
-                                        <Border Background="#FEE2E2" BorderBrush="{StaticResource CriticalBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                        <Border x:Name="BorderRepRiskBanner" Background="#DCFCE7" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                             <StackPanel>
                                                 <Grid>
-                                                    <TextBlock Text="DIAGNOSTISCHE EINSTUFUNG:" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CriticalBrush}"/>
-                                                    <Border HorizontalAlignment="Right" Background="{StaticResource CriticalBrush}" CornerRadius="4" Padding="6,1">
-                                                        <TextBlock Text="ARMSTRONG KLASSE B" FontSize="9.5" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                    <TextBlock Text="DIAGNOSTISCHE EINSTUFUNG:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                    <Border HorizontalAlignment="Right" Background="{StaticResource SurfaceDarkBrush}" CornerRadius="4" Padding="6,1">
+                                                        <TextBlock x:Name="TxtRepRiskBadge" Text="BEREIT" FontSize="9" FontWeight="Bold" Foreground="#FFFFFF"/>
                                                     </Border>
                                                 </Grid>
-                                                <TextBlock Text="KRITISCHES ULKUS-RISIKO" FontSize="16" FontWeight="Black" Foreground="{StaticResource CriticalBrush}" Margin="0,4,0,2"/>
-                                                <TextBlock Text="Seitenasymmetrie ΔT = +2.85 K überschreitet die Armstrong-Gefahrengrenze (≥ 2.2 K). Hohes Risiko eines bevorstehenden Gewebedurchbruchs." FontSize="10.5" Foreground="#991B1B" TextWrapping="Wrap"/>
+                                                <TextBlock x:Name="TxtRepRiskTitle" Text="KEINE ANALYSE VORLIEGEND" FontSize="14" FontWeight="Black" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,2"/>
+                                                <TextBlock x:Name="TxtRepRiskSub" Text="Laden Sie eine Aufnahme und starten Sie die Befundung (F5)." FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                             <StackPanel>
-                                                <TextBlock Text="Objektive Radiometrische Befunde:" FontWeight="Bold" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
-                                                <TextBlock Text="• Thermografische Untersuchung beider Plantarflächen im standardisierten Temperaturfenster (20.0°C–42.0°C).&#x0a;• Im Bereich Os metatarsale I/II rechts fokale Hyperthermie mit T_max = 36.4°C.&#x0a;• Kontralaterale Differenz zum linken Fuß: ΔT = +2.85 K (Signifikanzgrenze ≥ 2.2 K nach Armstrong et al. erfüllt).&#x0a;• Multiskalige Frangi-Hesse-Analyse: Ausschluss oberflächlicher Gefäßdilatation im Hotspot.&#x0a;• Longitudinaler Perfusionsgradient: dT/dy = -0.42 K/cm ohne distalen Durchblutungsabbruch." 
-                                                           TextWrapping="Wrap" FontSize="10.5" FontFamily="Consolas, Segoe UI" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="16"/>
+                                                <TextBlock Text="Radiometrische Befunde &amp; ROI-Messungen:" FontWeight="Bold" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                                <TextBlock x:Name="TxtRepMetrics" Text="Noch keine Messwerte." TextWrapping="Wrap" FontSize="10" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="15"/>
+                                                <Separator Margin="0,6"/>
+                                                <TextBlock x:Name="TxtRepRoiSummary" Text="Keine benutzerdefinierten ROIs dokumentiert." TextWrapping="Wrap" FontSize="10" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="{StaticResource TextSecondaryBrush}" LineHeight="15"/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Button Click="MenuExportReport_Click" Style="{StaticResource VoicemodPrimaryButtonStyle}" HorizontalAlignment="Right">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Path Data="{StaticResource IconDownload}" Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" SnapsToDevicePixels="True"/>
-                                                <TextBlock Text="PDF-Befundbericht generieren" VerticalAlignment="Center"/>
+                                        <Border Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,4">
+                                                    <TextBlock Text="Ärztliche Beurteilung / Procedere:" FontWeight="Bold" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                    <Button Content="ROIs einfügen" Click="BtnInsertRoisToReport_Click" HorizontalAlignment="Right" Padding="7,2" FontSize="9.5"/>
+                                                </Grid>
+                                                <TextBox x:Name="TxtRepImpression" Height="62" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" ToolTip="Freitextbeurteilung für den Arztbrief"/>
                                             </StackPanel>
-                                        </Button>
+                                        </Border>
+
+                                        <WrapPanel HorizontalAlignment="Right">
+                                            <Button Content="Text kopieren" Click="BtnCopyDoctorText_Click" Padding="9,5" Margin="0,0,4,0"/>
+                                            <Button Content="HTML Druckansicht" Click="MenuExportReport_Click" Padding="9,5" Margin="0,0,4,0"/>
+                                            <Button Click="ExportClinicalPdfDirect_Click" Style="{StaticResource VoicemodPrimaryButtonStyle}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Data="{StaticResource IconPdf}" Fill="#FFFFFF" Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="PDF-Arztbrief speichern" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </ScrollViewer>
                             </TabItem>
@@ -2309,9 +2515,60 @@
                         <TextBlock x:Name="StatusText" Text="Bereit für radiologische Befundung. Bild laden oder Fall aus Filmstrip wählen." FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
 
-                    <TextBlock Grid.Column="1" Text="SIMD x86_64 AVX2 256-Bit (32 Pixel/Takt)" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="10" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="16,0"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtStatusCalibration" Text="ε=0,98 | 20,0–42,0 °C | 0,60 mm/px" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="16,0"/>
 
-                    <TextBlock Grid.Column="2" x:Name="CursorCoordsText" Text="X: --, Y: -- | Temp: --" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="10.5" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" x:Name="CursorCoordsText" Text="X: --, Y: -- | Temp: --" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10.5" Foreground="{StaticResource CyanBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================================ -->
+        <!-- COMMAND PALETTE OVERLAY (Ctrl+K)                             -->
+        <!-- ============================================================ -->
+        <Grid x:Name="GridCommandPalette" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#770F172A" MouseDown="GridCommandPalette_BackdropMouseDown">
+            <Border Width="540" MaxHeight="440" VerticalAlignment="Top" Margin="0,78,0,0"
+                    Background="#FFFFFF" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="10" Padding="12"
+                    Effect="{StaticResource ShadowFloating}" MouseDown="CommandPaletteCard_MouseDown">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="{StaticResource InputBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconSearch}" Fill="{StaticResource CyanBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"/>
+                            <TextBox Grid.Column="1" x:Name="TxtCommandSearch" Background="Transparent" BorderThickness="0" Padding="0" FontSize="12.5"
+                                     TextChanged="TxtCommandSearch_TextChanged" PreviewKeyDown="TxtCommandSearch_PreviewKeyDown"/>
+                            <TextBlock Grid.Column="1" Text="Befehl, Werkzeug, Ansicht oder Tab suchen..." FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=TxtCommandSearch}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Border Grid.Column="2" Background="#E2E8F0" CornerRadius="4" Padding="6,2">
+                                <TextBlock Text="ESC" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <ListBox Grid.Row="1" x:Name="ListCommands" BorderThickness="0" Background="Transparent" MaxHeight="310"
+                             ItemContainerStyle="{StaticResource CommandPaletteItemStyle}"
+                             MouseDoubleClick="ListCommands_MouseDoubleClick"/>
+
+                    <TextBlock Grid.Row="2" Text="Eingabe / Doppelklick zum Ausführen · Pfeiltasten zum Navigieren · Esc zum Schließen" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="4,6,4,0"/>
                 </Grid>
             </Border>
         </Grid>

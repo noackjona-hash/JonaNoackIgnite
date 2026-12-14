@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Ignite.Desktop.Models;
 
 namespace Ignite.Desktop.Services
 {
@@ -27,14 +29,83 @@ namespace Ignite.Desktop.Services
         public static (WriteableBitmap Bitmap, PressureProxyStats Stats) GeneratePressureProxyMap(
             byte[] rawGray, int width, int height, double tMin = 20.0, double tMax = 42.0)
         {
-            var stats = new PressureProxyStats();
-            if (rawGray == null || rawGray.Length == 0 || width <= 0 || height <= 0)
+            if (rawGray == null || width <= 0 || height <= 0 || rawGray.Length < width * height)
             {
                 var empty = new WriteableBitmap(Math.Max(1, width), Math.Max(1, height), 96, 96, PixelFormats.Bgra32, null);
-                return (empty, stats);
+                empty.Freeze();
+                return (empty, new PressureProxyStats());
             }
 
+            double[] pressureMap = new double[width * height];
+            var stats = ComputePressureProxyStats(rawGray, width, height, tMin, tMax, pressureMap);
             uint[] pixels = new uint[width * height];
+
+            for (int i = 0; i < width * height; i++)
+            {
+                if (rawGray[i] <= 20)
+                {
+                    pixels[i] = 0xFF0B111E;
+                    continue;
+                }
+
+                double pressureKpa = pressureMap[i];
+
+                // Druck-Farbskala (kPa):
+                // < 180 kPa: Physiologisch Grün / Türkis
+                // 180 - 320 kPa: Normalbelastung Gelbgrün
+                // 320 - 450 kPa: Erhöhter Druck / Warnung Bernstein
+                // >= 450 kPa: Kritische Ulkusgefahr Tiefrot / Magenta (Armstrong-Schwelle)
+                uint col;
+                if (pressureKpa < 180.0)
+                {
+                    double norm = pressureKpa / 180.0;
+                    byte r = (byte)(10 + norm * 20);
+                    byte g = (byte)(120 + norm * 80);
+                    byte b = (byte)(180 - norm * 60);
+                    col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                }
+                else if (pressureKpa < 320.0)
+                {
+                    double norm = (pressureKpa - 180.0) / 140.0;
+                    byte r = (byte)(30 + norm * 190);
+                    byte g = (byte)(200 + norm * 25);
+                    byte b = (byte)(60 - norm * 40);
+                    col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                }
+                else if (pressureKpa < 450.0)
+                {
+                    double norm = (pressureKpa - 320.0) / 130.0;
+                    byte r = (byte)(220 + norm * 35);
+                    byte g = (byte)(225 - norm * 125);
+                    byte b = 10;
+                    col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                }
+                else
+                {
+                    double norm = Math.Min(1.0, (pressureKpa - 450.0) / 250.0);
+                    byte r = (byte)(235 + norm * 20);
+                    byte g = (byte)(20 - norm * 10);
+                    byte b = (byte)(50 + norm * 160); // Magenta Spitzenbelastung
+                    col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                }
+
+                pixels[i] = col;
+            }
+
+            var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+            bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+            bmp.Freeze();
+
+            return (bmp, stats);
+        }
+
+        private static PressureProxyStats ComputePressureProxyStats(
+            byte[] rawGray, int width, int height, double tMin, double tMax, double[]? outPressureMap = null)
+        {
+            var stats = new PressureProxyStats();
+            if (rawGray == null || width <= 0 || height <= 0 || rawGray.Length < width * height)
+                return stats;
+
             double maxP = 0;
             double sumP = 0;
             int countP = 0;
@@ -47,22 +118,20 @@ namespace Ignite.Desktop.Services
                 int rowOff = y * width;
                 for (int x = 0; x < width; x++)
                 {
-                    byte v = rawGray[rowOff + x];
-                    if (v <= 20)
-                    {
-                        // Hintergrund tiefdunkelblau transparent
-                        pixels[rowOff + x] = 0xFF0B111E;
-                        continue;
-                    }
+                    int idx = rowOff + x;
+                    byte v = rawGray[idx];
+                    if (v <= 20) continue;
 
                     double temp = ThermalAnalysisHelper.RawToTemperature(v, tMin, tMax);
-                    
+
                     // Schätzung des dynamischen Plantardrucks (kPa):
                     // Normaler stehender Kontaktdruck ca. 80-120 kPa
                     // Bei lokaler Hyperthermie exponentieller Anstieg durch Scherspannung & repetitive Mikrotraumata
                     double excessT = Math.Max(0.0, temp - 27.5);
-                    double pressureKpa = 90.0 + Math.Pow(excessT, 1.85) * 14.5;
-                    pressureKpa = Math.Min(800.0, pressureKpa);
+                    double pressureKpa = Math.Min(800.0, 90.0 + Math.Pow(excessT, 1.85) * 14.5);
+
+                    if (outPressureMap != null)
+                        outPressureMap[idx] = pressureKpa;
 
                     sumP += pressureKpa;
                     countP++;
@@ -77,47 +146,6 @@ namespace Ignite.Desktop.Services
                     {
                         highRiskPx++;
                     }
-
-                    // Druck-Farbskala (kPa):
-                    // < 180 kPa: Physiologisch Grün / Türkis
-                    // 180 - 320 kPa: Normalbelastung Gelbgrün
-                    // 320 - 450 kPa: Erhöhter Druck / Warnung Bernstein
-                    // >= 450 kPa: Kritische Ulkusgefahr Tiefrot / Magenta (Armstrong-Schwelle)
-                    uint col;
-                    if (pressureKpa < 180.0)
-                    {
-                        double norm = pressureKpa / 180.0;
-                        byte r = (byte)(10 + norm * 20);
-                        byte g = (byte)(120 + norm * 80);
-                        byte b = (byte)(180 - norm * 60);
-                        col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
-                    }
-                    else if (pressureKpa < 320.0)
-                    {
-                        double norm = (pressureKpa - 180.0) / 140.0;
-                        byte r = (byte)(30 + norm * 190);
-                        byte g = (byte)(200 + norm * 25);
-                        byte b = (byte)(60 - norm * 40);
-                        col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
-                    }
-                    else if (pressureKpa < 450.0)
-                    {
-                        double norm = (pressureKpa - 320.0) / 130.0;
-                        byte r = (byte)(220 + norm * 35);
-                        byte g = (byte)(225 - norm * 125);
-                        byte b = 10;
-                        col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
-                    }
-                    else
-                    {
-                        double norm = Math.Min(1.0, (pressureKpa - 450.0) / 250.0);
-                        byte r = (byte)(235 + norm * 20);
-                        byte g = (byte)(20 - norm * 10);
-                        byte b = (byte)(50 + norm * 160); // Magenta Spitzenbelastung
-                        col = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
-                    }
-
-                    pixels[rowOff + x] = col;
                 }
             }
 
@@ -126,12 +154,7 @@ namespace Ignite.Desktop.Services
             stats.MeanPressureKpa = countP > 0 ? Math.Round(sumP / countP, 1) : 0;
             stats.HighRiskAreaPx = highRiskPx;
             stats.RiskCategory = maxP >= 450.0 ? "KRITISCH (≥ 450 kPa Ulkusgefahr)" : (maxP >= 320.0 ? "ERHÖHT (Druckentlastung nötig)" : "PHYSIOLOGISCH NORMAL");
-
-            var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
-            bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
-            bmp.Freeze();
-
-            return (bmp, stats);
+            return stats;
         }
 
         /// <summary>
@@ -140,34 +163,37 @@ namespace Ignite.Desktop.Services
         /// </summary>
         public static WriteableBitmap GenerateLaplacianHeatFluxMap(byte[] rawGray, int width, int height)
         {
-            if (rawGray == null || rawGray.Length == 0 || width <= 2 || height <= 2)
-                return new WriteableBitmap(Math.Max(1, width), Math.Max(1, height), 96, 96, PixelFormats.Bgra32, null);
+            if (rawGray == null || width <= 2 || height <= 2 || rawGray.Length < width * height)
+            {
+                var empty = new WriteableBitmap(Math.Max(1, width), Math.Max(1, height), 96, 96, PixelFormats.Bgra32, null);
+                empty.Freeze();
+                return empty;
+            }
 
             uint[] pixels = new uint[width * height];
             double[] laplace = new double[width * height];
-            double minLap = double.MaxValue;
-            double maxLap = double.MinValue;
 
             for (int y = 1; y < height - 1; y++)
             {
                 int rowOff = y * width;
                 for (int x = 1; x < width - 1; x++)
                 {
-                    byte center = rawGray[rowOff + x];
+                    int idx = rowOff + x;
+                    byte center = rawGray[idx];
                     if (center <= 20) continue;
 
-                    // 2D Laplace Stencil (4-Connected)
-                    int val = rawGray[rowOff + x + 1] + rawGray[rowOff + x - 1] +
-                              rawGray[(y + 1) * width + x] + rawGray[(y - 1) * width + x] -
-                              (4 * center);
+                    // Alle 4 kardinalen Nachbarn müssen Gewebe sein, um Hautkanten-Spikes auszuschließen
+                    byte left = rawGray[idx - 1];
+                    byte right = rawGray[idx + 1];
+                    byte up = rawGray[idx - width];
+                    byte down = rawGray[idx + width];
+                    if (left <= 20 || right <= 20 || up <= 20 || down <= 20)
+                        continue;
 
-                    laplace[rowOff + x] = val;
-                    if (val < minLap) minLap = val;
-                    if (val > maxLap) maxLap = val;
+                    // 2D Laplace Stencil (4-Connected)
+                    laplace[idx] = left + right + up + down - (4 * center);
                 }
             }
-
-            double range = Math.Max(1.0, maxLap - minLap);
 
             for (int y = 0; y < height; y++)
             {
@@ -230,20 +256,58 @@ namespace Ignite.Desktop.Services
             string riskLevel,
             GoniometerMeasurement? goniometer,
             PressureProxyStats? pressureStats,
-            List<Ignite.Desktop.Models.HotspotSummary>? hotspots = null)
+            List<Ignite.Desktop.Models.HotspotSummary>? hotspots = null,
+            double tMin = 20.0,
+            double tMax = 42.0,
+            IEnumerable<ClinicalRoi>? rois = null,
+            PatientCaseRecord? patient = null)
         {
             var sb = new StringBuilder();
+            DateTime examTime = (patient != null && patient.ExamTimestamp != default) ? patient.ExamTimestamp : DateTime.Now;
+            double kPerRaw = (tMax - tMin) / 255.0;
+            int sectionNo = 1;
+
             sb.AppendLine("================================================================================");
             sb.AppendLine("IGNITE RADIOMETRISCHE COMPUTER-ASSISTED THERMOGRAFIE (CAD) - BEFUNDBERICHT");
             sb.AppendLine("================================================================================");
-            sb.AppendLine($"Patienten-Pseudonym (DSGVO):  {patientId}");
-            sb.AppendLine($"Untersuchungszeitpunkt:       {DateTime.Now:dd.MM.yyyy HH:mm:ss} CET");
+            string resolvedHash = (patient?.PatientHash is { Length: > 0 } ph) ? ph : patientId;
+            sb.AppendLine($"Patienten-Pseudonym (DSGVO):  {resolvedHash}");
+            if (patient != null)
+            {
+                if (!string.IsNullOrWhiteSpace(patient.DisplayName))
+                    sb.AppendLine($"Patient / Fallbezeichnung:    {patient.DisplayName}");
+                string demoParts = "";
+                if (patient.BirthYear.HasValue) demoParts += $"Jg. {patient.BirthYear.Value}";
+                if (!string.IsNullOrWhiteSpace(patient.Sex)) demoParts += (demoParts.Length > 0 ? ", " : "") + patient.Sex;
+                if (!string.IsNullOrWhiteSpace(patient.AffectedSide)) demoParts += (demoParts.Length > 0 ? " | " : "") + $"Seite: {patient.AffectedSide}";
+                if (!string.IsNullOrWhiteSpace(demoParts))
+                    sb.AppendLine($"Stammdaten / Lokalisation:    {demoParts}");
+                if (!string.IsNullOrWhiteSpace(patient.ClinicalIndication))
+                    sb.AppendLine($"Klinische Indikation:         {patient.ClinicalIndication}");
+
+                var risks = new List<string>();
+                if (patient.HasDiabetes) risks.Add("Diabetes mellitus");
+                if (patient.HasNeuropathy) risks.Add("Periphere Neuropathie");
+                if (patient.HasPavk) risks.Add("pAVK");
+                if (risks.Count > 0)
+                    sb.AppendLine($"Risikoprofil / Anamnese:      {string.Join(", ", risks)}");
+                if (patient.AcclimatizationMinutes > 0)
+                    sb.AppendLine($"Akklimatisierungszeit:        {patient.AcclimatizationMinutes} min");
+                if (!string.IsNullOrWhiteSpace(patient.ClinicName))
+                    sb.AppendLine($"Klinik / Einrichtung:         {patient.ClinicName}");
+                if (!string.IsNullOrWhiteSpace(patient.PhysicianName))
+                    sb.AppendLine($"Befundender Arzt:             {patient.PhysicianName}");
+                if (!string.IsNullOrWhiteSpace(patient.ClinicalNotes))
+                    sb.AppendLine($"Anamnestische Notizen:        {patient.ClinicalNotes}");
+            }
+            sb.AppendLine($"Untersuchungszeitpunkt:       {examTime:dd.MM.yyyy HH:mm:ss}");
             sb.AppendLine($"Bilddatensatz:                {imageFileName}");
+            sb.AppendLine($"Kalibrierungsbereich:         {tMin:F1} °C bis {tMax:F1} °C ({kPerRaw:F4} K/Stufe)");
             sb.AppendLine("Modalität / Sensorik:         FLIR LWIR 17µm Mikrobolometer (8-14µm)");
-            sb.AppendLine("Signalverarbeitung:           Deterministischer Go 1.27 Core + x86_64 AVX2 SIMD");
+            sb.AppendLine("Signalverarbeitung:           Deterministischer Go 1.24 AVX2 Core + x86_64 AVX2 SIMD");
             sb.AppendLine("Leitlinien-Referenz:          IWGDF 2023 & Armstrong et al. (Diabetes Care 2007)");
             sb.AppendLine();
-            sb.AppendLine("1. QUANTITATIVE RADIOMETRIE (GEWEBE-BASIS):");
+            sb.AppendLine($"{sectionNo++}. QUANTITATIVE RADIOMETRIE (GEWEBE-BASIS):");
             sb.AppendLine($"   • Minimaltemperatur:       {minTemp:F1} °C");
             sb.AppendLine($"   • Maximaltemperatur:       {maxTemp:F1} °C");
             sb.AppendLine($"   • Gewebemittelwert (Median):{meanTemp:F1} °C");
@@ -252,7 +316,7 @@ namespace Ignite.Desktop.Services
 
             if (goniometer != null && goniometer.AngleDegrees > 0)
             {
-                sb.AppendLine("2. ORTHOPÄDISCHE WINKELMESSUNG (GONIOMETER):");
+                sb.AppendLine($"{sectionNo++}. ORTHOPÄDISCHE WINKELMESSUNG (GONIOMETER):");
                 sb.AppendLine($"   • Hallux-Valgus-Winkel (HVA): {goniometer.AngleDegrees:F1}° ({goniometer.SeverityGrade})");
                 sb.AppendLine($"   • Klassifikation:             {goniometer.Classification}");
                 sb.AppendLine($"   • Klinische Indikation:       {goniometer.ClinicalIndication}");
@@ -261,7 +325,7 @@ namespace Ignite.Desktop.Services
 
             if (pressureStats != null && pressureStats.PeakPressureKpa > 0)
             {
-                sb.AppendLine("3. BIOMECHANISCHER PLANTARDRUCK-PROXY (PENNES BIOHEAT):");
+                sb.AppendLine($"{sectionNo++}. BIOMECHANISCHER PLANTARDRUCK-PROXY (PENNES BIOHEAT):");
                 sb.AppendLine($"   • Spitzen-Druckschätzung:  {pressureStats.PeakPressureKpa:F0} kPa (Peak bei X={pressureStats.PeakLocation.X:F0}, Y={pressureStats.PeakLocation.Y:F0})");
                 sb.AppendLine($"   • Mittlerer Sohlendruck:   {pressureStats.MeanPressureKpa:F0} kPa");
                 sb.AppendLine($"   • Risikostufe:             {pressureStats.RiskCategory}");
@@ -270,7 +334,7 @@ namespace Ignite.Desktop.Services
 
             if (hotspots != null && hotspots.Count > 0)
             {
-                sb.AppendLine("4. DIFFERENTIALDIAGNOSE (ENTZÜNDUNG VS. DRUCKSTELLE / HYPERKERATOSE):");
+                sb.AppendLine($"{sectionNo++}. DIFFERENTIALDIAGNOSE (ENTZÜNDUNG VS. DRUCKSTELLE / HYPERKERATOSE):");
                 int inflCount = 0, pressCount = 0, critPressCount = 0;
                 foreach (var h in hotspots)
                 {
@@ -281,18 +345,41 @@ namespace Ignite.Desktop.Services
                     else if (dt == "INFLAMED_PRESSURE_POINT") critPressCount++;
                     else inflCount++;
 
-                    double deltaT = (h.Region.MaxVal - (meanTemp > 0 ? (meanTemp - 20.0) / 0.1 : 120)) * 0.1;
+                    double hotspotMaxTemp = ThermalAnalysisHelper.RawToTemperature(h.Region.MaxVal, tMin, tMax);
+                    double deltaT = Math.Max(0.0, hotspotMaxTemp - meanTemp);
                     double grad = h.Region.EdgeGradient;
-                    double halo = h.Region.HaloDelta * 0.1;
+                    double halo = h.Region.HaloDelta * kPerRaw;
 
-                    sb.AppendLine($"   • Herd #{h.Region.Id}: {h.DisplayDiagnosisType} (ΔT = +{deltaT:F1} K, Randgradient: {grad:F1}, Halo: +{halo:F1} K)");
+                    sb.AppendLine($"   • Herd #{h.Region.Id}: {h.DisplayDiagnosisType} (T_max = {hotspotMaxTemp:F1} °C, ΔT = +{deltaT:F1} K, Randgradient: {grad:F1}, Halo: +{halo:F1} K)");
                     sb.AppendLine($"     -> Beurteilung: {h.Assessment?.Recommendation ?? "Keine Intervention"}");
                 }
                 sb.AppendLine($"   -> Zählung: {inflCount} Weichteilinfektion(en), {pressCount} rein mechanische Druckstelle(n), {critPressCount} entzündete Ulkus-Vorstufe(n).");
                 sb.AppendLine();
             }
 
-            sb.AppendLine("5. DIAGNOSTISCHE GESAMTBEWERTUNG & ARMSTRONG-KLASSIFIKATION:");
+            var reportRois = rois?.Where(r => r != null && r.IncludedInReport).ToList();
+            if (reportRois != null && reportRois.Count > 0)
+            {
+                sb.AppendLine($"{sectionNo++}. ÄRZTLICHE ROI-MESSUNGEN & GEOMETRIEN ({reportRois.Count} Einträge):");
+                foreach (var roi in reportRois)
+                {
+                    string typeLabel = !string.IsNullOrWhiteSpace(roi.DisplayType) ? roi.DisplayType : roi.ShapeType.ToString();
+                    string geom = !string.IsNullOrWhiteSpace(roi.DisplayGeometry) ? roi.DisplayGeometry : (roi.Stats?.DisplayGeometry ?? "--");
+                    string tMeanStr = !string.IsNullOrWhiteSpace(roi.DisplayTMean) ? roi.DisplayTMean : (roi.Stats != null ? $"{roi.Stats.TMeanC:F1} °C" : "--");
+                    string tMaxStr = !string.IsNullOrWhiteSpace(roi.DisplayTMax) ? roi.DisplayTMax : (roi.Stats != null ? $"{roi.Stats.TMaxC:F1} °C" : "--");
+                    string tMinStr = !string.IsNullOrWhiteSpace(roi.DisplayTMin) ? roi.DisplayTMin : (roi.Stats != null ? $"{roi.Stats.TMinC:F1} °C" : "--");
+                    string deltaStr = !string.IsNullOrWhiteSpace(roi.DisplayDelta) ? roi.DisplayDelta : (roi.Stats?.PairedDeltaMaxK != null ? $"{roi.Stats.PairedDeltaMaxK.Value:F1} K" : "--");
+                    string statusStr = !string.IsNullOrWhiteSpace(roi.DisplayStatus) ? roi.DisplayStatus : (roi.Stats?.DisplayStatus ?? "Dokumentiert");
+
+                    sb.AppendLine($"   • ROI {roi.Id} [{roi.Name}] ({typeLabel}): Geometrie {geom}");
+                    sb.AppendLine($"     T_mean={tMeanStr}, T_max={tMaxStr}, T_min={tMinStr}, ΔT={deltaStr} | Status: {statusStr}");
+                    if (!string.IsNullOrWhiteSpace(roi.Notes))
+                        sb.AppendLine($"     Notiz: {roi.Notes}");
+                }
+                sb.AppendLine();
+            }
+
+            sb.AppendLine($"{sectionNo++}. DIAGNOSTISCHE GESAMTBEWERTUNG & ARMSTRONG-KLASSIFIKATION:");
             sb.AppendLine($"   • Armstrong-Kategorie:     {armstrongStage.ToUpperInvariant()}");
             sb.AppendLine($"   • Gesamtrisiko-Einstufung: {riskLevel}");
 
@@ -308,8 +395,8 @@ namespace Ignite.Desktop.Services
             }
             sb.AppendLine();
 
-            sb.AppendLine("5. THERAPIE- & PRÄVENTIONSDIREKTIVEN (IWGDF 2023):");
-            if (riskLevel.Contains("CRITICAL") || riskLevel.Contains("KRITISCH"))
+            sb.AppendLine($"{sectionNo++}. THERAPIE- & PRÄVENTIONSDIREKTIVEN (IWGDF 2023):");
+            if (riskLevel.Contains("CRITICAL") || riskLevel.Contains("KRITISCH") || riskLevel.Contains("ALARM"))
             {
                 sb.AppendLine("   [!] Sofortige Entlastung der betroffenen Extremität (z. B. Vorfußentlastungsschuh).");
                 sb.AppendLine("   [!] Reduktion der täglichen Schrittzahl um mindestens 50 % bis zum Rückgang des ΔT.");
@@ -394,78 +481,17 @@ namespace Ignite.Desktop.Services
         public static (WriteableBitmap Bitmap, BioheatPerfusionStats Stats) GenerateBioheatPerfusionMap(
             byte[] rawGray, int width, int height, double tMin = 20.0, double tMax = 42.0)
         {
-            var stats = new BioheatPerfusionStats();
-            if (rawGray == null || rawGray.Length == 0 || width <= 2 || height <= 2)
+            if (rawGray == null || width <= 2 || height <= 2 || rawGray.Length < width * height)
             {
                 var empty = new WriteableBitmap(Math.Max(1, width), Math.Max(1, height), 96, 96, PixelFormats.Bgra32, null);
-                return (empty, stats);
+                empty.Freeze();
+                return (empty, new BioheatPerfusionStats());
             }
 
-            uint[] pixels = new uint[width * height];
             double[] perfMap = new double[width * height];
-            double sumPerf = 0.0;
-            int tissueCount = 0;
-            int hyperaemicCount = 0;
-            int ischemicCount = 0;
-            double maxP = 0.0;
-            double minP = 1e9;
-
-            const double kThermal = 0.45;       // W / (m * K)
-            const double rhoBlood = 1060.0;     // kg / m^3
-            const double cBlood = 3640.0;       // J / (kg * K)
-            const double tCore = 37.0;          // Core body temp
-            const double qMetabolic = 368.0;    // W / m^3
-            const double hConv = 5.0;           // W / (m^2 * K)
-            const double tAmb = 22.0;           // Ambient air
-            const double emissivity = 0.98;
-            const double sigmaSB = 5.67037e-8;
-            const double dSkin = 0.002;         // 2 mm
-            const double pixelPitch = 0.0006;   // 0.6 mm/px
-            double dx2 = pixelPitch * pixelPitch;
-
-            // Step 1: Discrete Bioheat Inversion
-            for (int y = 1; y < height - 1; y++)
-            {
-                int rowOff = y * width;
-                for (int x = 1; x < width - 1; x++)
-                {
-                    byte v = rawGray[rowOff + x];
-                    if (v <= 20)
-                    {
-                        pixels[rowOff + x] = 0xFF0B111E; // Background dark
-                        continue;
-                    }
-
-                    double tc = ThermalAnalysisHelper.RawToTemperature(v, tMin, tMax);
-                    double tL = ThermalAnalysisHelper.RawToTemperature(rawGray[rowOff + x - 1], tMin, tMax);
-                    double tR = ThermalAnalysisHelper.RawToTemperature(rawGray[rowOff + x + 1], tMin, tMax);
-                    double tT = ThermalAnalysisHelper.RawToTemperature(rawGray[(y - 1) * width + x], tMin, tMax);
-                    double tB = ThermalAnalysisHelper.RawToTemperature(rawGray[(y + 1) * width + x], tMin, tMax);
-
-                    double laplacianSI = (tL + tR + tT + tB - 4.0 * tc) / dx2;
-
-                    double tKelvin = tc + 273.15;
-                    double tAmbKelvin = tAmb + 273.15;
-                    double qLoss = (hConv * (tc - tAmb) + emissivity * sigmaSB * (Math.Pow(tKelvin, 4) - Math.Pow(tAmbKelvin, 4))) / dSkin;
-
-                    double deltaTCore = Math.Max(0.5, tCore - tc);
-                    double numerator = qLoss - qMetabolic - (kThermal * laplacianSI);
-                    double denominator = rhoBlood * cBlood * deltaTCore;
-
-                    double omegaSI = Math.Max(0.0, numerator / denominator);
-                    double omegaClinical = Math.Min(50.0, omegaSI * 6000.0); // ml / 100g / min
-
-                    perfMap[rowOff + x] = omegaClinical;
-                    sumPerf += omegaClinical;
-                    tissueCount++;
-
-                    if (omegaClinical > maxP) maxP = omegaClinical;
-                    if (omegaClinical < minP) minP = omegaClinical;
-
-                    if (omegaClinical >= 8.0) hyperaemicCount++;
-                    else if (omegaClinical < 1.5) ischemicCount++;
-                }
-            }
+            bool[] validInterior = new bool[width * height];
+            var stats = ComputeBioheatPerfusionStats(rawGray, width, height, tMin, tMax, perfMap, validInterior);
+            uint[] pixels = new uint[width * height];
 
             // Step 2: Clinical Microvascular Flow Colormapping
             for (int y = 0; y < height; y++)
@@ -473,13 +499,23 @@ namespace Ignite.Desktop.Services
                 int rowOff = y * width;
                 for (int x = 0; x < width; x++)
                 {
-                    if (rawGray[rowOff + x] <= 20)
+                    int idx = rowOff + x;
+                    byte v = rawGray[idx];
+                    if (v <= 20)
                     {
-                        pixels[rowOff + x] = 0xFF0B111E;
+                        pixels[idx] = 0xFF0B111E;
                         continue;
                     }
 
-                    double pVal = perfMap[rowOff + x];
+                    if (!validInterior[idx])
+                    {
+                        // 1px Hautkante ohne vollständigen 4-Nachbarn-Stencil in neutralem Schiefergrau darstellen
+                        byte gray = (byte)(v / 3);
+                        pixels[idx] = (uint)((255 << 24) | (gray << 16) | (gray << 8) | (gray + 10));
+                        continue;
+                    }
+
+                    double pVal = perfMap[idx];
                     byte r, g, b;
 
                     if (pVal < 1.0) // Severe Ischemia (Deep Royal Indigo)
@@ -518,7 +554,91 @@ namespace Ignite.Desktop.Services
                         b = (byte)(40 + f * 80);
                     }
 
-                    pixels[rowOff + x] = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                    pixels[idx] = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                }
+            }
+
+            var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+            bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+            bmp.Freeze();
+            return (bmp, stats);
+        }
+
+        private static BioheatPerfusionStats ComputeBioheatPerfusionStats(
+            byte[] rawGray, int width, int height, double tMin, double tMax,
+            double[]? outPerfMap = null, bool[]? outValidInterior = null)
+        {
+            var stats = new BioheatPerfusionStats();
+            if (rawGray == null || width <= 2 || height <= 2 || rawGray.Length < width * height)
+                return stats;
+
+            double sumPerf = 0.0;
+            int tissueCount = 0;
+            int hyperaemicCount = 0;
+            int ischemicCount = 0;
+            double maxP = 0.0;
+            double minP = 1e9;
+
+            const double kThermal = 0.45;       // W / (m * K)
+            const double rhoBlood = 1060.0;     // kg / m^3
+            const double cBlood = 3640.0;       // J / (kg * K)
+            const double tCore = 37.0;          // Core body temp
+            const double qMetabolic = 368.0;    // W / m^3
+            const double hConv = 5.0;           // W / (m^2 * K)
+            const double tAmb = 22.0;           // Ambient air
+            const double emissivity = 0.98;
+            const double sigmaSB = 5.67037e-8;
+            const double dSkin = 0.002;         // 2 mm
+            const double pixelPitch = 0.0006;   // 0.6 mm/px
+            double dx2 = pixelPitch * pixelPitch;
+
+            // Step 1: Discrete Bioheat Inversion (only on interior pixels with 4 valid tissue neighbors)
+            for (int y = 1; y < height - 1; y++)
+            {
+                int rowOff = y * width;
+                for (int x = 1; x < width - 1; x++)
+                {
+                    int idx = rowOff + x;
+                    byte v = rawGray[idx];
+                    if (v <= 20) continue;
+
+                    byte vL = rawGray[idx - 1];
+                    byte vR = rawGray[idx + 1];
+                    byte vT = rawGray[idx - width];
+                    byte vB = rawGray[idx + width];
+                    if (vL <= 20 || vR <= 20 || vT <= 20 || vB <= 20)
+                        continue;
+
+                    double tc = ThermalAnalysisHelper.RawToTemperature(v, tMin, tMax);
+                    double tL = ThermalAnalysisHelper.RawToTemperature(vL, tMin, tMax);
+                    double tR = ThermalAnalysisHelper.RawToTemperature(vR, tMin, tMax);
+                    double tT = ThermalAnalysisHelper.RawToTemperature(vT, tMin, tMax);
+                    double tB = ThermalAnalysisHelper.RawToTemperature(vB, tMin, tMax);
+
+                    double laplacianSI = (tL + tR + tT + tB - 4.0 * tc) / dx2;
+
+                    double tKelvin = tc + 273.15;
+                    double tAmbKelvin = tAmb + 273.15;
+                    double qLoss = (hConv * (tc - tAmb) + emissivity * sigmaSB * (Math.Pow(tKelvin, 4) - Math.Pow(tAmbKelvin, 4))) / dSkin;
+
+                    double deltaTCore = Math.Max(0.5, tCore - tc);
+                    double numerator = qLoss - qMetabolic - (kThermal * laplacianSI);
+                    double denominator = rhoBlood * cBlood * deltaTCore;
+
+                    double omegaSI = Math.Max(0.0, numerator / denominator);
+                    double omegaClinical = Math.Min(50.0, omegaSI * 6000.0); // ml / 100g / min
+
+                    if (outPerfMap != null) outPerfMap[idx] = omegaClinical;
+                    if (outValidInterior != null) outValidInterior[idx] = true;
+
+                    sumPerf += omegaClinical;
+                    tissueCount++;
+
+                    if (omegaClinical > maxP) maxP = omegaClinical;
+                    if (omegaClinical < minP) minP = omegaClinical;
+
+                    if (omegaClinical >= 8.0) hyperaemicCount++;
+                    else if (omegaClinical < 1.5) ischemicCount++;
                 }
             }
 
@@ -547,10 +667,7 @@ namespace Ignite.Desktop.Services
                 }
             }
 
-            var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
-            bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
-            bmp.Freeze();
-            return (bmp, stats);
+            return stats;
         }
         #endregion
 
@@ -704,53 +821,53 @@ namespace Ignite.Desktop.Services
             if (maxContraDeltaK >= 4.0)
             {
                 riskScore += 45.0;
-                res.ClinicalAlerts.Add($"🔥 Schwere kontralaterale Hyperthermie (ΔT = +{maxContraDeltaK:F1} K ≥ 4.0 K)");
+                res.ClinicalAlerts.Add($"[ALARM] Schwere kontralaterale Hyperthermie (ΔT = +{maxContraDeltaK:F1} K ≥ 4,0 K)");
             }
             else if (maxContraDeltaK >= 2.2)
             {
                 riskScore += 30.0;
-                res.ClinicalAlerts.Add($"⚠️ Armstrong-Kriterium erfüllt (ΔT = +{maxContraDeltaK:F1} K ≥ 2.2 K)");
+                res.ClinicalAlerts.Add($"[WARNUNG] Armstrong-Kriterium erfüllt (ΔT = +{maxContraDeltaK:F1} K ≥ 2,2 K)");
             }
             else if (maxContraDeltaK >= 1.2)
             {
                 riskScore += 12.0;
-                res.ClinicalAlerts.Add($"ℹ️ Mäßige thermische Asymmetrie (ΔT = +{maxContraDeltaK:F1} K)");
+                res.ClinicalAlerts.Add($"[HINWEIS] Mäßige thermische Asymmetrie (ΔT = +{maxContraDeltaK:F1} K)");
             }
 
             // 2. Biomechanischer Spitzendruck (Pedobarographie-Proxy)
             if (peakPressureKpa >= 500.0)
             {
                 riskScore += 25.0;
-                res.ClinicalAlerts.Add($"🦶 Kritische plantare Spitzenlast (P_max = {peakPressureKpa:F0} kPa ≥ 500 kPa)");
+                res.ClinicalAlerts.Add($"[DRUCK-ALARM] Kritische plantare Spitzenlast (P_max = {peakPressureKpa:F0} kPa ≥ 500 kPa)");
             }
             else if (peakPressureKpa >= 350.0)
             {
                 riskScore += 15.0;
-                res.ClinicalAlerts.Add($"🦶 Erhöhte plantare Druckbelastung (P_max = {peakPressureKpa:F0} kPa)");
+                res.ClinicalAlerts.Add($"[DRUCK] Erhöhte plantare Druckbelastung (P_max = {peakPressureKpa:F0} kPa)");
             }
 
             // 3. Vaskulärer Perfusionsfaktor
             if (meanPerfusion < 1.5)
             {
                 riskScore += 20.0;
-                res.ClinicalAlerts.Add($"🩸 Signifikante Mikrozirkulationsstörung (Perfusion < 1.5 ml/100g/min)");
+                res.ClinicalAlerts.Add("[PERFUSION] Signifikante Mikrozirkulationsstörung (Perfusion < 1,5 ml/100g/min)");
             }
             else if (meanPerfusion > 8.0)
             {
                 riskScore += 15.0;
-                res.ClinicalAlerts.Add($"🔥 Aktive entzündliche Hyperämie (Perfusion > 8.0 ml/100g/min)");
+                res.ClinicalAlerts.Add("[PERFUSION-ALARM] Aktive entzündliche Hyperämie (Perfusion > 8,0 ml/100g/min)");
             }
 
             // 4. Orthopädische Deformität (Hallux-Valgus-Winkel)
             if (halluxValgusAngleDeg >= 20.0)
             {
                 riskScore += 15.0;
-                res.ClinicalAlerts.Add($"📐 Schwere Hallux-Valgus-Deformität (HVA = {halluxValgusAngleDeg:F1}° ≥ 20°)");
+                res.ClinicalAlerts.Add($"[ORTHOPÄDIE] Schwere Hallux-Valgus-Deformität (HVA = {halluxValgusAngleDeg:F1}° ≥ 20°)");
             }
             else if (halluxValgusAngleDeg >= 15.0)
             {
                 riskScore += 8.0;
-                res.ClinicalAlerts.Add($"📐 Mäßige Hallux-Valgus-Fehlstellung (HVA = {halluxValgusAngleDeg:F1}°)");
+                res.ClinicalAlerts.Add($"[ORTHOPÄDIE] Mäßige Hallux-Valgus-Fehlstellung (HVA = {halluxValgusAngleDeg:F1}°)");
             }
 
             if (hasCriticalHotspots)
@@ -821,71 +938,16 @@ namespace Ignite.Desktop.Services
         public static (WriteableBitmap Bitmap, BilateralMirrorStats Stats) GenerateBilateralMirrorDiffMap(
             byte[] rawGray, int width, int height, double tMin = 20.0, double tMax = 42.0)
         {
-            var stats = new BilateralMirrorStats();
             if (rawGray == null || rawGray.Length < width * height || width <= 0 || height <= 0)
             {
                 var empty = new WriteableBitmap(Math.Max(1, width), Math.Max(1, height), 96, 96, PixelFormats.Bgra32, null);
-                return (empty, stats);
+                empty.Freeze();
+                return (empty, new BilateralMirrorStats());
             }
-
-            int minTissueX = width - 1;
-            int maxTissueX = 0;
-            bool foundTissue = false;
-            for (int y = 0; y < height; y++)
-            {
-                int rowOff = y * width;
-                for (int x = 0; x < width; x++)
-                {
-                    if (rawGray[rowOff + x] > 20)
-                    {
-                        if (x < minTissueX) minTissueX = x;
-                        if (x > maxTissueX) maxTissueX = x;
-                        foundTissue = true;
-                    }
-                }
-            }
-
-            int splitX = foundTissue && maxTissueX > minTissueX ? (minTissueX + maxTissueX) / 2 : width / 2;
-            stats.SplitAxisX = splitX;
 
             double[] deltaField = new double[width * height];
-            double maxDelta = 0.0;
-            double sumDelta = 0.0;
-            int validTissueCount = 0;
-            int armstrongPixels = 0;
-            Point peakPt = new Point(splitX, height / 2.0);
-
-            for (int y = 0; y < height; y++)
-            {
-                int rowOff = y * width;
-                for (int x = 0; x < width; x++)
-                {
-                    byte v = rawGray[rowOff + x];
-                    if (v <= 20) continue;
-
-                    int mirrorX = Math.Clamp(2 * splitX - x, 0, width - 1);
-                    byte vMirror = rawGray[rowOff + mirrorX];
-                    if (vMirror <= 20) continue;
-
-                    double t1 = ThermalAnalysisHelper.RawToTemperature(v, tMin, tMax);
-                    double t2 = ThermalAnalysisHelper.RawToTemperature(vMirror, tMin, tMax);
-                    double dK = Math.Abs(t1 - t2);
-
-                    deltaField[rowOff + x] = dK;
-                    sumDelta += dK;
-                    validTissueCount++;
-
-                    if (dK > maxDelta)
-                    {
-                        maxDelta = dK;
-                        peakPt = new Point(x, y);
-                    }
-                    if (dK >= 2.2)
-                    {
-                        armstrongPixels++;
-                    }
-                }
-            }
+            var stats = ComputeBilateralMirrorStats(rawGray, width, height, tMin, tMax, deltaField);
+            int splitX = stats.SplitAxisX;
 
             uint[] pixels = new uint[width * height];
             for (int y = 0; y < height; y++)
@@ -960,16 +1022,85 @@ namespace Ignite.Desktop.Services
                 }
             }
 
+            var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+            bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+            bmp.Freeze();
+            return (bmp, stats);
+        }
+
+        private static BilateralMirrorStats ComputeBilateralMirrorStats(
+            byte[] rawGray, int width, int height, double tMin, double tMax, double[]? outDeltaField = null)
+        {
+            var stats = new BilateralMirrorStats();
+            if (rawGray == null || rawGray.Length < width * height || width <= 0 || height <= 0)
+                return stats;
+
+            int minTissueX = width - 1;
+            int maxTissueX = 0;
+            bool foundTissue = false;
+            for (int y = 0; y < height; y++)
+            {
+                int rowOff = y * width;
+                for (int x = 0; x < width; x++)
+                {
+                    if (rawGray[rowOff + x] > 20)
+                    {
+                        if (x < minTissueX) minTissueX = x;
+                        if (x > maxTissueX) maxTissueX = x;
+                        foundTissue = true;
+                    }
+                }
+            }
+
+            int splitX = foundTissue && maxTissueX > minTissueX ? (minTissueX + maxTissueX) / 2 : width / 2;
+            stats.SplitAxisX = splitX;
+
+            double maxDelta = 0.0;
+            double sumDelta = 0.0;
+            int validTissueCount = 0;
+            int armstrongPixels = 0;
+            Point peakPt = new Point(splitX, height / 2.0);
+
+            for (int y = 0; y < height; y++)
+            {
+                int rowOff = y * width;
+                for (int x = 0; x < width; x++)
+                {
+                    byte v = rawGray[rowOff + x];
+                    if (v <= 20) continue;
+
+                    int mirrorX = Math.Clamp(2 * splitX - x, 0, width - 1);
+                    byte vMirror = rawGray[rowOff + mirrorX];
+                    if (vMirror <= 20) continue;
+
+                    double t1 = ThermalAnalysisHelper.RawToTemperature(v, tMin, tMax);
+                    double t2 = ThermalAnalysisHelper.RawToTemperature(vMirror, tMin, tMax);
+                    double dK = Math.Abs(t1 - t2);
+
+                    if (outDeltaField != null)
+                        outDeltaField[rowOff + x] = dK;
+
+                    sumDelta += dK;
+                    validTissueCount++;
+
+                    if (dK > maxDelta)
+                    {
+                        maxDelta = dK;
+                        peakPt = new Point(x, y);
+                    }
+                    if (dK >= 2.2)
+                    {
+                        armstrongPixels++;
+                    }
+                }
+            }
+
             stats.MaxAsymmetryK = Math.Round(maxDelta, 2);
             stats.MeanAsymmetryK = validTissueCount > 0 ? Math.Round(sumDelta / validTissueCount, 2) : 0.0;
             stats.ArmstrongCriticalPixels = armstrongPixels;
             stats.ArmstrongAreaPct = validTissueCount > 0 ? Math.Round((double)armstrongPixels / validTissueCount * 100.0, 2) : 0.0;
             stats.PeakAsymmetryPoint = peakPt;
-
-            var bmp = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
-            bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
-            bmp.Freeze();
-            return (bmp, stats);
+            return stats;
         }
 
         public class IschemiaCharcotEntropyResult
@@ -1284,12 +1415,13 @@ namespace Ignite.Desktop.Services
         }
 
         /// <summary>
-        /// Deterministischer Schnell-Evaluator für den Kohorten-Batch-Scanner über alle Patientenfälle.
+        /// Deterministischer Schnell-Evaluator für den Kohorten-Batch-Scanner über alle Patientenfälle
+        /// ohne Allokation verworfener WriteableBitmap-Puffer auf Hintergrund-Threads.
         /// </summary>
         public static CohortCaseSummary EvaluateCaseFast(
             int caseNumber, string filePath, double tMin = 20.0, double tMax = 42.0)
         {
-            var (_, rawGray, w, h) = PaletteService.LoadCalibratedImage(filePath, ColorPalette.Ironbow);
+            var (rawGray, w, h) = LoadGrayBytesFast(filePath);
             double sum = 0.0;
             double maxT = 0.0;
             int cnt = 0;
@@ -1305,9 +1437,9 @@ namespace Ignite.Desktop.Services
             }
 
             double meanT = cnt > 0 ? sum / cnt : 0.0;
-            var (_, mirrorStats) = GenerateBilateralMirrorDiffMap(rawGray, w, h, tMin, tMax);
-            var (_, pressureStats) = GeneratePressureProxyMap(rawGray, w, h, tMin, tMax);
-            var (_, bioStats) = GenerateBioheatPerfusionMap(rawGray, w, h, tMin, tMax);
+            var mirrorStats = ComputeBilateralMirrorStats(rawGray, w, h, tMin, tMax);
+            var pressureStats = ComputePressureProxyStats(rawGray, w, h, tMin, tMax);
+            var bioStats = ComputeBioheatPerfusionStats(rawGray, w, h, tMin, tMax);
             var iceCharcot = EvaluateIschemiaCharcotAndEntropy(rawGray, w, h, tMin, tMax);
 
             bool hasCritical = mirrorStats.MaxAsymmetryK >= 2.2 || pressureStats.PeakPressureKpa >= 450.0;
@@ -1337,6 +1469,235 @@ namespace Ignite.Desktop.Services
                 IwgdfGrade = iwgdf.RiskGrade,
                 TriageStatus = triage
             };
+        }
+
+        private static (byte[] RawGray, int Width, int Height) LoadGrayBytesFast(string imagePath)
+        {
+            var bi = new BitmapImage();
+            bi.BeginInit();
+            bi.UriSource = new Uri(Path.GetFullPath(imagePath));
+            bi.CacheOption = BitmapCacheOption.OnLoad;
+            bi.EndInit();
+            bi.Freeze();
+
+            int width = bi.PixelWidth;
+            int height = bi.PixelHeight;
+            var formatConverted = new FormatConvertedBitmap(bi, PixelFormats.Gray8, null, 0);
+            byte[] grayPixels = new byte[width * height];
+            formatConverted.CopyPixels(grayPixels, width, 0);
+            return (grayPixels, width, height);
+        }
+
+        private static (bool Found, int MinX, int MaxX, int MinY, int MaxY) FindTissueBoundingBox(
+            byte[] gray, int width, int height, byte tissueThreshold = 20)
+        {
+            int minX = width - 1;
+            int maxX = 0;
+            int minY = height - 1;
+            int maxY = 0;
+            bool found = false;
+
+            for (int y = 0; y < height; y++)
+            {
+                int rowOff = y * width;
+                for (int x = 0; x < width; x++)
+                {
+                    if (gray[rowOff + x] > tissueThreshold)
+                    {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                        found = true;
+                    }
+                }
+            }
+
+            return (found && maxX > minX && maxY > minY, minX, maxX, minY, maxY);
+        }
+
+        /// <summary>
+        /// Berechnet eine echte Verlaufs-Differenzkarte (Follow-Up vs. Baseline) über normalisierte
+        /// Gewebe-Bounding-Box-Registrierung mit bilinearer Interpolation.
+        /// </summary>
+        public static (WriteableBitmap DiffBitmap, double MeanDeltaK, double MaxWarmingK, double MaxCoolingK, double WorsenedPct, double ImprovedPct, string ClinicalSummary)
+            RenderRealBaselineFollowUpDiff(
+                byte[] currentGray, int curW, int curH,
+                byte[] baselineGray, int baseW, int baseH,
+                double tMin = 20.0, double tMax = 42.0)
+        {
+            if (currentGray == null || baselineGray == null ||
+                curW <= 0 || curH <= 0 || baseW <= 0 || baseH <= 0 ||
+                currentGray.Length < curW * curH || baselineGray.Length < baseW * baseH)
+            {
+                var empty = new WriteableBitmap(Math.Max(1, curW), Math.Max(1, curH), 96, 96, PixelFormats.Bgra32, null);
+                empty.Freeze();
+                return (empty, 0.0, 0.0, 0.0, 0.0, 0.0, "Ungültige Bilddaten für Verlaufs-Subtraktion.");
+            }
+
+            var curBox = FindTissueBoundingBox(currentGray, curW, curH);
+            var baseBox = FindTissueBoundingBox(baselineGray, baseW, baseH);
+
+            if (!curBox.Found || !baseBox.Found)
+            {
+                var empty = new WriteableBitmap(curW, curH, 96, 96, PixelFormats.Bgra32, null);
+                empty.Freeze();
+                return (empty, 0.0, 0.0, 0.0, 0.0, 0.0, "Unzureichende Gewebesegmentierung für Verlaufs-Registrierung.");
+            }
+
+            int totalPx = curW * curH;
+            double[] deltaField = new double[totalPx];
+            bool[] validOverlap = new bool[totalPx];
+            uint[] pixels = new uint[totalPx];
+
+            double curSpanX = curBox.MaxX - curBox.MinX;
+            double curSpanY = curBox.MaxY - curBox.MinY;
+            double baseSpanX = baseBox.MaxX - baseBox.MinX;
+            double baseSpanY = baseBox.MaxY - baseBox.MinY;
+
+            double sumDelta = 0.0;
+            double maxWarming = 0.0;
+            double maxCooling = 0.0;
+            int validCount = 0;
+            int worsenedCount = 0;
+            int improvedCount = 0;
+
+            for (int y = 0; y < curH; y++)
+            {
+                int rowOff = y * curW;
+                double vNorm = Math.Clamp((y - curBox.MinY) / curSpanY, 0.0, 1.0);
+                double by = baseBox.MinY + vNorm * baseSpanY;
+                int by0 = Math.Clamp((int)Math.Floor(by), 0, baseH - 1);
+                int by1 = Math.Min(baseH - 1, by0 + 1);
+                double fy = by - by0;
+
+                for (int x = 0; x < curW; x++)
+                {
+                    int idx = rowOff + x;
+                    byte vCur = currentGray[idx];
+                    if (vCur <= 20) continue;
+
+                    double uNorm = Math.Clamp((x - curBox.MinX) / curSpanX, 0.0, 1.0);
+                    double bx = baseBox.MinX + uNorm * baseSpanX;
+                    int bx0 = Math.Clamp((int)Math.Floor(bx), 0, baseW - 1);
+                    int bx1 = Math.Min(baseW - 1, bx0 + 1);
+                    double fx = bx - bx0;
+
+                    byte b00 = baselineGray[by0 * baseW + bx0];
+                    byte b10 = baselineGray[by0 * baseW + bx1];
+                    byte b01 = baselineGray[by1 * baseW + bx0];
+                    byte b11 = baselineGray[by1 * baseW + bx1];
+
+                    double w00 = b00 > 20 ? (1.0 - fx) * (1.0 - fy) : 0.0;
+                    double w10 = b10 > 20 ? fx * (1.0 - fy) : 0.0;
+                    double w01 = b01 > 20 ? (1.0 - fx) * fy : 0.0;
+                    double w11 = b11 > 20 ? fx * fy : 0.0;
+                    double wSum = w00 + w10 + w01 + w11;
+
+                    if (wSum <= 1e-6) continue;
+
+                    double baseRaw = (b00 * w00 + b10 * w10 + b01 * w01 + b11 * w11) / wSum;
+                    double tBase = tMin + (baseRaw / 255.0) * (tMax - tMin);
+                    double tCur = ThermalAnalysisHelper.RawToTemperature(vCur, tMin, tMax);
+                    double deltaK = tCur - tBase;
+
+                    deltaField[idx] = deltaK;
+                    validOverlap[idx] = true;
+                    sumDelta += deltaK;
+                    validCount++;
+
+                    if (deltaK > maxWarming) maxWarming = deltaK;
+                    if (deltaK < 0.0 && -deltaK > maxCooling) maxCooling = -deltaK;
+
+                    if (deltaK > 0.5) worsenedCount++;
+                    else if (deltaK < -0.5) improvedCount++;
+                }
+            }
+
+            for (int y = 0; y < curH; y++)
+            {
+                int rowOff = y * curW;
+                for (int x = 0; x < curW; x++)
+                {
+                    int idx = rowOff + x;
+                    byte vCur = currentGray[idx];
+                    if (vCur <= 20)
+                    {
+                        pixels[idx] = 0xFF0B0F19;
+                        continue;
+                    }
+
+                    if (!validOverlap[idx])
+                    {
+                        byte g = (byte)(vCur * 0.25);
+                        pixels[idx] = (uint)((255 << 24) | (g << 16) | ((g + 6) << 8) | (g + 14));
+                        continue;
+                    }
+
+                    double dK = deltaField[idx];
+                    bool above22 = Math.Abs(dK) >= 2.2;
+                    bool isContour22 =
+                        (x > 0 && validOverlap[idx - 1] && (Math.Abs(deltaField[idx - 1]) >= 2.2) != above22) ||
+                        (x < curW - 1 && validOverlap[idx + 1] && (Math.Abs(deltaField[idx + 1]) >= 2.2) != above22) ||
+                        (y > 0 && validOverlap[idx - curW] && (Math.Abs(deltaField[idx - curW]) >= 2.2) != above22) ||
+                        (y < curH - 1 && validOverlap[idx + curW] && (Math.Abs(deltaField[idx + curW]) >= 2.2) != above22);
+
+                    if (isContour22)
+                    {
+                        pixels[idx] = 0xFFFFFFFF; // Crisp |ΔT| >= 2.2 K contour
+                    }
+                    else if (dK < -0.5)
+                    {
+                        // Cooling / healing: diverging cold-blue
+                        double norm = Math.Clamp((-dK - 0.5) / 3.0, 0.0, 1.0);
+                        byte r = (byte)(56 - norm * 42);
+                        byte g = (byte)(189 - norm * 85);
+                        byte b = 248;
+                        pixels[idx] = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                    }
+                    else if (dK > 0.5)
+                    {
+                        // Progression / warming: diverging warm-red
+                        double norm = Math.Clamp((dK - 0.5) / 3.0, 0.0, 1.0);
+                        byte r = (byte)(245 + norm * 10);
+                        byte g = (byte)(158 - norm * 128);
+                        byte b = (byte)(11 + norm * 45);
+                        pixels[idx] = (uint)((255 << 24) | (r << 16) | (g << 8) | b);
+                    }
+                    else
+                    {
+                        // Neutral gray stability zone [-0.5 K, +0.5 K]
+                        byte g = (byte)(72 + vCur * 0.25);
+                        pixels[idx] = (uint)((255 << 24) | (g << 16) | (g << 8) | g);
+                    }
+                }
+            }
+
+            double meanDeltaK = validCount > 0 ? Math.Round(sumDelta / validCount, 2) : 0.0;
+            double maxWarmingK = Math.Round(maxWarming, 2);
+            double maxCoolingK = Math.Round(maxCooling, 2);
+            double worsenedPct = validCount > 0 ? Math.Round((double)worsenedCount / validCount * 100.0, 1) : 0.0;
+            double improvedPct = validCount > 0 ? Math.Round((double)improvedCount / validCount * 100.0, 1) : 0.0;
+
+            string summary;
+            if (maxWarmingK >= 2.2 || worsenedPct >= 15.0)
+            {
+                summary = $"PROGRESSION / ENTZÜNDUNGSZUNAHME: ΔT_mean = {meanDeltaK:+0.00;-0.00;0.00} K, Max. Erwärmung = +{maxWarmingK:F1} K ({worsenedPct:F1}% Fläche erwärmt). Sofortige Druckentlastung prüfen.";
+            }
+            else if (maxCoolingK >= 1.0 || improvedPct >= 15.0)
+            {
+                summary = $"THERAPIEANSPRECHEN / ABKÜHLUNG: ΔT_mean = {meanDeltaK:+0.00;-0.00;0.00} K, Max. Abkühlung = -{maxCoolingK:F1} K ({improvedPct:F1}% Fläche gebessert).";
+            }
+            else
+            {
+                summary = $"STABIL / VERLAUF KONSTANT: ΔT_mean = {meanDeltaK:+0.00;-0.00;0.00} K, Erwärmung {worsenedPct:F1}%, Abkühlung {improvedPct:F1}%. Keine signifikante Progredienz.";
+            }
+
+            var bmp = new WriteableBitmap(curW, curH, 96, 96, PixelFormats.Bgra32, null);
+            bmp.WritePixels(new Int32Rect(0, 0, curW, curH), pixels, curW * 4, 0);
+            bmp.Freeze();
+
+            return (bmp, meanDeltaK, maxWarmingK, maxCoolingK, worsenedPct, improvedPct, summary);
         }
         #endregion
     }
