@@ -13,6 +13,7 @@ namespace Ignite.Desktop.Services
             public float X, Y, Z;
             public float Nx, Ny, Nz;
             public byte R, G, B;
+            public byte RawThermal;
         }
 
         public struct Face3D
@@ -88,7 +89,8 @@ namespace Ignite.Desktop.Services
                         Nz = nz,
                         R = r,
                         G = g,
-                        B = b
+                        B = b,
+                        RawThermal = rawT
                     });
                 }
             }
@@ -302,8 +304,8 @@ namespace Ignite.Desktop.Services
             sw.WriteLine("# X_mm\tY_mm\tZ_mm\tTemp_C\tNx\tNy\tNz\tR\tG\tB");
             foreach (var v in mesh.Vertices)
             {
-                // Reconstruct temp from color approximation
-                double tempC = minT + (v.R / 255.0) * (maxT - minT);
+                // Reconstruct calibrated temperature directly from preserved raw radiometric value
+                double tempC = minT + (v.RawThermal / 255.0) * (maxT - minT);
                 sw.WriteLine(string.Format(inv, "{0:F3}\t{1:F3}\t{2:F3}\t{3:F2}\t{4:F4}\t{5:F4}\t{6:F4}\t{7}\t{8}\t{9}",
                     v.X, v.Y, v.Z, tempC, v.Nx, v.Ny, v.Nz, v.R, v.G, v.B));
             }

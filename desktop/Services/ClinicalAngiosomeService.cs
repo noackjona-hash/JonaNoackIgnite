@@ -48,7 +48,7 @@ namespace Ignite.Desktop.Services
         public static List<AngiosomeTerritory> ComputeAngiosomes(byte[] rawGray, int width, int height, double tMin = 20.0, double tMax = 42.0)
         {
             var results = new List<AngiosomeTerritory>();
-            if (rawGray == null || rawGray.Length == 0 || width <= 0 || height <= 0) return results;
+            if (rawGray == null || width <= 0 || height <= 0 || rawGray.Length < width * height) return results;
 
             // 1. Suche Bounding Box des Gewebes
             int minX = width, maxX = 0, minY = height, maxY = 0;
@@ -76,7 +76,7 @@ namespace Ignite.Desktop.Services
             if (globalCount < 50 || maxX <= minX || maxY <= minY) return results;
 
             double globalMeanRaw = (double)globalSum / globalCount;
-            double globalMeanTemp = ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)Math.Round(globalMeanRaw), 0, 255), tMin, tMax);
+            double globalMeanTemp = tMin + (globalMeanRaw / 255.0) * (tMax - tMin);
 
             int boxW = maxX - minX;
             int boxH = maxY - minY;
@@ -165,12 +165,12 @@ namespace Ignite.Desktop.Services
                 if (count == 0) continue;
 
                 double meanRaw = (double)sum / count;
-                double meanT = ThermalAnalysisHelper.RawToTemperature((byte)Math.Clamp((int)Math.Round(meanRaw), 0, 255), tMin, tMax);
+                double meanT = tMin + (meanRaw / 255.0) * (tMax - tMin);
                 double maxT = ThermalAnalysisHelper.RawToTemperature(maxVal, tMin, tMax);
                 double minT = ThermalAnalysisHelper.RawToTemperature(minVal, tMin, tMax);
 
                 double deltaToGlobal = meanT - globalMeanTemp;
-                double perfRatio = meanT / (globalMeanTemp > 0 ? globalMeanTemp : 30.0);
+                double perfRatio = (meanT + 273.15) / (globalMeanTemp + 273.15);
 
                 string status = "Normoperfusion";
                 bool occlSuspect = false;
@@ -224,15 +224,17 @@ namespace Ignite.Desktop.Services
         public static PredictiveUlcerRisk CalculatePredictiveRisk(byte[] rawGray, int width, int height, double maxDeltaT, int hotspotCount, double tMin = 20.0, double tMax = 42.0)
         {
             var risk = new PredictiveUlcerRisk();
-            if (rawGray == null || rawGray.Length == 0 || width < 10 || height < 10) return risk;
+            if (rawGray == null || width < 10 || height < 10 || rawGray.Length < width * height) return risk;
 
-            // 1. Berechnung des Thermal Heat Dissipation Index (Laplace-Operator $\nabla^2 T$)
+            // 1. Berechnung des Thermal Heat Dissipation Index (Laplace-Operator $\nabla^2 T$ in K/px²)
             // Gesunde Haut dissipiert Wärme lateral durch funktionelle Kapillaren.
             // Gestautes, prä-ulzeröses Gewebe zeigt stark negative Laplace-Werte (eingeschlossene Hitzeinseln).
             double laplaceSum = 0;
             int laplaceCount = 0;
+            double kPerRaw = (tMax - tMin) / 255.0;
 
             int step = 2;
+            double stepSq = step * step;
             for (int y = step; y < height - step; y += step)
             {
                 int rowOff = y * width;
@@ -246,22 +248,27 @@ namespace Ignite.Desktop.Services
                     {
                         byte left = rawGray[rowOff + x - step];
                         byte right = rawGray[rowOff + x + step];
-                        byte up = rowUp + x < rawGray.Length ? rawGray[rowUp + x] : center;
-                        byte down = rowDown + x < rawGray.Length ? rawGray[rowDown + x] : center;
+                        byte up = rawGray[rowUp + x];
+                        byte down = rawGray[rowDown + x];
 
-                        // 2D Diskreter Laplace: \nabla^2 = (L + R + U + D - 4*C)
-                        int lap = (left + right + up + down) - (4 * center);
-                        if (lap < 0) // Hitzeinsel (konvexer Peak)
+                        // Alle 4 Nachbarn müssen Gewebe sein, um Hautkanten-Spikes auszuschließen
+                        if (left > 20 && right > 20 && up > 20 && down > 20)
                         {
-                            laplaceSum += Math.Abs(lap);
-                            laplaceCount++;
+                            // 2D Diskreter Laplace in K/px²: \nabla^2 T = ((L + R + U + D - 4*C) / step^2) * kPerRaw
+                            int lapRaw = (left + right + up + down) - (4 * center);
+                            if (lapRaw < 0) // Hitzeinsel (konvexer Peak)
+                            {
+                                double lapKPerPx2 = (Math.Abs(lapRaw) / stepSq) * kPerRaw;
+                                laplaceSum += lapKPerPx2;
+                                laplaceCount++;
+                            }
                         }
                     }
                 }
             }
 
             double meanLaplaceHeatEntrapment = laplaceCount > 0 ? (laplaceSum / laplaceCount) : 0;
-            risk.ThermalDissipationIndex = Math.Round(meanLaplaceHeatEntrapment, 2);
+            risk.ThermalDissipationIndex = Math.Round(meanLaplaceHeatEntrapment, 3);
 
             // 2. Multivariates logistisches Risikomodell
             // Logit z = beta_0 + beta_1 * DeltaT + beta_2 * Hotspots + beta_3 * THDI

@@ -28,7 +28,15 @@ namespace Ignite.Desktop.Services
         public double MeanTempRight { get; set; }
         public double DeltaT { get; set; }
         public bool IsCritical { get; set; }
+        public bool IsPathologic { get; set; }
+        public string Status { get; set; } = string.Empty;
         public string RiskAssessment { get; set; } = string.Empty;
+
+        public string DisplayMeanTempLeft => double.IsNaN(MeanTempLeft) ? "--" : $"{MeanTempLeft:F1}";
+        public string DisplayMeanTempRight => double.IsNaN(MeanTempRight) ? "--" : $"{MeanTempRight:F1}";
+        public string DisplayTempLeft => double.IsNaN(MeanTempLeft) ? "--" : $"{MeanTempLeft:F1} °C";
+        public string DisplayTempRight => double.IsNaN(MeanTempRight) ? "--" : $"{MeanTempRight:F1} °C";
+        public string DisplayDeltaT => (double.IsNaN(MeanTempLeft) || double.IsNaN(MeanTempRight) || double.IsNaN(DeltaT)) ? "--" : $"{DeltaT:F1}";
     }
 
     public static class ThermalTopographyService
@@ -126,9 +134,17 @@ namespace Ignite.Desktop.Services
 
         // Generates an Isometric 2.5D Thermal Relief Topographic Map
         // Hot areas are projected upward with pseudo-3D hillshading and altitude color ramps
-        public static BitmapSource Generate3DReliefMap(byte[] rawGray, int width, int height, ColorPalette palette, double elevationScale = 0.35)
+        public static BitmapSource Generate3DReliefMap(
+            byte[] rawGray,
+            int width,
+            int height,
+            ColorPalette palette,
+            double elevationScale = 0.35,
+            double windowWidth = 255.0,
+            double windowCenter = 127.5,
+            bool invertLut = false)
         {
-            if (rawGray == null || width <= 0 || height <= 0)
+            if (rawGray == null || width <= 0 || height <= 0 || rawGray.Length < width * height)
                 throw new ArgumentException("Invalid raw pixel data");
 
             // Subsample for fast interactive rendering (step 2)
@@ -139,9 +155,6 @@ namespace Ignite.Desktop.Services
             uint[] outPixels = new uint[outW * outH];
             // Clear to dark obsidian
             for (int i = 0; i < outPixels.Length; i++) outPixels[i] = 0xFF080B12;
-
-            double cos30 = Math.Cos(Math.PI / 6.0);
-            double sin30 = Math.Sin(Math.PI / 6.0);
 
             // Shading directional light from top-left (dx = -1, dy = -1, dz = 1.5)
             for (int y = 1; y < height - 1; y += step)
@@ -171,8 +184,8 @@ namespace Ignite.Desktop.Services
                     int projX = x;
                     int projY = Math.Clamp(y - elevation, 0, outH - 1);
 
-                    // Color from palette
-                    uint baseColor = GetPaletteColor(v, palette);
+                    // Color from full LUT palette (supports all 7 palettes + Window/Level + Invert)
+                    uint baseColor = PaletteService.GetBgraColorForValue(v, palette, windowWidth, windowCenter, invertLut);
                     byte r = (byte)((baseColor >> 16) & 0xFF);
                     byte g = (byte)((baseColor >> 8) & 0xFF);
                     byte b = (byte)(baseColor & 0xFF);
@@ -213,9 +226,12 @@ namespace Ignite.Desktop.Services
             int height,
             ColorPalette palette,
             bool showWireframe = true,
-            double elevationScale = 0.45)
+            double elevationScale = 0.45,
+            double windowWidth = 255.0,
+            double windowCenter = 127.5,
+            bool invertLut = false)
         {
-            if (tempGray == null || width <= 0 || height <= 0)
+            if (tempGray == null || width <= 0 || height <= 0 || tempGray.Length < width * height)
                 throw new ArgumentException("Invalid temperature pixel data");
 
             int step = 2;
@@ -269,8 +285,8 @@ namespace Ignite.Desktop.Services
                     int projX = x;
                     int projY = Math.Clamp(y - elevation, 0, outH - 1);
 
-                    // Temperature color texture
-                    uint baseColor = GetPaletteColor(tVal, palette);
+                    // Temperature color texture from full LUT palette
+                    uint baseColor = PaletteService.GetBgraColorForValue(tVal, palette, windowWidth, windowCenter, invertLut);
                     byte r = (byte)((baseColor >> 16) & 0xFF);
                     byte g = (byte)((baseColor >> 8) & 0xFF);
                     byte b = (byte)(baseColor & 0xFF);
@@ -310,37 +326,16 @@ namespace Ignite.Desktop.Services
             return bmp;
         }
 
-        private static uint GetPaletteColor(byte val, ColorPalette palette)
-        {
-            double t = val / 255.0;
-            if (palette == ColorPalette.Inferno)
-            {
-                byte r = (byte)Math.Min(255, Math.Max(0, 255 * (t * 1.5)));
-                byte g = (byte)Math.Min(255, Math.Max(0, 255 * (Math.Pow(t, 2) * 1.2)));
-                byte b = (byte)Math.Min(255, Math.Max(0, 255 * (Math.Pow(t, 3) * 1.5)));
-                return (uint)((255 << 24) | (r << 16) | (g << 8) | b);
-            }
-            if (palette == ColorPalette.Rainbow)
-            {
-                byte r = (byte)(Math.Sin(t * Math.PI - Math.PI / 2) * 127 + 128);
-                byte g = (byte)(Math.Sin(t * Math.PI) * 255);
-                byte b = (byte)(Math.Cos(t * Math.PI / 2) * 255);
-                return (uint)((255 << 24) | (r << 16) | (g << 8) | b);
-            }
-
-            // Default Ironbow
-            if (t < 0.2) return (uint)((255 << 24) | ((int)(t / 0.2 * 30) << 16) | (int)(t / 0.2 * 128));
-            if (t < 0.4) return (uint)((255 << 24) | ((int)(30 + ((t - 0.2) / 0.2) * 130) << 16) | 128);
-            if (t < 0.7) return (uint)((255 << 24) | (220 << 16) | ((int)(((t - 0.4) / 0.3) * 150) << 8));
-            if (t < 0.9) return (uint)((255 << 24) | (255 << 16) | ((int)(150 + ((t - 0.7) / 0.2) * 95) << 8));
-            return (uint)((255 << 24) | (255 << 16) | (255 << 8) | (int)(((t - 0.9) / 0.1) * 255));
-        }
-
         // Computes Armstrong 5-Zone Clinical Anatomical Foot Breakdown
-        public static List<AnatomicalZoneMetric> ComputeAnatomicalZones(byte[] rawGray, int width, int height)
+        public static List<AnatomicalZoneMetric> ComputeAnatomicalZones(
+            byte[] rawGray,
+            int width,
+            int height,
+            double tMin = 20.0,
+            double tMax = 42.0)
         {
             var list = new List<AnatomicalZoneMetric>();
-            if (rawGray == null || width <= 0 || height <= 0) return list;
+            if (rawGray == null || width <= 0 || height <= 0 || rawGray.Length < width * height) return list;
 
             int midX = width / 2;
 
@@ -350,6 +345,8 @@ namespace Ignite.Desktop.Services
             // 3. Metatarsal Heads III-V Lateral (22% - 42%, Lateral)
             // 4. Plantar Arch / Midfoot (42% - 70%)
             // 5. Calcaneus / Heel (70% - 95%)
+            // Note: xRel0..xRel1 are defined in Left-Limb coordinates (lateral = 0.0 -> medial = 1.0)
+            // and mirrored to (1.0 - xRel1)..(1.0 - xRel0) on the Right-Limb half (medial = 0.0 -> lateral = 1.0).
 
             var zones = new (string Name, string Loc, double y0, double y1, double xRel0, double xRel1)[]
             {
@@ -362,13 +359,13 @@ namespace Ignite.Desktop.Services
 
             foreach (var z in zones)
             {
-                int rY0 = (int)(z.y0 * height);
-                int rY1 = (int)(z.y1 * height);
+                int rY0 = Math.Clamp((int)(z.y0 * height), 0, height);
+                int rY1 = Math.Clamp((int)(z.y1 * height), 0, height);
 
                 // Sample Left Limb (x: 0 to midX)
                 long leftSum = 0; int leftCount = 0;
-                int leftX0 = (int)(z.xRel0 * midX);
-                int leftX1 = (int)(z.xRel1 * midX);
+                int leftX0 = Math.Clamp((int)(z.xRel0 * midX), 0, midX);
+                int leftX1 = Math.Clamp((int)(z.xRel1 * midX), 0, midX);
 
                 for (int y = rY0; y < rY1; y++)
                 {
@@ -380,10 +377,13 @@ namespace Ignite.Desktop.Services
                     }
                 }
 
-                // Sample Right Limb (x: midX to width)
+                // Sample Right Limb (x: midX to width) — mirror medial/lateral horizontally
                 long rightSum = 0; int rightCount = 0;
-                int rightX0 = midX + (int)(z.xRel0 * (width - midX));
-                int rightX1 = midX + (int)(z.xRel1 * (width - midX));
+                int rightSpan = width - midX;
+                double mirrorXRel0 = 1.0 - z.xRel1;
+                double mirrorXRel1 = 1.0 - z.xRel0;
+                int rightX0 = Math.Clamp(midX + (int)(mirrorXRel0 * rightSpan), midX, width);
+                int rightX1 = Math.Clamp(midX + (int)(mirrorXRel1 * rightSpan), midX, width);
 
                 for (int y = rY0; y < rY1; y++)
                 {
@@ -395,21 +395,49 @@ namespace Ignite.Desktop.Services
                     }
                 }
 
-                double leftT = leftCount > 0 ? ThermalAnalysisHelper.RawToTemperature((byte)(leftSum / leftCount)) : 30.0;
-                double rightT = rightCount > 0 ? ThermalAnalysisHelper.RawToTemperature((byte)(rightSum / rightCount)) : 30.0;
+                double leftT = leftCount > 0 ? tMin + (((double)leftSum / leftCount) / 255.0) * (tMax - tMin) : double.NaN;
+                double rightT = rightCount > 0 ? tMin + (((double)rightSum / rightCount) / 255.0) * (tMax - tMin) : double.NaN;
 
-                double dt = Math.Round(Math.Abs(leftT - rightT), 1);
-                bool crit = dt >= 2.2;
+                bool hasBoth = leftCount > 0 && rightCount > 0;
+                double dt = hasBoth ? Math.Round(Math.Abs(leftT - rightT), 1) : 0.0;
+                bool crit = hasBoth && dt >= 2.2;
+
+                string status;
+                string assessment;
+                if (!hasBoth)
+                {
+                    status = "Einseitig / k. A.";
+                    assessment = (leftCount == 0 && rightCount == 0)
+                        ? "Einseitig / k. A. (kein Gewebe im Zonenfenster)"
+                        : "Einseitig / k. A. (kein kontralateraler Vergleich)";
+                }
+                else if (crit)
+                {
+                    status = "ARMSTRONG-ALARM";
+                    assessment = "ARMSTRONG-ALARM (ΔT ≥ 2,2 K) — Hohes Ulkusrisiko";
+                }
+                else if (dt >= 1.2)
+                {
+                    status = "GRENZWERTIG";
+                    assessment = "GRENZWERTIG (1,2–2,1 K) — Verlaufskontrolle";
+                }
+                else
+                {
+                    status = "SYMMETRISCH";
+                    assessment = "SYMMETRISCH / PHYSIOLOGISCH";
+                }
 
                 list.Add(new AnatomicalZoneMetric
                 {
                     ZoneName = z.Name,
                     AnatomicalLocation = z.Loc,
-                    MeanTempLeft = Math.Round(leftT, 1),
-                    MeanTempRight = Math.Round(rightT, 1),
+                    MeanTempLeft = double.IsNaN(leftT) ? double.NaN : Math.Round(leftT, 1),
+                    MeanTempRight = double.IsNaN(rightT) ? double.NaN : Math.Round(rightT, 1),
                     DeltaT = dt,
                     IsCritical = crit,
-                    RiskAssessment = crit ? "⚠️ PATHOLOGISCH (ΔT ≥ 2.2 K) — Hohes Ulkusrisiko" : "✅ PHYSIOLOGISCH NORMAL"
+                    IsPathologic = crit,
+                    Status = status,
+                    RiskAssessment = assessment
                 });
             }
 
