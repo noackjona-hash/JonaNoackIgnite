@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "Wenn Sie diese Software, die 42-Stufen-Thermografie-Pipeline oder die Jugend-forscht-2026-Auswertungen verwenden, zitieren Sie bitte wie folgt:"
+type: software
+title: "IGNITE Medical Imaging Suite"
+version: "12.4.0"
+date-released: "2026-12-14"
+authors:
+  - family-names: "Noack"
+    given-names: "Jona"
+    affiliation: "Hilda-Gymnasium Pforzheim"
+repository-code: "https://github.com/noackjona-hash/JonaNoackIgnite"
+url: "https://github.com/noackjona-hash/JonaNoackIgnite/releases/tag/v12.4.0"
+keywords:
+  - "infrared-thermography"
+  - "diabetic-foot"
+  - "iwgdf"
+  - "flir-radiometry"
+  - "avx2"
+  - "medical-imaging"
+  - "jugend-forscht"
+abstract: >-
+  IGNITE ist eine deterministische, vollständig offline lauffähige Infrarot-Thermografie-Workstation
+  zur berührungslosen Früherkennung berufsbedingter Fuß-, Venen- und Handdurchblutungsstörungen
+  mittels 16-Bit-FLIR-Radiometrie (Go 1.24 + x86_64 AVX2, .NET 10 WPF, Lua 5.1, Python).
+  Entwickelt für Jugend forscht 2026 (Arbeitswelt); gefördert im Programm mikromakro der
+  Landesstiftung Baden-Württemberg (Projekt-Nr. 1.46.700.301 – BildanalyseEntzündung).

@@ -2,7 +2,7 @@
 
 ## 1. Governance and Scope
 
-This document defines the security policies and coordinated disclosure process for the **IGNITE Medical Imaging Suite**. Adherence to these guidelines is mandatory for all contributors, maintainers, and security researchers.
+This document defines the security policies, offline data-protection guarantees (DSGVO / local-first storage without cloud transmission, strict exclusion of `BilderArzt*` via `.gitignore` and automated CI privacy guards), and coordinated disclosure process for the **IGNITE Medical Imaging Suite**. Adherence to these guidelines is mandatory for all contributors, maintainers, and security researchers.
 
 ---
 
@@ -12,9 +12,9 @@ Security updates and patches are provided exclusively for the actively supported
 
 | Version | Supported | Severity Threshold for Backports | End of Life (EOL) Date |
 | :--- | :--- | :--- | :--- |
-| **3.2.x** | Yes | Low / Medium / High / Critical | Active Support (Jugend forscht 2026) |
-| **3.1.x** | Yes | High / Critical Only | 2026-12-31 |
-| **< 3.1** | No | None | EOL |
+| **12.4.x** | Yes | Low / Medium / High / Critical | Active Support (Jugend forscht 2026) |
+| **12.3.x** | Yes | High / Critical Only | 2026-12-31 |
+| **< 12.3** | No | None | EOL |
 
 ---
 

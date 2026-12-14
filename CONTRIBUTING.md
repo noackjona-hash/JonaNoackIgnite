@@ -1,118 +1,99 @@
 # Contributing to IGNITE Medical Imaging Suite
 
-Thank you for your interest in contributing to **IGNITE**! This project was developed as a scientific research prototype for the German Youth Science Competition (**Jugend forscht 2026**).
+Vielen Dank für dein Interesse an der **IGNITE Medical Imaging Suite (v12.4.0)** — entwickelt für **Jugend forscht 2026** (Fachgebiet Arbeitswelt).
 
-We welcome contributions including bug reports, algorithmic improvements, documentation updates, and performance optimizations.
+Bitte lies vor umfangreichen Code-Änderungen zusätzlich [AGENTS.md](AGENTS.md), da dort alle klinischen Leitlinien (IWGDF, Armstrong-Kriterien, DIN EN ISO 13485) und Architektur-Konventionen verbindlich dokumentiert sind.
 
 ---
 
-## Table of Contents
+## Inhaltsverzeichnis
 
 1. [Code of Conduct](#code-of-conduct)
-2. [How to Contribute](#how-to-contribute)
-   - [Reporting Bugs](#reporting-bugs)
-   - [Requesting Features](#requesting-features)
-   - [Submitting Pull Requests](#submitting-pull-requests)
-3. [Development Setup](#development-setup)
-4. [Development Guidelines](#development-guidelines)
-   - [Python Code Standards](#python-code-standards)
-   - [Rust Core (ignite_core)](#rust-core-ignite_core)
-   - [User Interface & Design](#user-interface--design)
-5. [Running Tests and Benchmarks](#running-tests-and-benchmarks)
-6. [Pull Request Workflow](#pull-request-workflow)
+2. [Fehler melden & Features vorschlagen](#fehler-melden--features-vorschlagen)
+3. [Lokale Entwicklungsumgebung](#lokale-entwicklungsumgebung)
+4. [Architektur- & Entwicklungsregeln](#architektur---entwicklungsregeln)
+5. [Tests & Dokumentation](#tests--dokumentation)
+6. [Datenschutz (DSGVO)](#datenschutz-dsgvo)
+7. [Pull-Request-Workflow](#pull-request-workflow)
 
 ---
 
 ## Code of Conduct
 
-By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md). Please maintain a professional, respectful, and constructive tone in all interactions.
+Mit jedem Beitrag gilt unser [Code of Conduct](CODE_OF_CONDUCT.md). Wir legen Wert auf sachliche, respektvolle und wissenschaftlich präzise Zusammenarbeit.
 
 ---
 
-## How to Contribute
+## Fehler melden & Features vorschlagen
 
-### Reporting Bugs
-If you encounter a bug or unexpected behavior, please submit an issue using our [Bug Report Form](.github/ISSUE_TEMPLATE/bug_report.yml):
-* Provide a clear and concise description of the issue.
-* List reproducible, step-by-step instructions.
-* Specify your operating system, Python version, compute backend, and hardware details.
-* Include relevant log outputs or stack traces.
-
-### Requesting Features
-For new features, diagnostic tools, or mathematical algorithms, please use our [Feature Request Form](.github/ISSUE_TEMPLATE/feature_request.yml):
-* Explain the rationale and clinical/scientific utility of the proposed feature.
-* Describe the desired implementation and any alternative solutions considered.
+- **Fehlerberichte:** Bitte nutze das [Bug-Report-Formular](.github/ISSUE_TEMPLATE/bug_report.yml) mit genauen Reproduktionsschritten und Testdaten-Referenzen (`test-data/`).
+- **Funktionswünsche:** Bitte nutze das [Feature-Request-Formular](.github/ISSUE_TEMPLATE/feature_request.yml) inklusive klinischer oder mathematischer Begründung.
+- **Sicherheitslücken:** Melde Sicherheitsprobleme bitte **nicht** öffentlich als Issue, sondern vertraulich gemäß [SECURITY.md](SECURITY.md) über GitHub Security Advisories.
 
 ---
 
-## Development Setup
+## Lokale Entwicklungsumgebung
 
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/noackjona-hash/JonaNoackIgnite.git
 cd JonaNoackIgnite
 ```
 
-### 2. Configure Virtual Environment & Install Dependencies
-```bash
-python -m venv venv
-source venv/bin/activate  # On Linux/macOS
-# or venv\Scripts\activate on Windows
+### 1. Go `1.24+` & x86_64 AVX2 Rechenkern (`core/`)
+```powershell
+cd core
+go vet ./...
+go test -v ./pkg/...
+go build -ldflags="-s -w" -o ignite-core.exe ./cmd/ignite-core
+```
 
-pip install --upgrade pip
+### 2. C# .NET 10 WPF Desktop Workstation (`desktop/`)
+```powershell
+dotnet build desktop/Ignite.Desktop.csproj -c Release
+dotnet test desktop/Ignite.Desktop.Tests/Ignite.Desktop.Tests.csproj -c Release
+```
+
+### 3. Python `3.10+` Suite (`cli.py`, `tests/`, `scripts/`)
+```bash
 pip install -r requirements.txt
-```
-
-### 3. Compile Native Rust Core (Recommended)
-```bash
-maturin develop --release
-```
-
-### 4. Run the Application
-```bash
-python main.py
+pytest tests/test_versioning.py tests/test_utils.py tests/test_cli.py tests/test_advanced_algorithms.py -v
 ```
 
 ---
 
-## Development Guidelines
+## Architektur- & Entwicklungsregeln
 
-### Python Code Standards
-* Follow PEP 8 style conventions.
-* Provide explicit type annotations (`from typing import Optional, Any, ...`) across all modules.
-* Maintain privacy-by-design principles: never write unhashed patient identifiable information to disk or logs. Always use `pseudonymize_patient()`.
-
-### Rust Core (`src/lib.rs`)
-* Enforce safe error handling: never use `unwrap()` or `expect()`. Propagate errors using `Result<T, String>` or `PyResult<T>`.
-* Utilize zero-copy memory patterns with `PyReadonlyArray2` and `PyArray2`.
-* Parallelize CPU-intensive loops along image rows using `rayon`.
-
-### User Interface & Design
-* Use design tokens and color constants defined in `gui/theme.py`.
-* Strictly decouple UI view components (`gui/views/`, `gui/components/`) from core mathematical and export services (`image_processing.py`, `gui/services/`).
+1. **Deterministische Reproduzierbarkeit:** Medizinische Algorithmen dürfen keine unkontrollierten Zufallswerte enthalten. Identische radiometrische Eingaben müssen bit-identische Befunde liefern.
+2. **Klinische Integrität:** Bestehende Formeln, anatomische Bezeichnungen und wissenschaftliche Kommentare dürfen nicht stillschweigend verändert werden.
+3. **WPF Inspector-Navigation (`desktop/`):** Tab-Wechsel im rechten Inspector müssen immer semantisch über `SelectInspectorTab(...)` erfolgen (niemals über feste Integer-Indizes auf `InspectorTabs.SelectedIndex`).
+4. **Lua-Regeln (`rules/`):** Klinische Grenzwerte (`armstrong_criteria.lua`, `vein_detection.lua`, `perfusion_eval.lua`) bleiben sauber vom Rechenkern entkoppelt.
+5. **Versionskonsistenz:** Versionsänderungen erfolgen zentral über `python scripts/bump_version.py <version>` und müssen `pytest tests/test_versioning.py` bestehen.
 
 ---
 
-## Running Tests and Benchmarks
-
-Ensure all automated tests pass before opening a pull request:
+## Tests & Dokumentation
 
 ```bash
-# Run unit and UI regression test suite
-pytest tests/
-
-# Run complete scientific benchmark and numerical parity suite
-python dataset_evaluator.py
+# Dokumentation, Standplakat & Abbildungen neu bauen
+bash scripts/rebuild_docs.sh --with-figures --clean
 ```
+
+Vor jedem Pull Request sollten lokal folgende Prüfungen grün sein:
+- `cd core && go vet ./... && go test -count=1 ./pkg/...`
+- `dotnet test desktop/Ignite.Desktop.Tests/Ignite.Desktop.Tests.csproj -c Release`
+- `pytest tests/test_versioning.py tests/test_utils.py tests/test_cli.py tests/test_advanced_algorithms.py -v`
 
 ---
 
-## Pull Request Workflow
+## Datenschutz (DSGVO)
 
-1. Create a descriptive feature branch from `main`:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-2. Commit your changes and add corresponding test coverage under `tests/`.
-3. Verify that `pytest tests/` completes with all tests passing.
-4. Open a pull request following our [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md).
+- **Keine Patientendaten im Repository:** Rohaufnahmen unter `BilderArzt/` und `BilderArzt_20261202/` sind per `.gitignore` ausgeschlossen und werden durch den automatisierten **DSGVO Privacy Guard** in CI & Release blockiert.
+- Logs, SQLite-Audits und Exporte dürfen ausschließlich pseudonymisierte IDs (`ANON-<hash>`) verwenden.
+
+---
+
+## Pull-Request-Workflow
+
+1. Erstelle einen Branch ausgehend von `main` (z. B. `feat/mein-feature` oder `fix/bug-beschreibung`).
+2. Ergänze passende Unit-Tests (Go `_test.go`, xUnit in `desktop/Ignite.Desktop.Tests/` oder Python `tests/`).
+3. Führe alle lokalen Checks aus und nutze beim Erstellen des PR die [Pull-Request-Vorlage](.github/PULL_REQUEST_TEMPLATE.md).

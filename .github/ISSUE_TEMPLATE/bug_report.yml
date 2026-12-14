@@ -6,51 +6,53 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for submitting a bug report for **IGNITE**! Please fill out the sections below.
+        Vielen Dank für die Meldung eines Fehlers in der **IGNITE Medical Imaging Suite**! Bitte fülle die folgenden Felder möglichst präzise aus.
   - type: textarea
     id: description
     attributes:
       label: Problem Description
-      description: A clear and concise description of what the bug is.
-      placeholder: Describe what went wrong...
+      description: Klare, knappe Beschreibung des beobachteten Fehlers.
+      placeholder: Beschreibe kurz, was nicht wie erwartet funktioniert hat...
     validations:
       required: true
   - type: textarea
     id: repro
     attributes:
       label: Steps to Reproduce
-      description: Step-by-step instructions to reproduce the issue.
+      description: Schritt-für-Schritt-Anleitung zur Reproduktion.
       placeholder: |
-        1. Start IGNITE (python main.py)
-        2. Load image: ...
-        3. Adjust parameter / mode: ...
-        4. See error: ...
+        1. Starte IGNITE (`Ignite.Desktop.exe` oder `ignite-core.exe -mode=cli ...`)
+        2. Lade Testbild: `test-data/...`
+        3. Passe Parameter / Tab an: ...
+        4. Beobachteter Fehler: ...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
       label: Expected Behavior
-      description: What did you expect to happen?
+      description: Welches Verhalten war laut Spezifikation oder Leitlinie erwartet?
     validations:
       required: true
   - type: dropdown
     id: backend
     attributes:
-      label: Compute Backend
-      description: Which computation backend was active when the issue occurred?
+      label: Component / Compute Backend
+      description: Welche Komponente oder welches Backend war betroffen?
       options:
-        - "Python Fallback (NumPy + OpenCV)"
-        - "Rust Core (ignite_core / Rayon)"
-        - "PyTorch GPU (CUDA Acceleration)"
-        - "Startup Issue / Unknown"
+        - "Go 1.24 + x86_64 AVX2 Core"
+        - ".NET 10 WPF Desktop Workstation"
+        - "Python Suite (CLI / 16-Bit Radiometrie)"
+        - "Lua 5.1 Regel-Engine"
+        - "Inno Setup Installer / Build"
+        - "Startup / Unbekannt"
     validations:
       required: true
   - type: dropdown
     id: os
     attributes:
       label: Operating System
-      description: What operating system are you running?
+      description: Verwendetes Betriebssystem.
       options:
         - "Windows 11 (64-Bit)"
         - "Windows 10 (64-Bit)"
@@ -62,22 +64,24 @@ body:
     id: versions
     attributes:
       label: Environment & Hardware Details
-      description: Python version, GPU model, IGNITE version.
-      placeholder: "e.g., Python 3.10.12, NVIDIA RTX 3060, IGNITE v3.2.0"
+      description: IGNITE-Version, .NET/Go/Python-Version und Systemdetails.
+      placeholder: "z. B. Windows 11 x64, .NET 10, Go 1.24, IGNITE v12.4.0"
     validations:
       required: false
   - type: textarea
     id: logs
     attributes:
       label: Logs and Stack Traces
-      description: Terminal output, log messages, or stack traces.
+      description: Terminal-Ausgabe, JSON-Output oder Stacktrace.
       render: shell
   - type: checkboxes
     id: checklist
     attributes:
       label: Checklist
       options:
-        - label: I have searched existing issues to ensure this is not a duplicate.
+        - label: Ich habe bestehende Issues geprüft, um Duplikate zu vermeiden.
           required: true
-        - label: I have tested against the latest version of IGNITE.
+        - label: Ich habe gegen die aktuelle Version von IGNITE getestet.
+          required: true
+        - label: Ich bestätige, dass keine personenbezogenen oder ungeschwärzten klinischen Patientendaten angehängt wurden (DSGVO).
           required: true
