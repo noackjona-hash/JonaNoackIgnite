@@ -6,21 +6,21 @@ body:
   - type: markdown
     attributes:
       value: |
-        Suggest a functional enhancement, new mathematical algorithm, or UI capability for **IGNITE**!
+        Schlage eine neue Funktion, ein klinisches Kriterium oder eine Visualisierung für die **IGNITE Medical Imaging Suite** vor.
   - type: textarea
     id: problem
     attributes:
       label: Motivation and Clinical Rationale
-      description: What scientific, diagnostic, or technical problem does this feature solve?
-      placeholder: Describe the problem or need...
+      description: Welches wissenschaftliche, diagnostische oder technische Problem löst der Vorschlag?
+      placeholder: Beschreibe das Problem oder den Anwendungsfall...
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
       label: Proposed Solution
-      description: How should this feature work or be mathematically formulated?
-      placeholder: Detailed description of the solution...
+      description: Wie soll die Funktion technisch oder mathematisch umgesetzt werden?
+      placeholder: Detaillierte Beschreibung der gewünschten Lösung...
     validations:
       required: true
   - type: dropdown
@@ -28,21 +28,21 @@ body:
     attributes:
       label: Component Category
       options:
-        - "Signal and Image Processing (Filters, Segmentation, Morphology)"
-        - "Clinical Diagnostics & Metrics (Asymmetry, TSI, IWGDF, Pennes Bioheat)"
-        - "High-Performance Core (Rust, Rayon, PyTorch GPU)"
-        - "GUI & Visualization (Material 3, Histogram, Charts, ROI)"
-        - "Export, Reporting & Compliance (HTML, PDF, DICOM, GDPR)"
-        - "Scientific Benchmarking & Validation"
+        - "Go 1.24 + AVX2 42-Stufen-Rechenkern"
+        - ".NET 10 WPF PACS Workstation"
+        - "Lua 5.1 Klinische Regel-Engine"
+        - "16-Bit FLIR FFF Radiometrie & Python Suite"
+        - "Export, Arztbrief, 3D-Reliefs & DSGVO Audit"
+        - "Wissenschaftliche Validierung & Dokumentation"
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
       label: Alternatives Considered
-      description: Any alternative implementations or workarounds considered?
+      description: Welche alternativen Ansätze wurden geprüft?
   - type: textarea
     id: context
     attributes:
       label: Additional Context
-      description: Links to papers, medical guidelines, references, or mockups.
+      description: Links zu Fachliteratur, IWGDF-Leitlinien oder Messdaten.
