@@ -3,48 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Technik – IGNITE Multi-Tier-Architektur (C#, Go, AVX2, Lua, SQLite)</title>
-  <meta name="description" content="Die polyglotte Architektur von IGNITE: WPF-Workstation, Go-Pipeline, sechs AVX2-Assembler-Kernels, Lua-Regel-Engine und SQLite-Audit-Trail." />
+  <title>Technik – C#, Go 1.24, 12 AVX2-Kernels &amp; 3-Kamera-Benchmark | IGNITE</title>
+  <meta name="description" content="Technischer Aufbau von IGNITE v12.4.0: 16-Bit-FLIR-FFF-Dekodierung, C# WPF Workstation, Go 1.24 Pipeline, 12 AVX2/FMA-Assembler-Routinen, Lua 5.1 und SQLite." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 </head>
 <body data-page="tech">
   <div id="site-header"></div>
   <main>
-    <section class="page-head" style="padding-bottom:0">
-      <div class="container" style="display:grid;gap:22px">
-        <span class="eyebrow" data-i18n="tech.eyebrow">Technik</span>
-        <h1 data-i18n-html="tech.h1">Polyglotte Architektur,<br /><span class="grad">bewusst modular.</span></h1>
-        <p class="lead" data-i18n="tech.lead">IGNITE verbindet native Hardware-Beschleunigung mit einer ergonomischen klinischen Oberfläche. Jede Schicht hat genau eine Aufgabe.</p>
+    <section class="page-head">
+      <div class="container" style="display:grid;gap:12px">
+        <span class="eyebrow">Technik · v12.4.0</span>
+        <h1>Fünf Schichten ohne Cloud und ohne Grafikkarte.</h1>
+        <p class="lead">Jede Schicht erledigt genau eine Aufgabe: Darstellung in C#, deterministische Berechnung in Go, Pixel-Schleifen im AVX2-Assembler, austauschbare Grenzwerte in Lua und fälschungssichere Protokollierung in SQLite.</p>
       </div>
     </section>
 
     <section>
       <div class="container stack">
-        <div class="tier reveal"><div class="n">01</div><div><h3>C# · .NET 10 · WPF</h3><p data-i18n="tech.t1">Klinische PACS-Workstation: Dual-Viewport mit synchronisiertem Fadenkreuz, Vorhang-Wipe, DICOM-Fensterung (W/L), Paletten, 3-Punkt-Goniometer, PDF-Arztbrief und 3D-Export (OBJ, PLY, STL, XYZ).</p></div></div>
-        <div class="tier reveal"><div class="n">02</div><div><h3>Go 1.24+</h3><p data-i18n="tech.t2">Deterministische 42-Stufen-Pipeline: Otsu, Chamfer-L2-Distanzerosion, Frangi-Hesse-Filter, O(N)-Histogramm-Median und MAD – parallelisiert über Goroutinen. Aufruf aus C# per CLI/JSON.</p></div></div>
-        <div class="tier reveal"><div class="n">03</div><div><h3>x86_64 AVX2 · Plan-9-Assembler</h3><p data-i18n="tech.t3">Zwölf vektorisierte AVX2/FMA-Kerne im Go-Assembler – ohne C-Compiler. 32 Byte-Pixel bzw. 8 Float32-Werte gleichzeitig pro Taktzyklus.</p></div></div>
-        <div class="tier reveal"><div class="n">04</div><div><h3>Lua 5.1 · GopherLua</h3><p data-i18n="tech.t4">Entkoppelte medizinische Entscheidungslogik in <code class="chip">rules/*.lua</code>. Ärzte passen Schwellenwerte an – ohne Neukompilierung.</p></div></div>
-        <div class="tier reveal"><div class="n">05</div><div><h3>SQLite · SHA-256</h3><p data-i18n="tech.t5">Revisionssicheres Audit-Log nach DSGVO Art. 30 mit pseudonymisierten Patienten-IDs (<code class="chip">ANON-&lt;hash&gt;</code>) und Hash-Ketten für forensische Unveränderbarkeit.</p></div></div>
+        <div class="tier reveal"><div class="n">Schicht 01</div><div><h3>C# · .NET 10 WPF Workstation</h3><p>Dual-Viewport mit synchronem Fadenkreuz und Vorhang-Wipe, Multi-ROI- &amp; Spiegel-Messung, 3-Punkt-/Hallux-Goniometer, Stefan-Boltzmann-<em>T⁴</em>-Emissionsgradkorrektur, 6 Taylor-Palmer-Angiosome sowie HTML-/PDF-Arztbrief und 3D-Export (OBJ, PLY, STL, XYZ).</p></div></div>
+        <div class="tier reveal"><div class="n">Schicht 02</div><div><h3>Go 1.24 · 42-Stufen-Rechenkern (<code>core/pkg/pipeline</code>)</h3><p>Multi-Otsu-Segmentierung, 2-Pass-Chamfer-<em>L₂</em>-Erosion, Lambertian-3D-Kantenkorrektur, White Top-Hat, <em>O</em>(<em>N</em>)-Histogramm-Median/Hampel-MAD, multiskaliger Frangi-Hesse-Gefäßfilter und Pennes-2D-Perfusion – parallelisiert über Goroutinen.</p></div></div>
+        <div class="tier reveal"><div class="n">Schicht 03</div><div><h3>x86_64 AVX2 / FMA · Plan-9-Assembler (<code>avx2_amd64.s</code>)</h3><p>Zwölf hardwarenahe Vektor- und FMA-Routinen direkt im Go-Assembler ohne C-Compiler/CGO: verarbeitet 32 Uint8-Pixel bzw. 8 Float32-Werte pro Taktzyklus auf Standard-x64-Prozessoren.</p></div></div>
+        <div class="tier reveal"><div class="n">Schicht 04</div><div><h3>Lua 5.1 · GopherLua Regel-Engine (<code>rules/*.lua</code>)</h3><p>Entkoppelte Entscheidungslogik in <code>armstrong_criteria.lua</code>, <code>vein_detection.lua</code> und <code>perfusion_eval.lua</code> (inkl. Tiefenfokus-Regel ∇²<em>T</em> ≤ −8,0). Schwellenwerte sind als Klartext ohne Neukompilierung anpassbar.</p></div></div>
+        <div class="tier reveal"><div class="n">Schicht 05</div><div><h3>SQLite · SHA-256 Audit-Trail (DSGVO Art. 9 / 25 / 30)</h3><p>Reine Offline-Speicherung mit Pseudonymisierung (<code>ANON-&lt;hash&gt;</code>) und verketteten SHA-256-Prüfsummen (<code>tamper_checksum</code>), damit jede Messung nachträglich unverändert nachprüfbar bleibt.</p></div></div>
       </div>
     </section>
 
     <section>
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">AVX2 / SIMD</span>
-          <h2 data-i18n="tech.kH">Zwölf AVX2/FMA-Kernels im Inner-Loop</h2>
-          <p class="lead" data-i18n="tech.kLead">Dort, wo Millionen Pixel pro Bild verarbeitet werden, übernimmt handgeschriebener Assembler.</p>
+          <span class="eyebrow">16-Bit-Radiometrie</span>
+          <h2>Direkte FLIR-FFF-Rohdaten statt falscher Farbskalen-PNGs</h2>
+          <p class="lead">Damit eingeblendete Text-Labels oder Farbskalen das Ergebnis nicht verfälschen, dekodiert IGNITE binär die FLIR-<code>APP1</code>/<code>FFF</code>-Segmente (<code>CameraInfo 0x20</code> inkl. Emissionsgrad <em>ε</em>, <em>T</em><sub>refl</sub>, Planck-Konstanten <em>R₁</em>, <em>B</em>, <em>F</em>, <em>O</em>, <em>R₂</em>), rechnet nach Stefan-Boltzmann um und normiert alle Kameras einheitlich von [20,0 °C; 38,0 °C] auf 14,17 LSB/K.</p>
+        </div>
+        <div class="grid-2 reveal">
+          <div class="formula"><em>// Stefan-Boltzmann-Korrektur abgedeckter Gewebestellen</em><br />T<sub>obj</sub> = ((T<sub>app</sub>⁴ − (1 − ε)·T<sub>refl</sub>⁴) / ε)<sup>1/4</sup> − 273,15 °C</div>
+          <div class="formula"><em>// Effektivwellenlänge aus Planck-Parameter B</em><br />λ<sub>eff</sub> ≈ 14.387,77 µm·K / B → Edge Pro 10,18 µm · T1020 9,98 µm · GF346 4,60 µm</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">AVX2 / FMA · core/pkg/morphology/avx2_amd64.s</span>
+          <h2>Alle 12 Vektorkerne im Rechenkern</h2>
+          <p class="lead">Wo Millionen Pixel je Thermogramm gefaltet, maskiert oder verglichen werden, laufen diese zwölf Assembler-Routinen direkt in 256-Bit-YMM-Registern.</p>
         </div>
         <div class="table-wrap reveal">
           <table>
-            <thead><tr><th>Kernel</th><th data-i18n="tech.kTh1">Aufgabe</th><th data-i18n="tech.kTh2">Befehl</th></tr></thead>
+            <thead><tr><th>Assembler-Symbol</th><th>Aufgabe in der Pipeline</th><th>Breite / Operation</th></tr></thead>
             <tbody>
-              <tr><td class="num">minVectorAVX2</td><td data-i18n="tech.k1">Morphologische Erosion (32 Pixel/Takt)</td><td class="num">VPMINUB</td></tr>
-              <tr><td class="num">maxVectorAVX2</td><td data-i18n="tech.k2">Morphologische Dilation (32 Pixel/Takt)</td><td class="num">VPMAXUB</td></tr>
-              <tr><td class="num">subVectorAVX2</td><td data-i18n="tech.k3">Sättigende Subtraktion für den Top-Hat</td><td class="num">VPSUBUSB</td></tr>
-              <tr><td class="num">absDiffVectorAVX2</td><td data-i18n="tech.k4">Vektorisierte Differenz |a − b| für den Seitenvergleich</td><td class="num">|a − b|</td></tr>
-              <tr><td class="num">thresholdMaskAVX2</td><td data-i18n="tech.k5">Binarisieren, Schwellwertabgleich &amp; Gewebemaskierung in 256-Bit-Registern</td><td class="num">256-bit</td></tr>
-              <tr><td class="num">fmaVectorFloat32AVX2</td><td data-i18n="tech.k6">Gleitkomma-Faltung für den Frangi-Gefäßfilter</td><td class="num">VMULPS · VADDPS</td></tr>
+              <tr><td class="num">minVectorAVX2</td><td>Morphologische Erosion (Opening-Basis)</td><td class="num">32× uint8 (VPMINUB)</td></tr>
+              <tr><td class="num">maxVectorAVX2</td><td>Morphologische Dilation</td><td class="num">32× uint8 (VPMAXUB)</td></tr>
+              <tr><td class="num">subVectorAVX2</td><td>Sättigende Subtraktion für White Top-Hat</td><td class="num">32× uint8 (VPSUBUSB)</td></tr>
+              <tr><td class="num">absDiffVectorAVX2</td><td>Bilateraler Seitenvergleich |a − b|</td><td class="num">32× uint8 |a − b|</td></tr>
+              <tr><td class="num">thresholdMaskAVX2</td><td>Schwellwert-Binarisierung &amp; Gewebemaskierung</td><td class="num">256-Bit YMM</td></tr>
+              <tr><td class="num">fmaVectorFloat32AVX2</td><td>Fused Multiply-Add für Frangi-Faltungen</td><td class="num">8× float32 FMA</td></tr>
+              <tr><td class="num">mulScalarFloat32AVX2</td><td>Skalierung von Temperatur-/Gradientenfeldern</td><td class="num">8× float32 VMULPS</td></tr>
+              <tr><td class="num">dotProductFloat32AVX2</td><td>Skalarprodukt für lokale Korrelation</td><td class="num">8× float32 FMA</td></tr>
+              <tr><td class="num">addVectorFloat32AVX2</td><td>Vektoraddition für Multiskalen-Karten</td><td class="num">8× float32 VADDPS</td></tr>
+              <tr><td class="num">scaleOffsetFloat32AVX2</td><td>Radiometrische Normierung (Gain + Offset)</td><td class="num">8× float32 FMA</td></tr>
+              <tr><td class="num">laplacian2DVectorFloat32AVX2</td><td>2D-Laplace-Krümmung ∇²T am Entzündungsgipfel</td><td class="num">8× float32 Stencil</td></tr>
+              <tr><td class="num">sumAndSumSqUint8AVX2</td><td>Schnelle Varianz- &amp; Energiestatistik über Pixelblöcke</td><td class="num">32× uint8 Akkumulator</td></tr>
             </tbody>
           </table>
         </div>
@@ -54,25 +74,28 @@
     <section>
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow" data-i18n="tech.pEyebrow">Performance</span>
-          <h2 data-i18n="tech.pH">Gemessene Laufzeit bei 1440×1080</h2>
-          <p class="lead" data-i18n="tech.pLead">Reproduzierbare CPU-Latenz auf Standard-Hardware ohne Grafikkarte: 179,9 ms im 2D-Pfad (248,1 ms inkl. Lambertian-3D-Korrektur).</p>
+          <span class="eyebrow">Kameravergleich &amp; Laufzeit (n = 139)</span>
+          <h2>Gemessene Geschwindigkeit &amp; Sensorqualität</h2>
+          <p class="lead">Auf 1440×1080-Vorfußbildern braucht der 2D-Pfad im Schnitt 179,9 ms (248,1 ms inkl. 3D-Korrektur, davon 31,2 ms AVX2-Morphologie). Die folgende Tabelle fasst den direkten 16-Bit-Benchmark über drei Kameraklassen aus der schriftlichen Arbeit zusammen:</p>
         </div>
         <div class="table-wrap reveal">
           <table>
-            <thead><tr><th data-i18n="tech.pTh1">Pipeline-Stufe</th><th data-i18n="tech.pTh2">Technologie</th><th data-i18n="tech.pTh3">Latenz</th></tr></thead>
+            <thead><tr><th>Messgröße</th><th>FLIR Edge Pro (n = 91)</th><th>FLIR T1020 (n = 17)</th><th>FLIR GF346 (n = 31)</th></tr></thead>
             <tbody>
-              <tr><td data-i18n="tech.p1">Körper-Maskierung (Otsu + Chamfer)</td><td>Go (Goroutinen)</td><td class="num">19,6 ms</td></tr>
-              <tr><td data-i18n="tech.p2">Top-Hat-Filter (Opening + Differenz)</td><td>AVX2</td><td class="num">37,8 ms</td></tr>
-              <tr><td data-i18n="tech.p3">Outlier-Thresholding (MAD + Maske)</td><td>AVX2</td><td class="num">4,2 ms</td></tr>
-              <tr><td data-i18n="tech.p4">Geometrie &amp; Zirkularität</td><td>Go (4-Connected BFS)</td><td class="num">3,5 ms</td></tr>
-              <tr><td data-i18n="tech.p5">Frangi-Venenkartierung (3 Skalen)</td><td>AVX2 Float32 FMA</td><td class="num">88,6 ms</td></tr>
-              <tr><td data-i18n="tech.p6">Longitudinaler Gradient (Perfusion)</td><td>Go</td><td class="num">2,0 ms</td></tr>
-              <tr><td data-i18n="tech.p7">Bilateraler Seitenvergleich</td><td>AVX2</td><td class="num">5,8 ms</td></tr>
-              <tr><td data-i18n="tech.p8">Klinische Risikobewertung</td><td>Lua</td><td class="num">&lt; 0,1 ms</td></tr>
-              <tr class="total"><td data-i18n="tech.p9">Gesamte Pipeline (2D / inkl. 3D-Korrektur)</td><td></td><td class="num">179,9 ms / 248,1 ms</td></tr>
+              <tr><td>Detektor &amp; Wellenlänge</td><td>Ungekühlt LWIR (10,18 µm)</td><td>Ungekühlt LWIR (9,98 µm)</td><td>Gekühlt MWIR (4,60 µm)</td></tr>
+              <tr><td>Auflösung (Pixel)</td><td class="num">640 × 480 (0,31 MP)</td><td class="num">1024 × 768 (0,79 MP)</td><td class="num">320 × 240 (0,08 MP)</td></tr>
+              <tr><td>Go/AVX2 2D-Pfad (Mittel / Median)</td><td class="num">104,7 / 89,3 ms</td><td class="num">239,4 / 208,6 ms</td><td class="num">24,0 / 22,1 ms</td></tr>
+              <tr><td>Go/AVX2 + 3D-Mesh (n = 5)</td><td class="num">122,31 ms</td><td class="num">300,13 ms</td><td class="num">29,94 ms</td></tr>
+              <tr><td>Haut-Rauschboden σ<sub>skin</sub></td><td class="num">5,6 mK</td><td class="num">4,4 mK</td><td class="num">28,4 mK</td></tr>
+              <tr><td>Kantensteilheit P95 |∇T|</td><td class="num">0,283 K/px</td><td class="num">0,279 K/px</td><td class="num">0,600 K/px</td></tr>
+              <tr><td>Frangi-Gefäßfläche</td><td class="num">68,03 %</td><td class="num">74,86 %</td><td class="num">57,30 %</td></tr>
+              <tr class="total"><td>Spektraler Abgleich (T1020 vs. GF346, n = 15)</td><td colspan="3" class="num">r(Tmax) = 0,8510 · MAE = 0,888 K · Bias = +0,839 K (ROI-gleich &lt; 0,1 K)</td></tr>
             </tbody>
           </table>
+        </div>
+        <div class="figure-card reveal" style="margin-top:24px">
+          <div class="figure-media arch-media"><img loading="lazy" src="/images/jufo_42stufen_laufzeitprofil.png" alt="Laufzeitprofil der 42 Pipeline-Stufen bei 1440x1080" /></div>
+          <figcaption class="figure-cap"><h3>Laufzeitprofil aller 42 Pipeline-Stufen (1440 × 1080 px)</h3><p>Verteilung über die Phasen der Go/AVX2-Pipeline und gemessene Einzellaufzeiten auf den neun Ground-Truth-Bildern (Mittelwert 248,1 ms).</p></figcaption>
         </div>
       </div>
     </section>
@@ -80,15 +103,12 @@
     <section>
       <div class="container grid-2">
         <article class="card reveal">
-          <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
-          <h3 data-i18n="tech.rH">Regeln als Textdateien</h3>
-          <p data-i18n="tech.rP">Die Klassifikation liegt in drei Lua-Dateien im Ordner <code>rules/</code>.</p>
-          <div class="chips"><span class="chip">armstrong_criteria.lua</span><span class="chip">vein_detection.lua</span><span class="chip">perfusion_eval.lua</span></div>
+          <h3>Automatisierte Tests &amp; CI</h3>
+          <p><code>go vet ./...</code> läuft ohne Warnung; alle 10 Go-Testpakete, die .NET-10-xUnit-Suite (5/5 Tests) inkl. 20 Workstation-Assertions, <code>pytest</code> und der DSGVO-Privacy-Guard sichern jede Änderung in GitHub Actions ab.</p>
         </article>
         <article class="card reveal">
-          <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></svg></div>
-          <h3 data-i18n="tech.dH">Deterministisch by design</h3>
-          <p data-i18n="tech.dP">Keine Zufallswerte, keine undokumentierten Heuristiken: Derselbe Rohdatensatz ergibt einen bit-identischen Befund.</p>
+          <h3>Deterministisch by design</h3>
+          <p>Keine Zufallszahlen, keine trainierte Black-Box-Schätzung: Derselbe 16-Bit-Rohdatensatz erzeugt auf jedem Rechner bit-identische Temperaturen, Masken und SHA-256-Audit-Einträge.</p>
         </article>
       </div>
     </section>
