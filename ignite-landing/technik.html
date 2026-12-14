@@ -22,7 +22,7 @@
       <div class="container stack">
         <div class="tier reveal"><div class="n">01</div><div><h3>C# · .NET 10 · WPF</h3><p data-i18n="tech.t1">Klinische PACS-Workstation: Dual-Viewport mit synchronisiertem Fadenkreuz, Vorhang-Wipe, DICOM-Fensterung (W/L), Paletten, 3-Punkt-Goniometer, PDF-Arztbrief und 3D-Export (OBJ, PLY, STL, XYZ).</p></div></div>
         <div class="tier reveal"><div class="n">02</div><div><h3>Go 1.24+</h3><p data-i18n="tech.t2">Deterministische 42-Stufen-Pipeline: Otsu, Chamfer-L2-Distanzerosion, Frangi-Hesse-Filter, O(N)-Histogramm-Median und MAD – parallelisiert über Goroutinen. Aufruf aus C# per CLI/JSON.</p></div></div>
-        <div class="tier reveal"><div class="n">03</div><div><h3>x86_64 AVX2 · Plan-9-Assembler</h3><p data-i18n="tech.t3">Sechs Vektorkerne im Go-Assembler – ohne C-Compiler. 32 Byte-Pixel bzw. 8 Float32-Werte gleichzeitig pro Taktzyklus.</p></div></div>
+        <div class="tier reveal"><div class="n">03</div><div><h3>x86_64 AVX2 · Plan-9-Assembler</h3><p data-i18n="tech.t3">Zwölf vektorisierte AVX2/FMA-Kerne im Go-Assembler – ohne C-Compiler. 32 Byte-Pixel bzw. 8 Float32-Werte gleichzeitig pro Taktzyklus.</p></div></div>
         <div class="tier reveal"><div class="n">04</div><div><h3>Lua 5.1 · GopherLua</h3><p data-i18n="tech.t4">Entkoppelte medizinische Entscheidungslogik in <code class="chip">rules/*.lua</code>. Ärzte passen Schwellenwerte an – ohne Neukompilierung.</p></div></div>
         <div class="tier reveal"><div class="n">05</div><div><h3>SQLite · SHA-256</h3><p data-i18n="tech.t5">Revisionssicheres Audit-Log nach DSGVO Art. 30 mit pseudonymisierten Patienten-IDs (<code class="chip">ANON-&lt;hash&gt;</code>) und Hash-Ketten für forensische Unveränderbarkeit.</p></div></div>
       </div>
@@ -32,7 +32,7 @@
       <div class="container">
         <div class="section-head reveal">
           <span class="eyebrow">AVX2 / SIMD</span>
-          <h2 data-i18n="tech.kH">Sechs Kernels im Inner-Loop</h2>
+          <h2 data-i18n="tech.kH">Zwölf AVX2/FMA-Kernels im Inner-Loop</h2>
           <p class="lead" data-i18n="tech.kLead">Dort, wo Millionen Pixel pro Bild verarbeitet werden, übernimmt handgeschriebener Assembler.</p>
         </div>
         <div class="table-wrap reveal">
@@ -56,7 +56,7 @@
         <div class="section-head reveal">
           <span class="eyebrow" data-i18n="tech.pEyebrow">Performance</span>
           <h2 data-i18n="tech.pH">Gemessene Laufzeit bei 1440×1080</h2>
-          <p class="lead" data-i18n="tech.pLead">Werte aus der Projekt-Dokumentation (README, Messung der Pipeline-Stufen).</p>
+          <p class="lead" data-i18n="tech.pLead">Reproduzierbare CPU-Latenz auf Standard-Hardware ohne Grafikkarte: 179,9 ms im 2D-Pfad (248,1 ms inkl. Lambertian-3D-Korrektur).</p>
         </div>
         <div class="table-wrap reveal">
           <table>
@@ -70,7 +70,7 @@
               <tr><td data-i18n="tech.p6">Longitudinaler Gradient (Perfusion)</td><td>Go</td><td class="num">2,0 ms</td></tr>
               <tr><td data-i18n="tech.p7">Bilateraler Seitenvergleich</td><td>AVX2</td><td class="num">5,8 ms</td></tr>
               <tr><td data-i18n="tech.p8">Klinische Risikobewertung</td><td>Lua</td><td class="num">&lt; 0,1 ms</td></tr>
-              <tr class="total"><td data-i18n="tech.p9">Gesamte Pipeline (Ende-zu-Ende)</td><td></td><td class="num">~169,5 ms</td></tr>
+              <tr class="total"><td data-i18n="tech.p9">Gesamte Pipeline (2D / inkl. 3D-Korrektur)</td><td></td><td class="num">179,9 ms / 248,1 ms</td></tr>
             </tbody>
           </table>
         </div>
