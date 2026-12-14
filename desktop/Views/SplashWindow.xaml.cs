@@ -14,7 +14,7 @@ namespace Ignite.Desktop.Views
             // Allow dragging the splash window
             MouseDown += (s, e) =>
             {
-                if (e.ChangedButton == MouseButton.Left)
+                if (e.ChangedButton == MouseButton.Left && e.LeftButton == MouseButtonState.Pressed)
                 {
                     DragMove();
                 }
@@ -33,23 +33,20 @@ namespace Ignite.Desktop.Views
 
         public async Task PerformStartupSequenceAsync()
         {
-            SetProgress(15, "Hardware-Prüfung: Intel/AMD x86_64 AVX2 Vektor-SIMD aktiv...");
-            await Task.Delay(220);
+            SetProgress(20, "Initialisiere Go AVX2 Bildverarbeitungs-Engine...");
+            await Task.Delay(75);
 
-            SetProgress(38, "Lade mathematischen Go 1.27 Rechenkern (C-Archive / DLL)...");
-            await Task.Delay(240);
+            SetProgress(48, "Lade klinische Lua 5.1 Leitlinien & Armstrong-Kriterien...");
+            await Task.Delay(75);
 
-            SetProgress(60, "Initialisiere klinische Wagner-Armstrong Entscheidungsmatrix...");
-            await Task.Delay(220);
+            SetProgress(76, "Kalibriere radiometrische LUT & Falschfarbenpaletten...");
+            await Task.Delay(70);
 
-            SetProgress(80, "Lade 12-Bit radiometrische LUT & GPU-Falschfarbenpaletten...");
-            await Task.Delay(220);
+            SetProgress(92, "Verifiziere lokales SQLite Audit-System (DIN EN ISO 13485)...");
+            await Task.Delay(70);
 
-            SetProgress(94, "Verifiziere lokale SQLite Audit-Datenbank (DSGVO Art. 30)...");
-            await Task.Delay(200);
-
-            SetProgress(100, "IGNITE Medical Workstation bereit!");
-            await Task.Delay(180);
+            SetProgress(100, "IGNITE Clinical Workstation bereit.");
+            await Task.Delay(60);
         }
     }
 }

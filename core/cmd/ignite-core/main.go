@@ -186,6 +186,7 @@ func main() {
 	leftPath := flag.String("left", "", "Path to left image for bilateral symmetry")
 	rightPath := flag.String("right", "", "Path to right image for bilateral symmetry")
 	threshDelta := flag.Float64("threshdelta", 15.0, "Threshold delta for bilateral symmetry")
+	luaPath := flag.String("lua", "", "Path to custom Lua clinical rules script")
 	flag.Parse()
 
 	if *mode == "server" {
@@ -279,6 +280,9 @@ func main() {
 	cfg.RunVascularMap = *enableVascular
 	cfg.RunPerfusion = *enablePerfusion
 	cfg.Enable3DReconstruction = *enableReconstruct3D
+	if *luaPath != "" {
+		cfg.LuaScriptPath = *luaPath
+	}
 
 	result := pipeline.Run(imgToProcess, cfg)
 

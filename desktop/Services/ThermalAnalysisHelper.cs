@@ -147,10 +147,17 @@ namespace Ignite.Desktop.Services
                 y1 = Math.Clamp(roi[3], 0, height);
             }
 
+            bool foundTissue = false;
             byte minVal = 255;
             byte maxVal = 0;
             int minX = x0, minY = y0;
             int maxX = x0, maxY = y0;
+
+            bool hasAnyPixel = false;
+            byte fallbackMinVal = 255;
+            byte fallbackMaxVal = 0;
+            int fallbackMinX = x0, fallbackMinY = y0;
+            int fallbackMaxX = x0, fallbackMaxY = y0;
 
             for (int y = y0; y < y1; y++)
             {
@@ -158,25 +165,64 @@ namespace Ignite.Desktop.Services
                 for (int x = x0; x < x1; x++)
                 {
                     byte v = rawGray[rowOff + x];
-                    // Ignore extreme black background noise (< 15) for min calculation if possible
-                    if (v > 15 && v < minVal)
+                    hasAnyPixel = true;
+
+                    if (v < fallbackMinVal)
                     {
-                        minVal = v;
-                        minX = x;
-                        minY = y;
+                        fallbackMinVal = v;
+                        fallbackMinX = x;
+                        fallbackMinY = y;
                     }
-                    if (v > maxVal)
+                    if (v > fallbackMaxVal)
                     {
-                        maxVal = v;
-                        maxX = x;
-                        maxY = y;
+                        fallbackMaxVal = v;
+                        fallbackMaxX = x;
+                        fallbackMaxY = y;
+                    }
+
+                    // Ignore extreme cold background noise (<= 15) for tissue extrema calculation
+                    if (v > 15)
+                    {
+                        if (!foundTissue)
+                        {
+                            foundTissue = true;
+                            minVal = v;
+                            maxVal = v;
+                            minX = x;
+                            minY = y;
+                            maxX = x;
+                            maxY = y;
+                        }
+                        else
+                        {
+                            if (v < minVal)
+                            {
+                                minVal = v;
+                                minX = x;
+                                minY = y;
+                            }
+                            if (v > maxVal)
+                            {
+                                maxVal = v;
+                                maxX = x;
+                                maxY = y;
+                            }
+                        }
                     }
                 }
             }
 
-            if (minVal == 255 && maxVal == 0)
+            if (!hasAnyPixel)
             {
-                return ((0, 0, tMin), (0, 0, tMax));
+                return ((x0, y0, tMin), (x0, y0, tMin));
+            }
+
+            if (!foundTissue)
+            {
+                return (
+                    (fallbackMinX, fallbackMinY, RawToTemperature(fallbackMinVal, tMin, tMax)),
+                    (fallbackMaxX, fallbackMaxY, RawToTemperature(fallbackMaxVal, tMin, tMax))
+                );
             }
 
             return (
@@ -189,9 +235,19 @@ namespace Ignite.Desktop.Services
         {
             double delta = Math.Round(Math.Abs(t1 - t2), 2);
             bool isPathologic = delta >= 2.2;
-            string text = isPathologic
-                ? $"⚠️ PATHOLOGISCH: ΔT = {delta:F1} K (≥ 2.2 K Armstrong-Kriterium). Hohes Ulkus-/Entzündungsrisiko!"
-                : $"✅ PHYSIOLOGISCH: ΔT = {delta:F1} K (< 2.2 K). Keine pathologische Hyperthermie-Asymmetrie.";
+            string text;
+            if (isPathologic)
+            {
+                text = $"ARMSTRONG-ALARM (ΔT ≥ 2,2 K): ΔT = {delta:F1} K — Signifikante Hyperthermie-Asymmetrie, hohes Ulkus-/Entzündungsrisiko.";
+            }
+            else if (delta >= 1.2)
+            {
+                text = $"GRENZWERTIG: ΔT = {delta:F1} K (1,2–2,1 K) — Erhöhte Seitendifferenz unterhalb der Armstrong-Schwelle.";
+            }
+            else
+            {
+                text = $"SYMMETRISCH: ΔT = {delta:F1} K (< 1,2 K) — Physiologische Temperaturverteilung ohne akute Asymmetrie.";
+            }
 
             return (delta, isPathologic, text);
         }
@@ -226,28 +282,28 @@ namespace Ignite.Desktop.Services
             string assess;
             if (deltaT >= 4.0)
             {
-                badge = "🔴 AKUTE LÄSION / KRITISCH (≥ 4.0 K)";
+                badge = "[ALARM] AKUTE LÄSION / KRITISCH (ΔT ≥ 4,0 K)";
                 assess = $"Schwere thermische Asymmetrie (ΔT = {deltaT:F1} K, Wärmefluss q = {flux:F0} W/m²). Sofortige Druckentlastung und Entzündungsabklärung dringend indiziert.";
             }
             else if (deltaT >= 2.2)
             {
-                badge = "🟠 ARMSTRONG-KRITISCH (≥ 2.2 K)";
+                badge = "[ALARM] ARMSTRONG-KRITISCH (ΔT ≥ 2,2 K)";
                 assess = $"Pathologische Temperaturdifferenz (ΔT = {deltaT:F1} K). Frühes Ulzerationsrisiko nach Armstrong/IWGDF. Engmaschige Verlaufskontrolle.";
             }
             else if (deltaT >= 1.2)
             {
-                badge = "🟡 MÄSSIG / BEOBACHTEN (1.2 - 2.1 K)";
+                badge = "[GRENZWERTIG] MÄSSIG / BEOBACHTEN (1,2–2,1 K)";
                 assess = $"Mäßige lokale Hyperthermie (ΔT = {deltaT:F1} K). Ggf. kompensatorische Druckbelastung oder beginnende Irritation.";
             }
             else
             {
-                badge = "🟢 PHYSIOLOGISCH NORM (< 1.2 K)";
+                badge = "[NORMAL] SYMMETRISCH / PHYSIOLOGISCH (< 1,2 K)";
                 assess = $"Homogene thermische Symmetrie (ΔT = {deltaT:F1} K, {gradKPerCm:F2} K/cm). Keine Anzeichen für akute entzündliche Fokuserwärmung.";
             }
 
             string direction = p1.Temperature >= p2.Temperature
-                ? $"{p1.Label} ({p1.Temperature:F1}°C) ➔ {p2.Label} ({p2.Temperature:F1}°C)"
-                : $"{p2.Label} ({p2.Temperature:F1}°C) ➔ {p1.Label} ({p1.Temperature:F1}°C)";
+                ? $"{p1.Label} ({p1.Temperature:F1} °C) → {p2.Label} ({p2.Temperature:F1} °C)"
+                : $"{p2.Label} ({p2.Temperature:F1} °C) → {p1.Label} ({p1.Temperature:F1} °C)";
 
             return new DualProbeComparison
             {

@@ -28,6 +28,7 @@
 
         <!-- Clinical Medical Precision Accents -->
         <Color x:Key="ColorCyan">#0284C7</Color>          <!-- Primary Medical Blue -->
+        <Color x:Key="ColorCyanBg">#E0F2FE</Color>        <!-- Light Cyan Info Badge Bg -->
         <Color x:Key="ColorCyanHover">#0369A1</Color>
         <Color x:Key="ColorProLime">#0284C7</Color>        <!-- Primary Action Blue CTA -->
         <Color x:Key="ColorMedicalTeal">#0D9488</Color>
@@ -55,6 +56,7 @@
         <SolidColorBrush x:Key="HudGlassBrush" Color="{StaticResource ColorHudGlass}"/>
         <SolidColorBrush x:Key="HudBorderBrush" Color="{StaticResource ColorHudBorder}"/>
         <SolidColorBrush x:Key="CyanBrush" Color="{StaticResource ColorCyan}"/>
+        <SolidColorBrush x:Key="CyanBgBrush" Color="{StaticResource ColorCyanBg}"/>
         <SolidColorBrush x:Key="CyanHoverBrush" Color="{StaticResource ColorCyanHover}"/>
         <SolidColorBrush x:Key="ProLimeBrush" Color="{StaticResource ColorProLime}"/>
         <SolidColorBrush x:Key="MedicalTealBrush" Color="{StaticResource ColorMedicalTeal}"/>
@@ -71,13 +73,14 @@
         <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A"/>
         <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569"/>
         <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B"/>
+        <FontFamily x:Key="ClinicalFontFamily">Segoe UI Variable, Segoe UI, Arial</FontFamily>
 
         <!-- ============================================================ -->
         <!-- MEDICAL SHADOW & ELEVATION SYSTEM                            -->
         <!-- ============================================================ -->
-        <DropShadowEffect x:Key="ShadowCard" BlurRadius="8" Direction="270" ShadowDepth="1" Opacity="0.04" Color="#0F172A"/>
-        <DropShadowEffect x:Key="ShadowFloating" BlurRadius="16" Direction="270" ShadowDepth="3" Opacity="0.12" Color="#0F172A"/>
-        <DropShadowEffect x:Key="ShadowGlowCyan" BlurRadius="10" Direction="270" ShadowDepth="0" Opacity="0.28" Color="#0284C7"/>
+        <DropShadowEffect x:Key="ShadowCard" BlurRadius="6" Direction="270" ShadowDepth="1" Opacity="0.05" Color="#0F172A"/>
+        <DropShadowEffect x:Key="ShadowFloating" BlurRadius="12" Direction="270" ShadowDepth="2" Opacity="0.10" Color="#0F172A"/>
+        <DropShadowEffect x:Key="ShadowGlowCyan" BlurRadius="8" Direction="270" ShadowDepth="0" Opacity="0.22" Color="#0284C7"/>
 
         <!-- ============================================================ -->
         <!-- RESEARCH-GRADE CLINICAL VECTOR STREAM GEOMETRIES (SVG PATHS) -->
@@ -234,6 +237,63 @@
         <!-- Magnifier Loupe (4x Thermal Zoom) -->
         <StreamGeometry x:Key="IconMagnifier">M15.5 14H14.71L14.43 13.73C15.41 12.59 16 11.11 16 9.5C16 5.91 13.09 3 9.5 3C5.91 3 3 5.91 3 9.5C3 13.09 5.91 16 9.5 16C11.11 16 12.59 15.41 13.73 14.43L14 14.71V15.5L19 20.49L20.49 19L15.5 14ZM9.5 14C7.01 14 5 11.99 5 9.5C5 7.01 7.01 5 9.5 5C11.99 5 14 7.01 14 9.5C14 11.99 11.99 14 9.5 14ZM12 10H10V12H9V10H7V9H9V7H10V9H12V10Z</StreamGeometry>
 
+        <!-- Rectangle ROI with Corner Handles -->
+        <StreamGeometry x:Key="IconRectRoi">M2.5 2.5H6.5V4.5H17.5V2.5H21.5V6.5H19.5V17.5H21.5V21.5H17.5V19.5H6.5V21.5H2.5V17.5H4.5V6.5H2.5V2.5ZM6.5 6.5V17.5H17.5V6.5H6.5Z</StreamGeometry>
+
+        <!-- Ellipse ROI with Cardinal Handles -->
+        <StreamGeometry x:Key="IconEllipseRoi">M12 5.5C7.31 5.5 3.5 8.41 3.5 12C3.5 15.59 7.31 18.5 12 18.5C16.69 18.5 20.5 15.59 20.5 12C20.5 8.41 16.69 5.5 12 5.5ZM12 7.5C15.59 7.5 18.5 9.51 18.5 12C18.5 14.49 15.59 16.5 12 16.5C8.41 16.5 5.5 14.49 5.5 12C5.5 9.51 8.41 7.5 12 7.5ZM10.5 2H13.5V4.5H10.5V2ZM10.5 19.5H13.5V22H10.5V19.5ZM1 10.5H3V13.5H1V10.5ZM21 10.5H23V13.5H21V10.5Z</StreamGeometry>
+
+        <!-- Polygon ROI -->
+        <StreamGeometry x:Key="IconPolygonRoi">M12 2.5L2.5 9.4L6.1 20.5H17.9L21.5 9.4L12 2.5ZM12 5L19.1 10.1L16.4 18.5H7.6L4.9 10.1L12 5Z</StreamGeometry>
+
+        <!-- Freehand / Lasso ROI -->
+        <StreamGeometry x:Key="IconFreehandRoi">M14.5 3C11 3 8.2 5.2 6.5 8.1C4.6 11.4 3 15.2 5.2 18.2C7.4 21.2 12.1 21.5 15.8 19.6C19.5 17.7 21.5 13.7 20.5 9.5C19.7 6 17.4 3 14.5 3ZM14.5 5C16.3 5 17.9 7.2 18.6 10C19.4 13.2 17.8 16.3 14.9 17.8C11.9 19.3 8.2 19 6.8 17C5.4 15 6.4 12.1 8.2 9.1C9.6 6.7 11.8 5 14.5 5ZM11.5 11.5L13.5 13.5L10 17H8V15L11.5 11.5Z</StreamGeometry>
+
+        <!-- Millimeter Precision Ruler -->
+        <StreamGeometry x:Key="IconRuler">M21 6H3C1.9 6 1 6.9 1 8V16C1 17.1 1.9 18 3 18H21C22.1 18 23 17.1 23 16V8C23 6.9 22.1 6 21 6ZM21 16H3V8H5V12H7V8H9V11H11V8H13V12H15V8H17V11H19V8H21V16Z</StreamGeometry>
+
+        <!-- Acute Angle Measurement -->
+        <StreamGeometry x:Key="IconAngle">M17.2 4.3L3 18.5V20H21V18H6.4L18.6 5.7L17.2 4.3ZM11.5 11.5C13.4 13.1 14.7 15.4 14.9 18H12.9C12.7 15.9 11.7 14.1 10.1 12.9L11.5 11.5Z</StreamGeometry>
+
+        <!-- Orthopedic / Cobb Dual-Endplate Angle -->
+        <StreamGeometry x:Key="IconCobbAngle">M3 4.5L20 8L19.6 10L2.6 6.5L3 4.5ZM2.6 17.5L19.6 14L20 16L3 19.5L2.6 17.5ZM10.5 9.8H12.5V14.2H10.5V9.8ZM13.5 10.8C14.8 11.2 15.5 12.8 13.5 13.2V10.8Z</StreamGeometry>
+
+        <!-- Bilateral Mirror ROI -->
+        <StreamGeometry x:Key="IconMirrorRoi">M11.2 3H12.8V6H11.2V3ZM11.2 8H12.8V11H11.2V8ZM11.2 13H12.8V16H11.2V13ZM11.2 18H12.8V21H11.2V18ZM9 5L3 8V16L9 19V5ZM7 8.2V15.8L5 14.8V9.2L7 8.2ZM15 5V19L21 16V8L15 5ZM17 8.2L19 9.2V14.8L17 15.8V8.2Z</StreamGeometry>
+
+        <!-- Radiometric & Spatial Calibration Target -->
+        <StreamGeometry x:Key="IconCalibration">M11 2H13V5H11V2ZM11 19H13V22H11V19ZM2 11H5V13H2V11ZM19 11H22V13H19V11ZM12 6C8.69 6 6 8.69 6 12C6 15.31 8.69 18 12 18C15.31 18 18 15.31 18 12C18 8.69 15.31 6 12 6ZM12 8C14.21 8 16 9.79 16 12C16 14.21 14.21 16 12 16C9.79 16 8 14.21 8 12C8 9.79 9.79 8 12 8ZM12 10C10.9 10 10 10.9 10 12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12C14 10.9 13.1 10 12 10Z</StreamGeometry>
+
+        <!-- Command Palette (Ctrl+K) -->
+        <StreamGeometry x:Key="IconCommandPalette">M4 4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4H4ZM4 6H20V18H4V6ZM6.7 9.3L9.4 12L6.7 14.7L8.1 16.1L12.2 12L8.1 7.9L6.7 9.3ZM13 14.5H18V16.5H13V14.5Z</StreamGeometry>
+
+        <!-- Patient Case Intake Record -->
+        <StreamGeometry x:Key="IconPatient">M12 2C9.79 2 8 3.79 8 6C8 8.21 9.79 10 12 10C14.21 10 16 8.21 16 6C16 3.79 14.21 2 12 2ZM12 4C13.1 4 14 4.9 14 6C14 7.1 13.1 8 12 8C10.9 8 10 7.1 10 6C10 4.9 10.9 4 12 4ZM5 19.5C5 15.9 8.13 13 12 13C15.87 13 19 15.9 19 19.5V21H5V19.5ZM7 19H17C16.74 16.75 14.6 15 12 15C9.4 15 7.26 16.75 7 19ZM18.5 3H20.5V5H22.5V7H20.5V9H18.5V7H16.5V5H18.5V3Z</StreamGeometry>
+
+        <!-- Longitudinal Baseline Compare -->
+        <StreamGeometry x:Key="IconCompareBaseline">M10 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H10V23H12V1H10V3ZM10 18H5L10 12V18ZM19 3H14V5H19V18L14 12V21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3Z</StreamGeometry>
+
+        <!-- OSD Overlay Toggle -->
+        <StreamGeometry x:Key="IconOsdToggle">M4 4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4H4ZM4 6H20V18H4V6ZM6 8H12V10H6V8ZM6 11H10V13H6V11ZM15 14H18V16H15V14Z</StreamGeometry>
+
+        <!-- Check Circle Validation -->
+        <StreamGeometry x:Key="IconCheckCircle">M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20ZM16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z</StreamGeometry>
+
+        <!-- Chevron Left -->
+        <StreamGeometry x:Key="IconChevronLeft">M15.41 7.41L14 6L8 12L14 18L15.41 16.59L10.83 12L15.41 7.41Z</StreamGeometry>
+
+        <!-- Chevron Right -->
+        <StreamGeometry x:Key="IconChevronRight">M10 6L8.59 7.41L13.17 12L8.59 16.59L10 18L16 12L10 6Z</StreamGeometry>
+
+        <!-- Plus / Add -->
+        <StreamGeometry x:Key="IconPlus">M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z</StreamGeometry>
+
+        <!-- Clinical PDF Document -->
+        <StreamGeometry x:Key="IconPdf">M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM18 20H6V4H13V9H18V20ZM8 12H16V14H8V12ZM8 16H14V18H8V16Z</StreamGeometry>
+
+        <!-- Clinical Alerts Bell -->
+        <StreamGeometry x:Key="IconAlerts">M18 16V11C18 7.93 16.36 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.63 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16ZM13 16H11V14H13V16ZM13 12H11V8H13V12ZM12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.89 22 12 22Z</StreamGeometry>
+
         <!-- ============================================================ -->
         <!-- CLEAN MINIMAL SCROLLBAR SYSTEM                               -->
         <!-- ============================================================ -->
@@ -300,6 +360,27 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Slim Horizontal ScrollBar for Non-Wrapping Inspector Tab Strip -->
+        <Style x:Key="SlimHorizontalScrollBarStyle" TargetType="{x:Type ScrollBar}">
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="Height" Value="5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource VoicemodScrollThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- ============================================================ -->
         <!-- MEDICAL CLINICAL BUTTON STYLES                               -->
         <!-- ============================================================ -->
@@ -311,6 +392,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Margin" Value="2,2"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -352,6 +434,7 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="14,6"/>
             <Setter Property="Margin" Value="2,2"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -360,7 +443,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="7"
+                                CornerRadius="6"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -393,6 +476,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -409,10 +493,14 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsChecked" Value="False"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="pillBorder" Property="Background" Value="#F1F5F9"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
-                            </Trigger>
+                            </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="pillBorder" Property="Background" Value="{StaticResource CyanBrush}"/>
                                 <Setter TargetName="pillBorder" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
@@ -436,6 +524,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -552,6 +641,7 @@
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="10.5"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -562,20 +652,138 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7"
+                                CornerRadius="6"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsChecked" Value="False"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="dockBd" Property="Background" Value="#F1F5F9"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
-                            </Trigger>
+                            </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="dockBd" Property="Background" Value="{StaticResource CyanBrush}"/>
                                 <Setter TargetName="dockBd" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact 30px Dock Tool Button (RadioButton & ToggleButton compatible) -->
+        <Style x:Key="CompactDockToolStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="30"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Margin" Value="1.5,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="8000"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="compactBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsChecked" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="compactBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="compactBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="compactBd" Property="Background" Value="{StaticResource CyanBrush}"/>
+                                <Setter TargetName="compactBd" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="compactBd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Clinical Floating Toast Notification Banner -->
+        <Style x:Key="ClinicalToastStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceDarkBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HudBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Effect" Value="{StaticResource ShadowFloating}"/>
+            <Setter Property="TextElement.Foreground" Value="#F8FAFC"/>
+            <Setter Property="TextElement.FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="TextElement.FontSize" Value="11.5"/>
+            <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- Command Palette List Item (Ctrl+K) -->
+        <Style x:Key="CommandPaletteItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="2,1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="cmdBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="cmdBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="cmdBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="cmdBd" Property="Background" Value="#E0F2FE"/>
+                                <Setter TargetName="cmdBd" Property="BorderBrush" Value="#7DD3FC"/>
+                                <Setter Property="Foreground" Value="{StaticResource CyanHoverBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -593,6 +801,7 @@
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -610,16 +819,20 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsChecked" Value="False"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="catBorder" Property="Background" Value="#CBD5E1"/>
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                            </Trigger>
+                            </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="catBorder" Property="Background" Value="#FFFFFF"/>
                                 <Setter TargetName="catBorder" Property="BorderBrush" Value="{StaticResource BorderBrightBrush}"/>
                                 <Setter TargetName="catBorder" Property="Effect">
                                     <Setter.Value>
-                                        <DropShadowEffect BlurRadius="4" Direction="270" ShadowDepth="1" Opacity="0.08" Color="#0F172A"/>
+                                        <DropShadowEffect BlurRadius="4" Direction="270" ShadowDepth="1" Opacity="0.06" Color="#0F172A"/>
                                     </Setter.Value>
                                 </Setter>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
@@ -643,7 +856,7 @@
                         <Grid Width="15" Height="15">
                             <Ellipse Fill="#FFFFFF" Stroke="{StaticResource CyanBrush}" StrokeThickness="2.5">
                                 <Ellipse.Effect>
-                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.22" Color="#0F172A"/>
+                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.16" Color="#0F172A"/>
                                 </Ellipse.Effect>
                             </Ellipse>
                         </Grid>
@@ -677,42 +890,107 @@
         </Style>
 
         <!-- ============================================================ -->
-        <!-- TABCONTROL & SUB-NAVIGATION TABITEMS                         -->
+        <!-- TABCONTROL & NON-WRAPPING SCROLLABLE SUB-NAVIGATION TABS     -->
         <!-- ============================================================ -->
         <Style TargetType="TabControl">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid ClipToBounds="True" SnapsToDevicePixels="True" KeyboardNavigation.TabNavigation="Local">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="HeaderStripBorder"
+                                    Grid.Row="0"
+                                    Background="#F8FAFC"
+                                    BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="8,5,8,0">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Disabled"
+                                              PanningMode="HorizontalOnly"
+                                              CanContentScroll="False"
+                                              Focusable="False">
+                                    <ScrollViewer.Resources>
+                                        <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource SlimHorizontalScrollBarStyle}"/>
+                                    </ScrollViewer.Resources>
+                                    <StackPanel x:Name="HeaderPanel"
+                                                Orientation="Horizontal"
+                                                IsItemsHost="True"
+                                                KeyboardNavigation.TabIndex="1"
+                                                Panel.ZIndex="1"/>
+                                </ScrollViewer>
+                            </Border>
+                            <Border Grid.Row="1"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    KeyboardNavigation.DirectionalNavigation="Contained"
+                                    KeyboardNavigation.TabIndex="2"
+                                    KeyboardNavigation.TabNavigation="Local">
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                  ContentSource="SelectedContent"
+                                                  Margin="{TemplateBinding Padding}"
+                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="TabItem">
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="9,4"/>
-            <Setter Property="Margin" Value="0,0,4,4"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="tabBorder"
-                                Background="#F1F5F9"
-                                BorderBrush="{StaticResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="True">
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="tabBorder"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1,1,1,0"
+                                    CornerRadius="6,6,0,0"
+                                    Padding="{TemplateBinding Padding}"
+                                    Margin="0,1,0,0">
+                                <ContentPresenter ContentSource="Header"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  RecognizesAccessKey="True"/>
+                            </Border>
+                            <Border x:Name="ActiveIndicator"
+                                    Height="2.5"
+                                    VerticalAlignment="Bottom"
+                                    Background="Transparent"
+                                    CornerRadius="1.5,1.5,0,0"
+                                    Margin="4,0,4,0"/>
+                        </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="tabBorder" Property="Background" Value="#E2E8F0"/>
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                            </Trigger>
+                            </MultiTrigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="tabBorder" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
-                                <Setter TargetName="tabBorder" Property="Background" Value="{StaticResource CyanBrush}"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter TargetName="tabBorder" Property="Background" Value="#FFFFFF"/>
+                                <Setter TargetName="tabBorder" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                <Setter TargetName="ActiveIndicator" Property="Background" Value="{StaticResource CyanBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -721,10 +999,11 @@
         </Style>
 
         <!-- ============================================================ -->
-        <!-- CLINICAL COMBOBOX & DROPDOWN ITEMS                           -->
+        <!-- CLINICAL COMBOBOX & DROPDOWN ITEMS (Editable + Standard)     -->
         <!-- ============================================================ -->
         <Style TargetType="ComboBoxItem">
             <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
             <Setter Property="Background" Value="#FFFFFF"/>
@@ -732,14 +1011,23 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="itemBd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <Border x:Name="itemBd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Margin="2,1"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsHighlighted" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="itemBd" Property="Background" Value="#F1F5F9"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
-                            </Trigger>
+                            </MultiTrigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="itemBd" Property="Background" Value="#E0F2FE"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
@@ -757,6 +1045,7 @@
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrightBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Height" Value="28"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -805,6 +1094,24 @@
                                               Margin="9,3,24,3"
                                               VerticalAlignment="Center"
                                               HorizontalAlignment="Left"/>
+                            <TextBox x:Name="PART_EditableTextBox"
+                                     Margin="8,2,24,2"
+                                     Visibility="Collapsed"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}"
+                                     Foreground="{TemplateBinding Foreground}"
+                                     FontFamily="{TemplateBinding FontFamily}"
+                                     FontSize="{TemplateBinding FontSize}"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     VerticalAlignment="Center"
+                                     FocusVisualStyle="{x:Null}">
+                                <TextBox.Template>
+                                    <ControlTemplate TargetType="TextBox">
+                                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                                    </ControlTemplate>
+                                </TextBox.Template>
+                            </TextBox>
                             <Popup x:Name="Popup"
                                    Placement="Bottom"
                                    IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -814,7 +1121,7 @@
                                 <Border x:Name="DropDownBorder"
                                         MinWidth="{TemplateBinding ActualWidth}"
                                         MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                        Margin="0,2,0,0"
+                                        Margin="4,2,6,8"
                                         Background="#FFFFFF"
                                         BorderBrush="{StaticResource BorderBrightBrush}"
                                         BorderThickness="1"
@@ -826,6 +1133,13 @@
                                 </Border>
                             </Popup>
                         </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEditable" Value="True">
+                                <Setter Property="IsTabStop" Value="False"/>
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -836,6 +1150,7 @@
         <!-- ============================================================ -->
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -883,21 +1198,26 @@
         </Style>
 
         <!-- ============================================================ -->
-        <!-- CLINICAL DATA TABLE / DATAGRID                               -->
+        <!-- CLINICAL DATA TABLE / DATAGRID (Read-Only DIN ISO 13485)     -->
         <!-- ============================================================ -->
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="#FFFFFF"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
             <Setter Property="RowBackground" Value="#FFFFFF"/>
             <Setter Property="AlternatingRowBackground" Value="#F8FAFC"/>
+            <Setter Property="AlternationCount" Value="2"/>
             <Setter Property="GridLinesVisibility" Value="Horizontal"/>
             <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
             <Setter Property="CanUserAddRows" Value="False"/>
-            <Setter Property="RowHeight" Value="28"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="CanUserReorderColumns" Value="False"/>
+            <Setter Property="RowHeight" Value="30"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="SelectionMode" Value="Single"/>
             <Setter Property="SelectionUnit" Value="FullRow"/>
@@ -907,9 +1227,13 @@
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="True"/>
+                        <Condition Property="IsSelected" Value="False"/>
+                    </MultiTrigger.Conditions>
                     <Setter Property="Background" Value="#F1F5F9"/>
-                </Trigger>
+                </MultiTrigger>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="#E0F2FE"/>
                     <Setter Property="Foreground" Value="#0F172A"/>
@@ -921,6 +1245,7 @@
         <Style TargetType="DataGridCell">
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="DataGridCell">
@@ -941,6 +1266,7 @@
         <Style TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="#F8FAFC"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="10"/>
             <Setter Property="Padding" Value="8,6"/>
@@ -948,18 +1274,373 @@
             <Setter Property="BorderThickness" Value="0,0,1,1"/>
         </Style>
 
-        <!-- Menu Bar Styling -->
-        <Style TargetType="Menu">
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-            <Setter Property="FontSize" Value="11.5"/>
+        <!-- ============================================================ -->
+        <!-- CUSTOM CLINICAL MENU, CONTEXTMENU, MENUITEM & SEPARATOR      -->
+        <!-- ============================================================ -->
+        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="{x:Type Separator}">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Margin" Value="8,4,8,4"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Separator}">
+                        <Border Height="1" Background="#E2E8F0" SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
-        <Style TargetType="MenuItem">
+        <Style TargetType="{x:Type Separator}">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Margin" Value="0,4"/>
+            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Separator}">
+                        <Border Height="1" Background="{TemplateBinding Background}" SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <ControlTemplate x:Key="IgniteTopLevelHeaderTemplate" TargetType="{x:Type MenuItem}">
+            <Grid SnapsToDevicePixels="True">
+                <Border x:Name="TopBd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="Transparent"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="9,5">
+                    <ContentPresenter ContentSource="Header"
+                                      RecognizesAccessKey="True"
+                                      VerticalAlignment="Center"
+                                      SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                </Border>
+                <Popup x:Name="PART_Popup"
+                       AllowsTransparency="True"
+                       Focusable="False"
+                       IsOpen="{TemplateBinding IsSubmenuOpen}"
+                       Placement="Bottom"
+                       VerticalOffset="2"
+                       PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}">
+                    <Border Background="#FFFFFF"
+                            BorderBrush="{StaticResource BorderBrightBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="4"
+                            Margin="4,2,8,10"
+                            MinWidth="240"
+                            Effect="{StaticResource ShadowFloating}">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" MaxHeight="520">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle"
+                                            Grid.IsSharedSizeScope="True"
+                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsSuspendingPopupAnimation" Value="True">
+                    <Setter TargetName="PART_Popup" Property="PopupAnimation" Value="None"/>
+                </Trigger>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="TopBd" Property="Background" Value="#F1F5F9"/>
+                    <Setter TargetName="TopBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
+                </Trigger>
+                <Trigger Property="IsSubmenuOpen" Value="True">
+                    <Setter TargetName="TopBd" Property="Background" Value="#E0F2FE"/>
+                    <Setter TargetName="TopBd" Property="BorderBrush" Value="#BAE6FD"/>
+                    <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="IgniteTopLevelItemTemplate" TargetType="{x:Type MenuItem}">
+            <Border x:Name="TopBd"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="Transparent"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="9,5"
+                    SnapsToDevicePixels="True">
+                <ContentPresenter ContentSource="Header"
+                                  RecognizesAccessKey="True"
+                                  VerticalAlignment="Center"
+                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="TopBd" Property="Background" Value="#F1F5F9"/>
+                    <Setter TargetName="TopBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="IgniteSubmenuItemTemplate" TargetType="{x:Type MenuItem}">
+            <Border x:Name="ItemBorder"
+                    Background="Transparent"
+                    BorderBrush="Transparent"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Margin="1,1"
+                    Padding="8,5"
+                    SnapsToDevicePixels="True">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIconCol"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGTCol"/>
+                        <ColumnDefinition Width="14"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0" Width="20" Height="16" VerticalAlignment="Center" Margin="0,0,6,0">
+                        <ContentPresenter x:Name="IconHost"
+                                          ContentSource="Icon"
+                                          Width="14" Height="14"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          SnapsToDevicePixels="True"/>
+                        <Border x:Name="GlyphPanel"
+                                Width="15" Height="15"
+                                CornerRadius="4"
+                                Background="#E0F2FE"
+                                BorderBrush="#7DD3FC"
+                                BorderThickness="1"
+                                Visibility="Collapsed"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                            <Path Data="M 2 6 L 5 9 L 10.5 3"
+                                  Stroke="{StaticResource CyanBrush}"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Stretch="None"/>
+                        </Border>
+                    </Grid>
+                    <ContentPresenter Grid.Column="1"
+                                      ContentSource="Header"
+                                      RecognizesAccessKey="True"
+                                      VerticalAlignment="Center"
+                                      SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                    <TextBlock x:Name="IGTHost"
+                               Grid.Column="2"
+                               Text="{TemplateBinding InputGestureText}"
+                               Foreground="#64748B"
+                               FontFamily="Consolas, Segoe UI Variable, Segoe UI"
+                               FontSize="10.5"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Right"
+                               Margin="18,0,2,0"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="Icon" Value="{x:Null}">
+                    <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="GlyphPanel" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+                <Trigger Property="InputGestureText" Value="">
+                    <Setter TargetName="IGTHost" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="ItemBorder" Property="Background" Value="#E0F2FE"/>
+                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#BAE6FD"/>
+                    <Setter Property="Foreground" Value="#0F172A"/>
+                    <Setter TargetName="IGTHost" Property="Foreground" Value="{StaticResource CyanHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+                    <Setter TargetName="ItemBorder" Property="Padding" Value="8,4"/>
+                    <Setter Property="FontSize" Value="10"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="IgniteSubmenuHeaderTemplate" TargetType="{x:Type MenuItem}">
+            <Grid SnapsToDevicePixels="True">
+                <Border x:Name="ItemBorder"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Margin="1,1"
+                        Padding="8,5">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIconCol"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGTCol"/>
+                            <ColumnDefinition Width="14"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" Width="20" Height="16" VerticalAlignment="Center" Margin="0,0,6,0">
+                            <ContentPresenter x:Name="IconHost"
+                                              ContentSource="Icon"
+                                              Width="14" Height="14"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              SnapsToDevicePixels="True"/>
+                        </Grid>
+                        <ContentPresenter Grid.Column="1"
+                                          ContentSource="Header"
+                                          RecognizesAccessKey="True"
+                                          VerticalAlignment="Center"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        <TextBlock x:Name="IGTHost"
+                                   Grid.Column="2"
+                                   Text="{TemplateBinding InputGestureText}"
+                                   Foreground="#64748B"
+                                   FontFamily="Consolas, Segoe UI Variable, Segoe UI"
+                                   FontSize="10.5"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Right"
+                                   Margin="18,0,2,0"/>
+                        <Path Grid.Column="3"
+                              Data="M 0 0 L 4 4 L 0 8"
+                              Stroke="{StaticResource TextSecondaryBrush}"
+                              StrokeThickness="1.5"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+                <Popup x:Name="PART_Popup"
+                       AllowsTransparency="True"
+                       Focusable="False"
+                       IsOpen="{TemplateBinding IsSubmenuOpen}"
+                       Placement="Right"
+                       HorizontalOffset="-2"
+                       VerticalOffset="-4"
+                       PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}">
+                    <Border Background="#FFFFFF"
+                            BorderBrush="{StaticResource BorderBrightBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="4"
+                            Margin="4,2,8,10"
+                            MinWidth="220"
+                            Effect="{StaticResource ShadowFloating}">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" MaxHeight="520">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle"
+                                            Grid.IsSharedSizeScope="True"
+                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="Icon" Value="{x:Null}">
+                    <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+                <Trigger Property="InputGestureText" Value="">
+                    <Setter TargetName="IGTHost" Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+                <Trigger Property="IsSuspendingPopupAnimation" Value="True">
+                    <Setter TargetName="PART_Popup" Property="PopupAnimation" Value="None"/>
+                </Trigger>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="ItemBorder" Property="Background" Value="#E0F2FE"/>
+                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#BAE6FD"/>
+                    <Setter Property="Foreground" Value="#0F172A"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style TargetType="{x:Type Menu}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Menu}">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ContextMenu}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
             <Setter Property="Background" Value="#FFFFFF"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrightBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="HasDropShadow" Value="True"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ContextMenu}">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                Margin="4,2,8,10"
+                                MinWidth="210"
+                                Effect="{StaticResource ShadowFloating}"
+                                SnapsToDevicePixels="True">
+                            <StackPanel IsItemsHost="True"
+                                        Grid.IsSharedSizeScope="True"
+                                        KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type MenuItem}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template" Value="{StaticResource IgniteSubmenuItemTemplate}"/>
+            <Style.Triggers>
+                <Trigger Property="Role" Value="TopLevelHeader">
+                    <Setter Property="Template" Value="{StaticResource IgniteTopLevelHeaderTemplate}"/>
+                </Trigger>
+                <Trigger Property="Role" Value="TopLevelItem">
+                    <Setter Property="Template" Value="{StaticResource IgniteTopLevelItemTemplate}"/>
+                </Trigger>
+                <Trigger Property="Role" Value="SubmenuHeader">
+                    <Setter Property="Template" Value="{StaticResource IgniteSubmenuHeaderTemplate}"/>
+                </Trigger>
+                <Trigger Property="Role" Value="SubmenuItem">
+                    <Setter Property="Template" Value="{StaticResource IgniteSubmenuItemTemplate}"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Text Box Styling -->
@@ -969,7 +1650,9 @@
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrightBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontSize" Value="11"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
@@ -979,7 +1662,7 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="6"
                                 SnapsToDevicePixels="True">
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">

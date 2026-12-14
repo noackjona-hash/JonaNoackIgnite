@@ -76,10 +76,19 @@ test_output.json
 *.mp4
 *.zip
 BilderArzt/
+BilderArzt_20261202/
 
-# LaTeX artifacts
+# LaTeX artifacts & temporary exports
 *.aux
 *.out
 *.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+docs/SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.html
+IGNITE Thermogram Analysis Pipeline-*.pdf
+Ignite_Arztbrief_*.pdf
 docs/images/
 

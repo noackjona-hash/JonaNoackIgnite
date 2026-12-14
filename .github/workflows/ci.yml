@@ -16,38 +16,58 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 1. Setup Go 1.24+
+      - name: DSGVO Privacy Guard (Block Unmasked Clinical Media)
+        shell: bash
+        run: |
+          LEAKED=$(git ls-files | grep -E '^(BilderArzt|BilderArzt_20261202)/' || true)
+          if [ -n "$LEAKED" ]; then
+            echo "ERROR: Unmasked clinical media tracked in git:"
+            echo "$LEAKED"
+            exit 1
+          fi
+          echo "DSGVO privacy guard passed (0 tracked files under BilderArzt*)."
+
+      # 1. Setup Go 1.24+ & .NET 10 SDK
       - name: Setup Go 1.24
         uses: actions/setup-go@v5
         with:
           go-version: '1.24.x'
           cache-dependency-path: core/go.sum
 
-      # 1b. Setup .NET 10 SDK
       - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      # 2. Test & Build Go AVX2 Core
-      - name: Test Go Core & AVX2 SIMD Assembly
+      # 2. Vet, Test & Build Go AVX2 Core
+      - name: Vet & Test Go Core & AVX2 SIMD Assembly
         working-directory: core
         run: |
-          go test -v ./pkg/...
+          go vet ./...
+          if (Get-Command gcc -ErrorAction SilentlyContinue) {
+            $env:CGO_ENABLED = "1"
+            go test -race -v ./pkg/...
+          } else {
+            go test -v ./pkg/...
+          }
 
       - name: Build Go Core Executable
         working-directory: core
         run: |
           go build -ldflags="-s -w" -v -o ignite-core.exe ./cmd/ignite-core
 
-      # 3. Build & Publish .NET 10 WPF Medical Workstation
-      - name: Build & Publish .NET 10 WPF Desktop Workstation
+      # 3. Build, Test & Publish .NET 10 WPF Medical Workstation
+      - name: Build & Test .NET 10 WPF Desktop Workstation
+        run: |
+          dotnet build desktop/Ignite.Desktop.csproj -c Release
+          dotnet test desktop/Ignite.Desktop.Tests/Ignite.Desktop.Tests.csproj -c Release --verbosity normal
+
+      - name: Publish .NET 10 WPF Desktop Workstation
         run: |
           New-Item -ItemType Directory -Path "release\publish" -Force | Out-Null
-          dotnet build desktop/Ignite.Desktop.csproj -c Release
           dotnet publish desktop/Ignite.Desktop.csproj -c Release -r win-x64 --self-contained false -o "release\publish"
 
-      # 4. Setup Python & Run Manifest / Version Consistency Tests
+      # 4. Setup Python & Run Automated Tests
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
@@ -56,11 +76,11 @@ jobs:
       - name: Install Python Test Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest numpy
+          pip install pytest numpy opencv-python-headless pillow scipy
 
-      - name: Run Manifest & Version Consistency Tests
+      - name: Run Python Consistency, CLI & Algorithm Tests
         run: |
-          pytest tests/test_versioning.py -v
+          pytest tests/test_versioning.py tests/test_utils.py tests/test_cli.py tests/test_advanced_algorithms.py -v
 
       # 5. Bundle Go Core, Rules and DB into Publish Directory
       - name: Bundle Executables and Dependencies
@@ -85,7 +105,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: IGNITE-Installer-Windows-x64
-          path: dist/IGNITE_Medical_Suite_v12.3.4.81_Setup.exe
+          path: dist/IGNITE_Medical_Suite_*_Setup.exe
           if-no-files-found: error
 
       - name: Upload Portable Published Suite

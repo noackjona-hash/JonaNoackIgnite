@@ -60,6 +60,9 @@ namespace Ignite.Desktop.Models
         [JsonPropertyName("contra_delta")]
         public double ContraDelta { get; set; }
 
+        [JsonPropertyName("contra_measured")]
+        public bool ContraMeasured { get; set; }
+
         [JsonPropertyName("diagnosis_type")]
         public string DiagnosisType { get; set; } = string.Empty;
 
@@ -246,6 +249,36 @@ namespace Ignite.Desktop.Models
         public string Status { get; set; } = string.Empty;
     }
 
+    public class BioheatPerfusionSummary
+    {
+        [JsonPropertyName("width")]
+        public int Width { get; set; }
+
+        [JsonPropertyName("height")]
+        public int Height { get; set; }
+
+        [JsonPropertyName("mean_perfusion")]
+        public double MeanPerfusion { get; set; }
+
+        [JsonPropertyName("max_perfusion")]
+        public double MaxPerfusion { get; set; }
+
+        [JsonPropertyName("min_perfusion")]
+        public double MinPerfusion { get; set; }
+
+        [JsonPropertyName("hyperaemic_area_pct")]
+        public double HyperaemicAreaPct { get; set; }
+
+        [JsonPropertyName("ischaemic_area_pct")]
+        public double IschaemicAreaPct { get; set; }
+
+        [JsonPropertyName("perfusion_status")]
+        public string PerfusionStatus { get; set; } = string.Empty;
+
+        [JsonPropertyName("description")]
+        public string Description { get; set; } = string.Empty;
+    }
+
     public class AnalysisResult
     {
         [JsonPropertyName("stages")]
@@ -265,6 +298,9 @@ namespace Ignite.Desktop.Models
 
         [JsonPropertyName("perfusion")]
         public PerfusionProfile? Perfusion { get; set; }
+
+        [JsonPropertyName("bioheat_perfusion")]
+        public BioheatPerfusionSummary? BioheatPerfusion { get; set; }
 
         [JsonPropertyName("reconstruction_3d")]
         public Reconstruction3DResult? Reconstruction3D { get; set; }
