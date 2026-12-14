@@ -1,374 +1,136 @@
 ---
-title: "IGNITE Medical Imaging Suite (v12.3.4.81) — Berührungslose Früherkennung berufsbedingter Fuß- und Gefäßentzündungen mittels deterministischer LWIR-Thermografie"
+title: "IGNITE Medical Imaging Suite — Berührungslose Früherkennung berufsbedingter Fuß-, Venen- und Handdurchblutungsstörungen mittels deterministischer Infrarot-Thermografie im 3-Klassen-Kamerabenchmark"
 author: "Jona Noack"
-subtitle: "Schriftliche Ausarbeitung zum Wettbewerb Jugend forscht 2026 | Fachgebiet: Arbeitswelt"
+subtitle: "Schriftliche Ausarbeitung nach den Richtlinien der Stiftung Jugend forscht e. V. | Fachgebiet: Arbeitswelt"
 date: "2026"
 lang: "de"
 ---
 
-![IGNITE Medical Imaging Suite](images/ignite_minimalist_logo.jpg)
+![Hilda-Gymnasium Pforzheim](images/logo_hilda_gymnasium.png)
 
-# IGNITE Medical Imaging Suite: Berührungslose Früherkennung berufsbedingter Fußentzündungen, neuropathischer Ulzera und venöser Gefäßerkrankungen in der Arbeitswelt
+![IGNITE 16-Bit Radiometrie Kälte-Wassertest M2-P01](images/jufo_cover_hero_thermografie.png)
 
-**Wettbewerb:** Jugend forscht 2026 — **Fachgebiet:** Arbeitswelt  
-**Verfasser:** Jona Noack  
-**Software-Release:** v12.3.4.81 (Go 1.24 AVX2 Core · C# .NET 10 WPF Workstation · Go Wails v2 · Lua 5.1 · Python Suite)  
-**Regulatorischer Bezug:** DIN EN ISO 13485 · ArbSchG § 5 · ArbMedVV · DGUV Information 212-007 · ASR A1.5/1,2 · DSGVO Art. 9, 25 & 30
+# IGNITE Medical Imaging Suite: Berührungslose Früherkennung berufsbedingter Fuß-, Venen- und Handdurchblutungsstörungen mittels deterministischer Infrarot-Thermografie im 3-Klassen-Kamerabenchmark
 
----
+| Projekt-Metadaten | Angabe |
+| :--- | :--- |
+| **Verfasser** | Jona Noack |
+| **Wettbewerb** | Jugend forscht 2026 |
+| **Fachgebiet** | Arbeitswelt |
+| **Schule / Jahrgang** | Hilda-Gymnasium Pforzheim (Klasse 10b) |
+| **Regionalwettbewerb** | Pforzheim/Enz · Baden-Württemberg |
+| **Projektbetreuung** | Joachim Götz |
+| **Software-Architektur** | Go 1.24+ AVX2 Core · C# .NET 10 WPF Workstation · Lua 5.1 · SQLite |
+| **Normativer Bezug** | DIN EN ISO 13485 · IEC 62366-1 · ArbSchG § 5 · BKV Nr. 2104 · DGUV 212-007 · DSGVO |
 
-## Kurzfassung (Executive Summary)
-
-In stehenden, gehenden und körperlich belastenden Berufen — insbesondere in Logistikzentren, Krankenhäusern, Pflegeheimen, dem Baugewerbe und der industriellen Fertigung — sind Beschäftigte über 8- bis 12-Stunden-Schichten hohen plantaren Spitzendrücken, Scherkräften und Wärmestau in vorgeschriebenen Sicherheitsschuhen der Schutzklassen S1–S3 (DGUV Information 212-007) ausgesetzt [1, 2]. Laut Unfallverhütungsbericht der Bundesanstalt für Arbeitsschutz und Arbeitsmedizin (BAuA) bilden Muskel-Skelett-Erkrankungen und Beschwerden der unteren Extremitäten einen Haupttreiber langwieriger Arbeitsunfähigkeitstage [3]. Gleichzeitig belegt die Bonner Venenstudie eine hohe Prävalenz chronisch-venöser Insuffizienz (CVI) in der erwerbstätigen Bevölkerung [12], während Beschäftigte mit unerkannter peripherer Neuropathie (z. B. bei Diabetes mellitus) druckbedingte Mikroläsionen schmerzbedingt nicht wahrnehmen, bis offene Fußulzera (DFS/DFU) eine monatelange Arbeitsunfähigkeit auslösen [6, 7].
-
-**IGNITE** schließt diese präventive Versorgungslücke im Betrieblichen Gesundheitsmanagement (BGM) durch ein kontakt- und strahlungsloses Langwellen-Infrarot-Screening (LWIR, 8–14 µm):
-
-1. **Deterministischer 42-Stufen-Algorithmus statt „Black-Box“-KI:** Jedes Thermogramm wird bit-identisch durch Otsu-Segmentierung [14], 2-Pass-Chamfer-$L_2$-Distanzerosion [19], morphologischen *White Top-Hat* [17], robuste Hampel-MAD-Schwellwertbildung [18] ($O(N)$-Histogramm nach Lemire [15]), multiskalige Frangi-Hesse-Gefäßfilterung [16] und eine entkoppelte **Lua 5.1 Leitlinien-Engine** ausgewertet — ohne intransparente neuronale Netze.
-2. **Hardwarenahe Echtzeit-Architektur (v12.3.4.81):** Sechs in Plan-9-Syntax implementierte **x86_64 AVX2/FMA Assembler-Kerne** verarbeiten 256-Bit-Vektoren (32 Pixel/Takt) unter Go 1.24+, eingebunden in sowohl eine klinische **C# .NET 10 / WPF Workstation** als auch eine native **Go Wails v2 PACS-App** mit Zero-IPC-Anbindung und revisionssicherem **SHA-256 SQLite Audit-Trail**.
-3. **Empirische & klinische Validierung:**
-   * Auf **21 realen plantaren Testaufnahmen** (`test-data/bild (1..21).jpeg`) erkennt der Go-Core v12.3.4.81 **21 / 21 (100 %)** der Hallux- und Vorfußentzündungen deterministisch als `INFLAMMATION` (`CRITICAL`, Konfidenz 96 %). Auf `n = 9` pixelgenau annotierten Ground-Truth-Datensätzen erreicht der Kern eine **Mean Precision von 80,78 %** (Einzelfall bis **100,0 %**) und einen **Mean Dice-Koeffizienten von 0,5199** (hochsignifikante Verbesserung gegenüber globalem Otsu-Thresholding im Python/Rust-Basisvergleich, Wilcoxon $p = 0{,}0046$).
-   * In einer **realen fachärztlichen Praxiserhebung** (Gefäßchirurgie & Phlebologie, 30.10.2026) wurden **12 anonymisierte Patienten** (**118 multimodale Aufnahmen**: 92 FLIR-Thermogramme, 23 Duplex-Ultraschallbilder, 3 Radiometrie-Videos) klinisch untersucht und zur Schärfung der Differentialdiagnose (*postoperatives Ulcus cruris* bis $\Delta T = +9{,}6\,\text{K}$ vs. *Varikose I83.9* vs. *Verband-Abschirmungsartefakt $-3{,}3\,\text{K}$*) in die IGNITE-Regelbasis überführt.
+> *Hinweis: Die druckfertige PDF-Fassung im Hector-Design mit Hilda-Gymnasium-Logo (DIN A4, Times New Roman 12 pt, Ränder 2,5/2,5/2,5/2,0 cm, ≤ 15 Hauptseiten) liegt als [SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf](SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf) bzw. [SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.tex](SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.tex) vor; die synchronisierte Word-Fassung auf Basis der Hector-Vorlage liegt als [IGNITE_Dokumentation_HildaHector_2026.docx](IGNITE_Dokumentation_HildaHector_2026.docx) vor.*
 
 ---
 
-## 1. Arbeitswelt-Problemstellung und betriebsmedizinische Relevanz
+## Fachliche Kurzfassung
 
-### 1.1 Belastungsprofil an Steh- und Sicherheitsschuh-Arbeitsplätzen
+In dieser Arbeit wird mit **IGNITE** ein Offline-Programm vorgestellt, das Wärmebilder von Füßen, Beinen und Händen automatisch für den Arbeitsalltag auswertet. Damit lassen sich lokale Entzündungen in Sicherheitsschuhen, venöse Stauungen bei Steharbeitsplätzen und Temperaturunterschiede an den Fingern bei Kälte objektiv erkennen. Die Software kombiniert einen schnellen Rechenkern in `Go 1.24` mit zwölf `AVX2/FMA`-Assembler-Routinen über `42` Verarbeitungsschritte, einer anpassbaren Regeldatei in `Lua 5.1` (Warnschwelle $\Delta T \ge 2{,}2\,\text{K}$ nach Armstrong) und einer Desktop-Oberfläche in `C#` (`.NET 10 / WPF`) samt lokaler `SQLite`-Datenbank und `SHA-256`-Prüfsummen.
 
-Moderne Produktions-, Pflege- und Intralogistikbetriebe verlangen Mitarbeitenden dauerhaftes Stehen und Gehen auf industriellen Hallenböden ab (geregelt durch die **Technischen Regeln für Arbeitsstätten ASR A1.5/1,2** [5]). Wo Absturz-, Stoß- oder Stichgefahren bestehen, schreibt die gesetzliche Unfallversicherung Sicherheitsschuhe nach **DGUV Information 212-007** bzw. **DGUV Regel 112-191** vor [2]. Durch Zehenschutzkappen aus Stahl oder Verbundwerkstoff, durchtrittsichere Zwischensohlen sowie feuchtigkeitsdichte Schaftmaterialien entstehen drei arbeitsmedizinische Risikomechanismen:
-
-* **Okklusions- und Wärmestau:** Eingeschränkte Konvektion innerhalb von S3-Schuhen lässt die Fußtemperatur unter Schichtbelastung stark ansteigen und maskiert subtile entzündliche Mikrotraumen am Großzehengrundgelenk (Hallux) oder den Metatarsalköpfchen.
-* **Repetitive Spitzendruck- und Scherbelastung:** Lange Gehstrecken auf unelastischen Betonböden führen zu mechanischer Überlastung des plantaren Weichgewebes sowie zu Fehlstellungen (z. B. *Hallux valgus*), die sich prä-ulzerativ durch eine lokalisierte Hyperthermie ankündigen [6, 7].
-* **Vaskuläre Stehbelastung (Chronisch-Venöse Insuffizienz):** Langes Stehen erschwert den venösen Rückstrom durch verminderte Aktivierung der Wadenmuskelpumpe. Die **Bonner Venenstudie** belegt die weite Verbreitung von Varikose und CVI in der Bevölkerung [12]; unbehandelt drohen Stauungsdermatitis und *Ulcus cruris venosum*.
-
-Gemäß **§ 5 Arbeitsschutzgesetz (ArbSchG)** in Verbindung mit der **Verordnung zur arbeitsmedizinischen Vorsorge (ArbMedVV)** sind Arbeitgeber verpflichtet, physische und mechanische Belastungen frühzeitig durch Gefährdungsbeurteilungen zu erfassen und zielgerichtete Präventionsmaßnahmen abzuleiten [4].
-
-![Branchenspezifische Arbeitsunfähigkeitstage und Fuß-/MSE-Belastung an Steharbeitsplätzen](images/arbeitswelt_stehbelastung_ausfalltage.png)
-
-*Abbildung 1: Sektorvergleich der Arbeitsunfähigkeitstage (AU-Tage je 100 Beschäftigte) zwischen stehenden Berufen (Logistik, Pflege, Bau, Fertigung) und sitzender Büroarbeit in Orientierung an BAuA-Berichtsdaten [3], inklusive Anteil muskuloskelettaler Fuß- und Unterschenkelbeschwerden.*
-
-### 1.2 Der betriebliche Screening-Workflow nach DIN EN ISO 13485
-
-Klassische radiologische Verfahren (Röntgen, CT) sind im betriebsärztlichen Alltag wegen ionisierender Strahlung, stationärer Großgeräte und hoher Kosten nicht als regelmäßiges Routine-Screening vertretbar. Gleichzeitig ist das manuelle Abtasten der Fußsohlen (Palpation) im Werksarztzentrum zeitaufwändig, unpräzise und hygienisch kritisch.
-
-IGNITE etabliert einen standardisierten **5-Stufen-Workflow** für Werkarztpraxen und Betriebliches Gesundheitsmanagement (BGM), der die internationale Standardisierung medizinischer Thermografie nach Ring & Ammer [11] in den Schichtalltag überträgt:
-
-1. **Standardisierte Akklimatisierung (15 min):** Abnehmen der S3-Sicherheitsschuhe und Strümpfe im temperierten Untersuchungsraum ($20\text{--}22\,^\circ\text{C}$), um den schuhbedingten Wärmestau abklingen zu lassen [11].
-2. **Kontaktlose LWIR-Aufnahme (< 5 s):** Berührungslose Erfassung beider Fußsohlen bzw. Unterschenkel mittels handelsüblicher radiometrischer FLIR-Kamera ($8\text{--}14\,\mu\text{m}$).
-3. **Go + AVX2 Pipeline (~485 ms bei $1440 \times 1080\,\text{px}$):** Vollautomatische Rauschunterdrückung, Segmentierung, topographische Anomalie-Isolation und Frangi-Gefäßbewertung.
-4. **Deterministische Lua-5.1-Triage:** Transparente Risikoklassifikation nach Armstrong-Kriterien ($\Delta T \ge 2{,}2\,\text{K}$) und biophysikalischen Tiefenfokus-Regeln.
-5. **DSGVO-Schutz & Arbeitsplatzintervention:** Lokale Pseudonymisierung (`ANON-<hash>`), SHA-256-gesichertes Audit-Protokoll gemäß DSGVO Art. 30 [25] sowie strukturierter IWGDF-Arztbrief [6] für orthopädische Einlagenversorgung (DGUV Regel 112-191) oder Arbeitsplatzrotation.
-
-![IGNITE 5-Stufen Screening-Workflow in der Arbeitswelt](images/arbeitswelt_infografik_praxis_workflow.png)
-
-*Abbildung 2: Gesamtkonzept des IGNITE-Screenings im Betrieblichen Gesundheitsmanagement von der Akklimatisierung über den Go/AVX2-Rechenkern bis zur DSGVO-konformen Befunddokumentation.*
-
-![Praxisnahe Datenerfassung und ergonomischer Workflow am Arbeitsplatz](images/skizze_praxis_workflow.png)
-
-*Abbildung 3: Schematischer Praxis-Workflow vom kontaktlosen Infrarot-Scan bis zur digitalen Auswertung und Schutzempfehlung.*
+Getestet wurde das Programm an vier Datensätzen sowie mit Softwaretests:
+1. **Vorfuß-Bilder (`n = 21` / `n = 9`):** `21 / 21` erkannte Entzündungsstellen (`100 %`), Präzision `80,78 %` und `Mean Dice = 0,5199` gegenüber `0,0043` bei einfacher Otsu-Schwelle (Wilcoxon $p = 0{,}0046$), Rechenzeit im Mittel `248,1 ms` (`179,9 ms` in 2D).
+2. **Gefäßpraxis I (30.10.2026, `FLIR Edge Pro`, `n = 12` Patienten, `118` Dateien):** Zeigt Temperaturdifferenzen bis $\Delta T = +9{,}6\,\text{K}$ (`P02`), trennt Krampfadern über den Frangi-Gefäßfilter von runden Entzündungen und erkennt eine Verbandskühlung von `-3,3 K` (`P09`).
+3. **3-Kamera-Vergleich & Kältetest (02.12.2026, `n = 139` 16-Bit-Thermogramme):** Vergleicht `FLIR Edge Pro` (`91` Bilder, LWIR `10,18 µm`), `FLIR T1020` (`17` Bilder, HD-LWIR `9,98 µm`) und `FLIR GF346` (`31` Bilder, gekühltes MWIR `4,60 µm`). Alle drei Klassen bleiben unter `0,5 s` (`24,0–239,4 ms` in 2D; `29,9–300,1 ms` mit 3D). `T1020` und `GF346` stimmen gut überein ($r = 0{,}8510$, $\text{MAE} = 0{,}888\,\text{K}$; `< 0,1 K` bei engem Ausschnitt). Im Kälte-Wassertest (`M2-P01`, Schmerzen am rechten Zeigefinger) misst IGNITE `+4,67 K` (`T1020`) bzw. `+5,82 K` (`GF346`) vor dem Test und `+2,69 K` bzw. `+3,09 K` danach; bei `M2-P05`/`M2-P06` beträgt der Seitenunterschied am Bein bis $\Delta T_{P95} = 1{,}78\,\text{K}$.
+4. **Softwaretests:** Alle `20 / 20` C#-Prüfungen sowie ein Live-Starttest bestehen ohne Fehler.
 
 ---
 
-## 2. Physikalische, mathematische und pathophysiologische Grundlagen
+## 1. Einleitung
 
-### 2.1 Infrarot-Radiometrie und Emissionsgrad der menschlichen Haut
+In vielen Berufen stehen oder laufen Beschäftigte acht bis zwölf Stunden am Tag auf harten Böden (**ASR A1.5/1,2**) und tragen geschlossene Sicherheitsschuhe (**S1–S3**, **DGUV Information 212-007**). Andere arbeiten bei Kälte oder mit vibrierenden Geräten (**BKV Anlage 1 Nr. 2104**). Daraus entstehen am Arbeitsplatz vor allem drei Risiken: Druckstellen und Wärmestau lösen am Großzehengrundgelenk (Hallux) oder Vorfuß Entzündungen aus, die bei Nervenschäden oft unbemerkt bleiben, während langes Stehen Krampfadern fördert. Bei Kälte- oder Vibrationsarbeit müssen dagegen Temperaturunterschiede zwischen beiden Händen objektiv erfasst werden. Nach **§ 5 ArbSchG** und **ArbMedVV** besteht zudem eine Vorsorgepflicht, da Beschwerden an den Extremitäten viele Arbeitsunfähigkeitstage verursachen. Gleichzeitig stellt sich für Betriebsärzte die Frage, ob bezahlbare Wärmekameras für Reihenuntersuchungen bereits ausreichen.
 
-Jeder biologische Körper mit einer absoluten Temperatur $T > 0\,\text{K}$ emittiert elektromagnetische Wärmestrahlung. Das **Stefan-Boltzmann-Gesetz** [9, 10] beschreibt die flächenbezogene spezifische Ausstrahlung $M$ eines realen Körpers:
-
-$$M(T) = \varepsilon \cdot \sigma \cdot T^4 \quad \left[\frac{\text{W}}{\text{m}^2}\right]$$
-
-Hierbei bezeichnet $\sigma = 5{,}670374 \times 10^{-8}\,\text{W}\,\text{m}^{-2}\,\text{K}^{-4}$ die Stefan-Boltzmann-Konstante. Für unbedeckte menschliche Haut liegt der spektrale Emissionsgrad im Langwellen-Infrarotbereich ($8\text{--}14\,\mu\text{m}$) hochgradig stabil bei $\varepsilon \approx 0{,}98 \pm 0{,}01$ [12b, 13], was präzise, berührungslose Oberflächen-Temperaturmessungen ermöglicht.
-
-### 2.2 Wärmetransport im Gewebe (Pennes Bioheat Equation)
-
-Warum unterscheidet sich eine akute Gewebeentzündung thermisch grundlegend von einer oberflächennahen Vene? Die Antwort liefert die **Pennes-Bioheat-Gleichung** (1948) [15b]:
-
-$$\rho \, c \, \frac{\partial T}{\partial t} = \nabla \cdot (k \, \nabla T) + \omega_b \, \rho_b \, c_b \, (T_a - T) + q_m$$
-
-* $\nabla \cdot (k \, \nabla T)$ beschreibt die isotrope **Wärmeleitung** (Konduktion) im Gewebe.
-* $\omega_b \, \rho_b \, c_b \, (T_a - T)$ modelliert den konvektiven Wärmeaustausch über die **Mikrozirkulation / Perfusion** ($\omega_b$).
-* $q_m$ repräsentiert die **metabolische Wärmeproduktion**, die bei bakterieller Besiedlung oder leukozytärer Entzündungsreaktion lokal stark ansteigt.
-
-Durch erhöhte metabolische Aktivität ($q_m$) und inflammatorische Hyperämie entsteht um einen fokalen Entzündungsherd (z. B. am Hallux oder einem Ulcus) ein charakteristischer, radiär abfallender **perifokaler Wärmediffusions-Halo** mit stark negativem zweidimensionalem Laplace-Operator ($\nabla^2 T \ll 0$). Eine Krampfader (Varize) hingegen folgt als tubuläre Wärmequelle primär der linienförmigen Gefäßgeometrie ohne zirkulären Diffusionskranz.
-
-### 2.3 Klinische Referenzkriterien (Armstrong / IWGDF / Taylor & Palmer)
-
-In einer wegweisenden randomisierten Studie wiesen **Armstrong et al. (2007)** [8] sowie **Lavery et al. (2004)** [7] nach, dass ein kontralateraler Temperaturunterschied von $\Delta T \ge 2{,}2\,\text{K}$ ($4\,^\circ\text{F}$) zwischen anatomisch korrespondierenden Arealen beider Füße eine drohende Gewebsulzeration Tage bis Wochen vor klinischer Sichtbarkeit vorhersagt. Die **IWGDF-Leitlinien (2023 Update)** [6] empfehlen das thermische Monitoring ausdrücklich zur Sekundärprävention. Ergänzend integriert IGNITE die sechs **Angiosom-Territorien des Fußes nach Taylor & Palmer (1987)** [20], um Perfusionsdefizite (z. B. *Arteria plantaris medialis* vs. *lateralis*) direkt den betroffenen Gefäßversorgungsgebieten zuzuordnen.
+Ziel der Arbeit ist ein offline lauffähiges Auswertungsprogramm (**IGNITE**), das solche Thermogramme unter `0,5 s` verlässlich auswertet. Dafür werden drei Fragen geprüft:
+* Trennt die Kombination aus White-Top-Hat, MAD-Statistik und Gefäßfilter lokale Entzündungen sicherer vom Hintergrund als eine globale Otsu-Schwelle ($p < 0{,}01$)?
+* Bleibt die 42-stufige Berechnung dank `AVX2` ohne Grafikkarte über alle drei Kameraauflösungen (`320×240` bis `1440×1080 px`) im Schnitt unter `500 ms`?
+* Lassen sich über direkte 16-Bit-Rohdaten alle drei Kameraklassen mit unter `1,0 K` Abweichung vergleichen und reale Effekte wie ein Kälte-Wassertest oder abschirmende Verbände und Strümpfe sauber erfassen?
 
 ---
 
-## 3. Polyglotte Multi-Tier-Systemarchitektur (Version 12.3.4.81)
+## 2. Grundlagen, Materialien und Methoden
 
-Um höchste Rechenleistung auf Standard-Betriebsrechnern ohne Cloud-Zwang mit ärztlicher Bedienerfreundlichkeit zu verbinden, ist IGNITE in fünf strikt getrennte Schichten gegliedert:
+### 2.1 Infrarot-Radiometrie, 16-Bit-FLIR-FFF-Dekodierung und spektrale Kalibrierung
+Über das Stefan-Boltzmann-Gesetz $M(T) = \varepsilon \cdot \sigma \cdot T^4$ ($\varepsilon \approx 0{,}98$ für unbedeckte Haut im LWIR-Band `8–14 µm`) kompensiert die Workstation abweichende Emissionsgrade und reflektierte Umgebungstemperatur $T_{\text{refl}}$ radiometrisch. Um Falschfarben- und Farbbalken-Artefakte auszuschließen, dekodiert das Auswertewerkzeug bei allen Praxisaufnahmen die binär eingebetteten FLIR-`APP1`-Segmente (`FFF`) samt `CameraInfo`-Planck-Konstanten ($R_1, B, F, O, R_2$). Die effektive Detektorwellenlänge $\lambda_{\text{eff}} \approx 14387{,}77\,\mu\text{m}\cdot\text{K}/B$ belegt die unterschiedlichen Spektralbänder: `FLIR Edge Pro` (`10,18 µm`, LWIR), `FLIR T1020` (`9,98 µm`, HD-LWIR) und `FLIR GF346` (`4,60 µm`, gekühlt MWIR). Für die Pipeline-Vergleiche werden alle 16-Bit-Temperaturfelder linear von `[20,0 °C, 38,0 °C]` auf 8-Bit-Graustufen (`14,17 LSB/K`) abgebildet.
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ TIER 1a: C# .NET 10 / WPF Klinische Workstation (`desktop/`)                 │
-│  • Dual-Viewport (CanvasOriginal / CanvasResult) + synchrones Fadenkreuz     │
-│  • Curtain-Wipe Slider, 4-Kategorien Inspector (18 Spezial-Tabs)             │
-│  • Orthopädisches 3-Punkt Goniometer (Hallux Valgus Winkel HVA/IMA)          │
-│  • 6 Taylor-Palmer Angiosome, Pennes 7-Tage Prädiktion, IWGDF-Arztbrief      │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 1b: Go Wails v2 Native Workstation (`desktop-go/`)                      │
-│  • Embedded HTML5/CSS3/JS PACS-Frontend + Zero-Copy Go-Kern-Bindung          │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 2: Go 1.24+ Deterministische Bildverarbeitungspipeline (`core/`)        │
-│  • 42-Stufen-Orchestrierung (`core/pkg/pipeline/pipeline.go`)                │
-│  • Otsu + 2-Pass Chamfer-L2, Frangi-Hesse, O(N) MAD-Statistik, 3D-Korrektur  │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 3: x86_64 AVX2 / FMA SIMD Assembler (`core/pkg/morphology/*.s`, Plan 9) │
-│  • minVectorAVX2, maxVectorAVX2, subVectorAVX2 (VPSUBUSB), absDiffVectorAVX2 │
-│  • thresholdMaskAVX2, fmaVectorFloat32AVX2 (256-Bit YMM, 32 Pixel/Takt)      │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 4: Embedded Lua 5.1 Regel-Engine (`rules/armstrong_criteria.lua`)       │
-│  • Anpassbare medizinische Grenzwerte via GopherLua ohne Neukompilierung    │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 5: SQLite Audit-Trail & DSGVO-Schutz (`desktop/ignite_medical.db`)      │
-│  • Pseudonymisierung (`ANON-<hash>`), SHA-256 Hash-Kette nach DSGVO Art. 30  │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
+### 2.2 Biophysikalischer Wärmetransport und deterministische Bildverarbeitung
+Gemäß Pennes-Bioheat-Gleichung bilden fokale Entzündungen einen radialen Diffusionskranz ($\nabla^2 T \ll 0$), während Varizen entlang linearer Achsen erwärmen. Nach Armstrong et al. und IWGDF gilt $\Delta T \ge 2{,}2\,\text{K}$ als Warnschwelle; Gefäßterritorien orientieren sich an Taylor & Palmer. Algorithmisch kombiniert IGNITE Otsu-Binarisierung, 2-Pass-Chamfer-$L_2$-Erosion, White-Top-Hat, Hampel-MAD ($O(N)$-Histogramm) und Frangi-Hesse-Eigenwertfilterung unter DIN EN ISO 13485, IEC 62366-1 und DSGVO Art. 9, 25 & 30.
 
-### 3.1 Ergonomische PACS-Benutzeroberfläche für Werksärzte
+### 2.3 Systemarchitektur, 42-Stufen-Go/AVX2-Kern und C#-Workstation
+![5-Schichten-Systemarchitektur](images/jufo_architektur_5tier_v5.png)
+![42-Stufen-Pipeline kompakt](images/jufo_pipeline_kompakt_8stufen.png)
+![Workstation Multi-ROI & Stefan-Boltzmann-Kalibrierung](images/jufo_workstation_roi_kalibrierung.png)
 
-In der C#-.NET-10-WPF-Workstation (`desktop/MainWindow.xaml.cs`) unterstützen medizinische Werkzeuge die unmittelbare Befundung:
-* **Synchronisierter Dual-Viewport & Curtain Wipe:** `CanvasOriginal` und `CanvasResult` spiegeln jedes Fadenkreuz (`UpdateSynchronizedCrosshair`) pixelgenau, während ein Vorhang-Schieberegler (`CanvasCurtain`) Rohbild und KI-freies Befundoverlay stufenlos überblendet.
-* **4-Kategorien-Inspector:** Die 18 spezialisierten Analyse-Module sind semantisch in *Diagnose* (`TabHotspots`, `TabReport`, `TabPrediction`, `TabSymmetry`), *Anatomie* (`TabAnatomy`, `TabAngiosomes`, `TabBiomechanics`, `Tab3DReconstruction`), *Signale* (`TabVascular`, `TabHistogram`, `TabProfile`, `TabProbes`, `TabPerfusion`, `TabIsotherms`) und *System* (`TabParams`, `TabStages`, `TabLua`, `TabAudit`) gegliedert.
-* **Orthopädisches 3-Punkt-Goniometer (`OrthopedicGoniometerService`):** Direkte Vermessung von Hallux-Valgus-Winkel (HVA) und Intermetatarsalwinkel (IMA) im Kontext von Fehlbelastungen durch enges Sicherheitsschuhwerk.
+### 2.4 Versuchsaufbau, Testkollektive und Datenschutzprotokoll
+1. **Vorfuß-Testreihe (`n = 21`) & Ground-Truth (`n = 9`):** `1440×1080 px` (`test-data/bild (1..21).jpeg`), Auswertung mittels Dice, IoU, Sensitivität, Präzision und gepaartem Wilcoxon-Test.
+2. **Klinische Praxiskohorte I (30.10.2026, `FLIR Edge Pro`):** `n = 12` anonymisierte Patienten (`118` Dateien: `92` FLIR-Thermogramme, davon `91` FFF-auswertbar, `23` Duplex-Ultraschallbilder, `3` Videos) aus dem Venenzentrum Pforzheim (Dr. med. Thomas Weiler).
+3. **Multi-Kamera- & Provokationskohorte II (02.12.2026, `FLIR T1020` & `FLIR GF346`):** `95` Aufnahmen (`48` IR + `47` DC) in Zusammenarbeit mit dem Venenzentrum Pforzheim (Dr. med. Thomas Weiler) und einem Vertriebsrepräsentanten für Teledyne-FLIR-Industriethermografie (`M2-P01` bis `M2-P06`, `M2-MACRO-PALM`, Testaufnahmen). Alle 5 Gesichts- und 4 Becken-/Gesäßaufnahmen sind gesperrt; sichtbare Extremitäten und Handregionen werden anatomisch eng zugeschnitten sowie datenschutzkonform pseudonymisiert dargestellt.
+4. **Automatisierte Workstation-Verifikation:** Go-Tests und `20` C#-Assertions gegen die Release-Workstation inkl. 4-s-Live-Starttest.
 
 ---
 
-## 4. Die 42-stufige deterministische Bildverarbeitungspipeline
+## 3. Ergebnisse
 
-Um eine vollständige, rückverfolgbare Dokumentation zu gewährleisten, unterteilt IGNITE die Auswertung in vier exakt definierte Phasen zu insgesamt **42 Stufen**:
+### 3.1 Erkennungsleistung auf Vorfuß-Thermogrammen, Laufzeit & Workstation-Tests
+* **21 / 21 (100 %)** erkannte Vorfuß-Entzündungen als `INFLAMMATION` (`CRITICAL`); auf `n = 9` Ground-Truth-Masken `Mean Dice = 0,5199`, `Mean IoU = 0,3536`, `Mean Sensitivity = 0,4027`, `Mean Precision = 80,78 %` (vs. `0,0043` Otsu-Baseline, Wilcoxon $p = 0{,}0046$).
+* Mittlere Rechenzeit auf `1440×1080 px`: **`248,1 ms`** (`179,9 ms` im 2D-Pfad, davon `31,2 ms` AVX2-Morphologie; 3D-Rekonstruktion `+307,0 ms`).
+* **20 / 20** bestandene C#-Assertions (`Multi-ROI` `5/5`, `Geometrie` `3/3`, `Mirror-ROI` `2/2`, `5-Zonen-Symmetrie` `2/2`, `SQLite & SHA-256` `4/4`, `3D-XYZ & XSS-freies Headless-PDF 86,7 KB` `4/4`).
 
-* **Phase I (Stufen 1–10) — Sensorkalibrierung & Gewebesegmentierung:** Nach Bad-Pixel-Interpolation und kantenerhaltendem Bilateral-Filter trennt das globale **Otsu-Verfahren** [14] durch Maximierung der Inter-Klassen-Varianz den warmen Fuß vom kalten Raumhintergrund. Eine **2-Pass-Chamfer-$L_2$-Distanztransformation** [19] erodiert anschließend gezielt einen Randstreifen an der Körperkontur, da an gekrümmten Fersen und Zehenkanten wegen abfallenden Lambertianischen Abstrahlwinkels physikalische Auskühlungsartefakte entstehen.
-* **Phase II (Stufen 11–20) — Morphologischer White Top-Hat & 3D-Korrektur:** Um kleine, heiße Entzündungsherde vom langsamen physiologischen Temperaturverlauf zwischen Ferse und Knöchel zu trennen, berechnet der Kern das morphologische Öffnen (Erosion gefolgt von Dilation mit kreisförmigem Strukturelement $B$) und subtrahiert es vom kalibrierten Bild [17]:
+![Ground-Truth-Auswertung](images/jufo_gt_validation_9bilder.png)
+![Hallux-Detektion vs. Ground-Truth](images/testdaten_hallux_entzuendung_grid.png)
+![42-Stufen-Laufzeitprofil](images/jufo_42stufen_laufzeitprofil.png)
 
-$$\text{WTH}(I) = I - (I \circ B) = I - \delta_B(\varepsilon_B(I))$$
+### 3.2 Klinische Facharzt-Kohorte I (30.10.2026, `n = 12` Patienten)
+![Klinische Kohorte I](images/jufo_klinische_studie_12patienten.png)
 
-* **Phase III (Stufen 21–30) — Robuste Hampel-MAD-Anomaliedetektion:** Statt des ausreißerempfindlichen arithmetischen Mittelwerts berechnet IGNITE über ein 256-Bucket-Histogramm exakt in $O(N)$ den Median sowie die **Median Absolute Deviation (MAD)** [15, 18]:
+### 3.3 3-Klassen-Kamerabenchmark über 139 reale 16-Bit-FFF-Thermogramme
 
-$$\text{MAD}(X) = \text{median}\!\left(|x_i - \text{median}(X)|\right), \qquad \tau = \text{median}(X) + k \cdot 1{,}4826 \cdot \text{MAD}(X)$$
+| Messgröße | `FLIR Edge Pro` (30.10.) | `FLIR T1020` (02.12.) | `FLIR GF346` (02.12.) |
+| :--- | :---: | :---: | :---: |
+| Detektortyp | Ungekühlt LWIR (`10,18 µm`) | Ungekühlt LWIR (`9,98 µm`) | Gekühlt MWIR (`4,60 µm`) |
+| Anzahl / Auflösung | `91` / `640×480` (`0,31 MP`) | `17` / `1024×768` (`0,79 MP`) | `31` / `320×240` (`0,08 MP`) |
+| Go/AVX2 2D (Mittel / Med.) | `104,7` / `89,3 ms` | `239,4` / `208,6 ms` | `24,0` / `22,1 ms` |
+| Go/AVX2 + 3D-Mesh (`n=5`) | `122,31 ms` | `300,13 ms` | `29,94 ms` |
+| Rauschboden $\sigma_{\text{skin}}$ | `5,6 mK` | `4,4 mK` | `28,4 mK` |
+| Kantensteilheit P95 $\|\nabla T\|$ | `0,283 K/px` | `0,279 K/px` | `0,600 K/px` |
+| Frangi-Gefäßfläche | `68,03 %` | `74,86 %` | `57,30 %` |
+| Kontrast $\Delta T_{\text{max-med}}$ | `3,96 K` | `4,36 K` | `4,00 K` |
+| Bestätigte Hotspots | `22,0 %` (`0,24`/Bild) | `35,3 %` (`0,47`/Bild) | `0,0 %` (Plateau) |
 
-Der Konsistenzfaktor $c = 1{,}4826 = 1/\Phi^{-1}(0{,}75)$ stellt die Äquivalenz zur Standardabweichung unter Normalverteilung her, bleibt jedoch bis zu einem *Breakdown Point* von 50 % immun gegen extreme Ulkus-Spitzenwerte.
+![3-Klassen-Kamerabenchmark](images/jufo_3kamera_sensor_benchmark.png)
 
-* **Phase IV (Stufen 31–42) — Multiskalige Frangi-Gefäßtrennung & Lua-5.1-Triage:** Die 2D-Hesse-Matrix $\mathcal{H} = \begin{bmatrix} I_{xx} & I_{xy} \\ I_{xy} & I_{yy} \end{bmatrix}$ liefert die Eigenwerte $|\lambda_1| \le |\lambda_2|$ zur Berechnung des **Frangi-Vesselness-Maßes** [16]. Langgestreckte, anisotrope Strukturen ($|\lambda_1| \ll |\lambda_2|$) werden als Blutgefäß (`VEIN`) klassifiziert; kompakte, radiär diffundierende Fokusherde hingegen prüfen die Lua-Regeln gegen Armstrong-Asymmetrie, Top-Hat-Prominenz, perifokalen Halo und Tiefenfokus-Krümmung.
+Über `15` zeitlich gepaarte Aufnahmen ($\Delta t \le 120\,\text{s}$) zwischen `T1020` und `GF346` beträgt die Korrelation $r(T_{\max}) = 0{,}8510$ ($\text{MAE} = 0{,}888\,\text{K}$, $\text{Bias} = +0{,}839\,\text{K}$); bei engem Ausschnitt liegt die Abweichung unter `0,1 K` (`M2-P01`: `+0,03 K`; `M2-P03`: `-0,07 K`).
 
-### 4.1 Visueller Durchlauf der Pipeline-Stufen (PAP Stage 0 bis Stage 7)
+### 3.4 Hand-Kälteprovokation (`M2-P01`), Bein-Venen & perioperativer Verlauf (`M2-P03` bis `M2-P06`)
+* **`M2-P01` (Kälte-Wassertest bei Schmerzen am rechten Zeigefinger):** In der senkrechten palmaren Baseline (`08:59`) liegt der rechte Zeigefinger mit `31,97 °C` (`T1020`) bzw. `31,35 °C` (`GF346`) um `+4,67 K` bzw. `+5,82 K` über der linken Kontrolle (`27,30 °C` / `25,53 °C`). Nach Benetzung (`09:01–09:02`) fallen beide Finger auf `25,16` vs. `23,06 °C` (`+2,10 K`, `T1020`) bzw. `25,79` vs. `22,41 °C` (`+3,38 K`, `GF346`) und behalten 2 min später (`09:03–09:04`) eine Seitendifferenz von `+2,69 K` (`25,24` vs. `22,55 °C`, `T1020`) bzw. `+3,09 K` (`26,52` vs. `23,43 °C`, `GF346`; Tropfenminima bis `16,8–18,6 °C`) bei symmetrischen Handmitten in `FLIR5036` (`29,45` vs. `29,55 °C`, `-0,10 K`).
+* **`M2-P03` bis `M2-P06` & `M2-MACRO-PALM`:** Bei `M2-P03` (leichte Krampfadern) messen `T1020` (`34,39 °C`) und `GF346` (`34,67 °C`) übereinstimmend bei `79,4 %` Frangi-Gefäßabdeckung. Bei derselben Person im perioperativen Verlauf (`M2-P05` `10:41` vs. `M2-P06` `11:42–11:46`) steigt der Seitenkontrast $\Delta T_{P95}$ zwischen gerötetem, hautmarkiertem Bein (`34,56 °C` max) und bestrumpftem Gegenbein auf `1,78 K` (`IR_0245`). `M2-MACRO-PALM` (`IR_0221`) löst Palmarlinien bis `35,49 °C` auf.
 
-![Pipeline-Stufen 0 bis 3: Rohbild, Gewebemaske, 3D-Tiefenkarte und Kantenkorrektur](images/pap_stage0_raw_thermal.png)
-
-*Abbildung 4a (Stufe 0): Kalibriertes LWIR-Ausgangsthermogramm beider Fußsohlen.*
-
-![Gewebemaske nach Otsu-Schwellwertbildung](images/pap_stage1_body_mask.png)
-
-*Abbildung 4b (Stufe 1): Otsu-Binarisierung zur Maskierung der plantaren Gewebefläche.*
-
-![Chamfer-L2 Distanzkarte für 3D-Randwinkelkorrektur](images/pap_stage2_3d_depth_map.png)
-
-*Abbildung 4c (Stufe 2): Chamfer-$L_2$-Distanzfeld zur Unterdrückung von Rand-Emissivitätsfehlern.*
-
-![3D-korrigiertes Thermogramm](images/pap_stage3_corrected_thermal.png)
-
-*Abbildung 4d (Stufe 3): Lambertian-korrigiertes Temperaturfeld ohne Konturartefakte.*
-
-![Morphologische Top-Hat Differenzkarte](images/pap_stage4_tophat_diff.png)
-
-*Abbildung 4e (Stufe 4): White-Top-Hat-Differenz isoliert den fokalen Entzündungsherd vom Gradienten.*
-
-![Binäre MAD-Hotspot-Maske](images/pap_stage5_hotspot_mask.png)
-
-*Abbildung 4f (Stufe 5): Hampel-MAD-Schwellwert ($k=3{,}0$) markiert ausschließlich signifikante Hotspots.*
-
-![Multiskaliger Frangi-Gefäßbaum](images/pap_stage6_vascular_tree.png)
-
-*Abbildung 4g (Stufe 6): Frangi-Hesse-Eigenwertfilterung extrahiert das physiologische Gefäßnetz.*
-
-![Finaler Diagnose-Overlay mit markiertem Entzündungsherd](images/pap_stage7_final_diagnosis_overlay.png)
-
-*Abbildung 4h (Stufe 7): Klinischer Ziel-Overlay mit exakter Begrenzungsbox und Befund-Triage.*
-
-### 4.2 Mathematische Erklärskizzen der Kernverfahren
-
-![Prinzip des morphologischen White Top-Hat Filters](images/skizze_tophat_prinzip.png)
-
-*Abbildung 5: Wirkprinzip des morphologischen White Top-Hat Filters zur Trennung eines schmalen Entzündungspeaks von einem breiten Wärmehintergrund.*
-
-![Vergleich von Mittelwert/Standardabweichung vs. Median/MAD bei Ausreißern](images/skizze_gauss_vs_mad.png)
-
-*Abbildung 6: Robustheit der Hampel-MAD-Statistik gegenüber heißen Ulkus-Pixeln, die klassische Gauß-Mittelwerte nach oben verzerren (Maskierungseffekt).*
-
-![Bilaterale Asymmetrie-Analyse nach Armstrong](images/skizze_asymmetrie_analyse.png)
-
-*Abbildung 7: Kontralaterale Spiegel- und Regionenanalyse zur Überprüfung des $\Delta T \ge 2{,}2\,\text{K}$-Kriteriums.*
-
-![Biophysikalisches Radial-Temperaturprofil Entzündung vs. Vene](images/arbeitswelt_entzuendungs_kreuzprofil_sigma.png)
-
-*Abbildung 8: Schematisches 1D-Kreuzprofil zwischen einem tief verankerten Entzündungsherd (breiter Pennes-Bioheat-Diffusionshalo) und einer oberflächlichen Perforansvene (steiler Gradient, kein entzündlicher Kranz).*
-
-### 4.3 Architektur-Fix v12.3.4.81: Lösung von Unterdrückungseffekten bei kalter Gegenseite & tiefen Hallux-Herden
-
-Während realer Validierungsläufe auf plantaren Hallux-Thermogrammen zeigte sich ein kritisches klinisches Problem: Bei stark ausgeprägter lokaler Hyperthermie an einem Fuß, bei dem gleichzeitig das kontralaterale Vergleichsareal oder der übrige Fuß relativ kühl ausgekühlt war, führte die globale Gewebebasislinie teilweise zu einer Unterschätzung der lokalen Umgebungsüberhöhung (*HaloDelta*), während tiefsitzende subklinische Entzündungsherde mit stark negativer Krümmung ($\nabla^2 T \le -8{,}0$) und hoher Top-Hat-Prominenz ($\ge 50\,\text{LSB}$) fälschlich als Gefäßstruktur verworfen werden konnten.
-
-In **Version 12.3.4.81** wurde dieses Problem in `core/pkg/statistics/components.go`, `core/pkg/pipeline/pipeline.go` und `rules/armstrong_criteria.lua` durch drei präzise Anpassungen behoben:
-1. **Lokale Halo-Baseline:** `haloDelta` nutzt als Referenz den kleineren Wert aus lokalem Umgebungskranz (`localSurroundMed`) und globalem Gewebemedian, sodass ein kaltes kontralaterales Bein nicht zu einer Verzerrung des lokalen Diffusionskranzes führt.
-2. **Tiefenfokus-Regel in Lua 5.1:** Kombiniert hohe Top-Hat-Prominenz (`prominence >= 50.0`) mit ausgeprägt negativer thermischer Krümmung (`laplacian <= -8.0`), um echte tiefere Gewebeentzündungen eindeutig von flachen Perforansvenen zu trennen.
-3. **Overlay- & Arbeitsverzeichnis-Synchronisation:** In `desktop/MainWindow.xaml.cs` und `desktop/Services/EngineService.cs` wird nun gezielt die Hotspot-Maske ohne Gefäß-Fehlüberlagerung dargestellt sowie das Go-Core-Arbeitsverzeichnis deterministisch aufgelöst.
-
-![Biophysikalischer Phasenraum und Lua-Entscheidungsmatrix](images/arbeitswelt_differentialdiagnose_matrix.png)
-
-*Abbildung 9: Links: Real gemessene Positionierung der Hallux-Entzündungen (`bild (1)`, `bild (11)`, `bild (17)`) im Phasenraum aus perifokalem Halo-Gradient ($\Delta T_{\text{Halo}}$) und Laplace-Krümmung ($\nabla^2 T$). Rechts: Normierte Merkmalssignatur der vier Lua-5.1-Diagnoseklassen.*
+![M2-P01 Kälte-Wassertest Zeigefinger](images/jufo_m2p01_kaeltetest_zeigefinger.png)
+![Cross-Kamera-Vergleich mit ROI-Messboxen](images/jufo_t1020_vs_gf346_highlights_zensiert.png)
+![Klinischer ROI-Atlas 02.12.2026](images/jufo_klinische_faelle_20261202_roi_atlas.png)
+![Zusammenführung der 3 Arbeitswelt-Säulen](images/jufo_arbeitswelt_3saeulen_uebersicht.png)
 
 ---
 
-## 5. Klinische Praxiserhebung: Gefäßchirurgie- & Phlebologie-Studie (n = 12 Patienten)
+## 4. Ergebnisdiskussion
 
-Um IGNITE nicht nur an theoretischen Modellen zu entwickeln, erfolgte am **30.10.2026** in Zusammenarbeit mit einer gefäßchirurgisch-phlebologischen Facharztpraxis eine systematische klinische Datenerhebung. Insgesamt wurden **12 anonymisierte Patienten** (**Patient_01 bis Patient_12**, plus Kalibrationsaufnahme `Patient_00`) dokumentiert. Der entstandene Datensatz umfasst **118 multimodale Dateien**: **92 FLIR-LWIR-Thermogramme**, **23 korrespondierende Duplex-Ultraschall-Befundbilder** sowie **3 radiometrische FLIR-Videos**.
+Die Messwerte bestätigen alle drei Forschungsfragen, zeigen aber auch klare Grenzen. Bei den Vorfuß-Aufnahmen steigt der Dice-Wert von `0,0043` auf `0,5199` (`80,78 %` Präzision, `21 / 21` erkannte Entzündungen). Dass die Sensitivität bei `0,4027` liegt, ist durch den strengen Schwellwert gewollt, um Fehlalarme am Arbeitsplatz zu vermeiden. In Stufe~41 (Unterdrückung flacher Wärmepolster) zeigt sich bei der kleineren `GF346`-Auflösung (`320×240 px`) und fester `18 K`-Skala allerdings eine Grenze: Breite Venenerwärmungen ohne spitzen Kern werden komplett herausgefiltert (`0 %` Hotspots), weshalb der `KernelFactor` künftig an die Pixelauflösung angepasst werden muss.
 
-### 5.1 Vollständige Kohorten-Übersicht (P01–P12)
-
-| ID | Zeit (30.10.2026) | Modalitäten | ICD-10 | Klinischer Befund & gemessene FLIR-Temperaturen | Schlüsselerkenntnis für Arbeitswelt & Algorithmus |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **P01** | 08:28–08:31 | 3 US, 7 FLIR | `I83.9` | **VSM-Ektasie links (3 cm):** Varize **32,4 °C** vs. Referenz **28,6 °C** ($+3{,}8\,\text{K}$). | Lineare venöse Wärmestraße erfordert Frangi-Filterung zur Abgrenzung von Ulzera. |
-| **P02** | 08:34–08:36 | 14 FLIR | `Z48.0 / I83.0 / L97` | **Ulcus cruris Tag 1 post-OP:** Wundareal **35,5–36,6 °C** (Spot **36,1 °C**) vs. Gegenseite **25,9–27,8 °C** (max. **$\Delta T = +9{,}6\,\text{K}$**). | Hochsignifikanter Entzündungs-/Heilungsgradient belegt Trennschärfe der Armstrong-Metrik. |
-| **P03** | 08:46–08:48 | 3 US, 7 FLIR | `I83.9` | **Stamm-/Astvarikose (CVI I–II):** **31,3 °C** (Spot **30,2 °C** vs. **27,3 °C**; Raumhintergrund **22,5 °C**). | Breite venöse Erwärmung entlang der Vena saphena ohne punktuellen Nekrose-Peak. |
-| **P04** | 08:50–08:57 | 6 US, 6 FLIR, 1 Vid | `Z48.0 / I83.0 / L97` | **Ulcus cruris post-OP:** Wundregion **31,8–33,3 °C** vs. Umgebung **27,7–28,3 °C**. | Stabile Abgrenzung durch Top-Hat gegenüber physiologischem Bein-Gradienten. |
-| **P05** | 09:00–09:03 | 7 US, 5 FLIR | `Z48.0 / I83.0 / L97` | **Ulcus cruris Wade post-OP:** Fokus **32,1 °C** (**31,7 °C**) vs. Referenz **27,5 °C** (Hintergrund **23,7 °C**). | Bestätigt robuste Otsu-Vordergrundtrennung bei kühler Klinikumgebung. |
-| **P06** | 09:06–09:10 | 4 US, 9 FLIR, 1 Vid | `Z09.0 / Z48.0` | **Venen-OP Kontrolle:** Multimodale Verlaufsserie mit Duplex & Video. | Validiert dynamische Verlaufsbeobachtung in Video-/Serienaufnahmen. |
-| **P07** | 09:21–09:22 | 6 FLIR | `Z09.0` | **Reizloser Verlauf nach Thermoablation:** Homogen **31,9–33,1 °C**. | Kalibrationsbasis für unauffällige, reizlose Heilungsverläufe (`NORMAL`). |
-| **P08** | 09:36–09:37 | 8 FLIR | `I83.9` | **Chronische Parva-Varikose (dorsale Wade):** Venenstrang **33,0 °C** vs. gesunde Haut **28,0–28,4 °C**. | Klassischer Frangi-Gefäßbefund: hohe Temperaturdifferenz, aber tubuläre Morphologie. |
-| **P09** | 09:56–09:57 | 3 FLIR, 1 Vid | `Z48.0` | **Wundkontrolle Miniphlebektomie/Steri-Strips:** Verband **27,9 °C** vs. unbedeckte Haut **31,2 °C** ($\Delta T = -3{,}3\,\text{K}$). | **Kritisches Ergebnis:** Verbandsmaterial erzeugt thermische Abschirmung — darf nicht als Ischämie fehlgedeutet werden! |
-| **P10** | 11:36–11:37 | 6 FLIR | `I83.9` | **Retikuläre Varikosis / Besenreiser:** Gefäßnetz **30,3–31,2 °C** vs. **24,7–27,1 °C**. | Präventiv relevant für stehende Arbeitskräfte in Frühstadien venöser Stauung. |
-| **P11** | 12:14–12:16 | 11 FLIR | `I87.2` | **CVI unter Kompressionsstrumpf:** Symmetrisch **30,1–32,3 °C** (Spot **29,3 °C**). | Nachweis gleichmäßiger Temperaturverteilung unter medizinischer Kompressionstherapie. |
-| **P12** | 12:30–12:36 | 9 FLIR | `Z09.0 / Z48.0` | **Tag 1 nach EVLT Laser-OP:** Leisten-/Stammbereich **33,0–35,0 °C** (Spot **37,2 °C** vs. distal **31,6 °C**). | Thermischer Nachweis erfolgreicher endovenöser Laserablation entlang des Venenverlaufs. |
-
-![Klinische Kohortenanalyse über alle 12 Facharzt-Patienten und Modalitätenverteilung](images/arbeitswelt_arzt_kohorte_12_patienten.png)
-
-*Abbildung 10: Temperaturverteilung (Zielregion vs. Referenz) der zwölf untersuchten Facharzt-Patienten (`Patient_01–12`) sowie Zusammensetzung des 118 Dateien umfassenden klinischen Datensatzes (FLIR, Duplex-Ultraschall, Video).*
-
-### 5.2 Anonymisierte Fallbeispiele aus der Gefäßchirurgie (DSGVO Art. 9)
-
-Alle dargestellten Thermogramme wurden gemäß `BilderArzt/SICHERHEITSERKLAERUNG_DATENSCHUTZ.md` strikt nach **DSGVO Art. 9 & Art. 25** sowie **§ 203 StGB** pseudonymisiert, zeigen ausschließlich Ausschnitte der unteren Extremitäten ohne Gesichter oder Klarnamen und werden lokal isoliert gespeichert:
-
-![Anonymisierte klinische Thermogramme der Facharzt-Kohorte (P02, P03, P08, P09, P10, P11)](../BilderArzt/arzt_klinische_fallstudien_grid.png)
-
-*Abbildung 11: Ausgewählte klinische FLIR-Thermogramme aus der gefäßchirurgischen Praxis: akutes post-OP Ulcus (`P02`, $+9{,}6\,\text{K}$), ausgeprägte Stamm- und Parva-Varikosen (`P03`, `P08`, `P10`), Steri-Strip-Abschirmungsartefakt (`P09`, $-3{,}3\,\text{K}$) sowie symmetrische Perfusionsverteilung unter Kompression (`P11`).*
-
-Die direkte ärztliche Zusammenarbeit offenbarte drei für den Arbeitseinsatz maßgebliche Differentialdiagnosen:
-1. **Verband- & Sockenschutzartefakt (`P09`):** Bereits ein dünner Steri-Strip- oder Pflasterstreifen senkt die gemessene Strahlungstemperatur um **$-3{,}3\,\text{K}$**. Im betrieblichen Screening müssen Socken, Verbände und Sicherheitsschuhe daher strikt vor dem Scan entfernt werden.
-2. **Varikose vs. plantare Druckentzündung (`P01, P03, P08`):** Obwohl venöse Ektasien Temperaturdifferenzen deutlich oberhalb der Armstrong-Schwelle ($\Delta T > 2{,}2\,\text{K}$) zeigen können, unterscheiden Frangi-Hesse-Eigenwerte und Halo-Geometrie sie präzise von runden Weichteilinfektionen.
-3. **Reizlose Heilung unter Kompression (`P11`):** Medizinische Kompressionsstrümpfe — ein wesentliches Hilfsmittel für Pflege- und Verkaufspersonal — homogenisieren das thermische Feld ($30{,}1\text{--}32{,}3\,^\circ\text{C}$).
+Bei der Rechengeschwindigkeit liegen alle Kameras ohne Grafikkarte sicher unter einer halben Sekunde (`24,0–239,4 ms`). Überraschend ist der Vergleich im Praxisnutzen: Durch interne Hochskalierung rauscht die kleine `Edge Pro` mit `5,6 mK` kaum mehr als die teure `T1020` (`4,4 mK`), während die ungeglättete `GF346` zwar schärfere Kanten (`0,600 K/px`), aber auch mehr Pixelrauschen (`28,4 mK`) besitzt. Für normale Vorsorgeuntersuchungen im Betrieb genügt also bereits eine günstige LWIR-Kamera. Schließlich belegen Verbände (`-3,3 K`), Füßlinge und Strümpfe, dass Textilien vor jeder Messung abgelegt werden müssen. Beim Kälte-Wassertest (`M2-P01`) und bei `M2-P05/M2-P06` misst IGNITE die Temperaturunterschiede zuverlässig, die eigentliche ärztliche Diagnose bleibt aber Aufgabe des Facharztes.
 
 ---
 
-## 6. Empirische Software-Validierung & Performance-Benchmarks
+## 5. Zusammenfassung und Ausblick
 
-### 6.1 Erkennungsleistung auf realen Hallux- & Vorfuß-Entzündungsbildern
-
-Nach Implementierung des Hallux- & Tiefenfokus-Modells (v12.3.4.81) wurde der produktive Go-Core (`core/ignite-core.exe`) gegen sämtliche **21 realen kalibrierten Testthermogramme** (`test-data/bild (1..21).jpeg`, Auflösung $1440 \times 1080\,\text{px}$) sowie die `n = 9` pixelgenau manuell annotierten Ground-Truth-Masken (`test-data/ground_truth/`) getestet:
-
-* **Klinische Detektionsrate (n = 21):** In **21 von 21 Aufnahmen (100 %)** klassifizierte IGNITE den Pathologie-Fokus als **`CRITICAL` / `INFLAMMATION`** mit typischem Risiko-Score **9,5 / 10** und einer Konfidenz von **96 %**.
-* **Segmentierungsgenauigkeit auf annotierten Ground-Truth-Masken (n = 9, `TestGroundTruthValidation`):**
-  * **Mean Precision:** **80,78 %** (Einzelbilder wie `bild (11).jpeg`: **92,94 %**, `bild (17).jpeg`: **100,00 %**).
-  * **Mean Dice-Koeffizient:** **0,5199** (Spanne bis **0,6269** bei `bild (13).jpeg`; beachten Sie, dass konservative Kernsegmentierung bewusst Falsch-Positive außerhalb des Entzündungszentrums vermeidet, weshalb die Precision über 80 % liegt).
-  * **Mean IoU:** **0,3536** | **Mean Sensitivity (Pixel-Überlappung):** **0,4027**.
-* **Vergleich mit naivem Otsu-Schwellwert (historische Baseline, `docs/validation/validation_report.json`):** Während ein simples globales Otsu-Schwellwertverfahren bei plantarer Thermografie große Teile des gesamten gesunden warmen Fußrückens als „Hotspot“ fehlmarkiert (Baseline Mean Dice $= 0{,}0043$), erzielt die White-Top-Hat + MAD-Pipeline eine hochsignifikante Verbesserung (**Wilcoxon-Vorzeichen-Rang-Test: $p = 0{,}0046$**, mittlere Dice-Steigerung $+0{,}3209$ in der Python/Rust-Referenzsuite).
-
-![Empirische Hallux- und Ulkus-Validierung auf realen Testdaten mit Ground-Truth und Go-Core Telemetrie](images/testdaten_hallux_entzuendung_grid.png)
-
-*Abbildung 12: Reale Go-Core-v12.3.4.81-Detektion (Spalte 1, cyanfarbene Begrenzungsbox & Fadenkreuz), ärztliche Ground-Truth-Maske (Spalte 2) und deterministische Telemetrie inkl. Detail-Zoom (Spalte 3) für `bild (1)`, `bild (11)` und `bild (17)`.*
-
-| Testdatensatz ($1440 \times 1080$) | Max-Wert (LSB) | Kontralat. $\Delta T$ (LSB) | Top-Hat Prominenz | Laplace $\nabla^2 T$ | Halo $\Delta T$ | Fläche (px) | Pixel-Precision | Dice-Score | Klassifikation |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`bild (1).jpeg`** | 234 | 49,0 | 73,0 | $-17{,}0$ | $+12{,}2$ | 6.332 | — | 0,5451 | `INFLAMMATION` (CRITICAL) |
-| **`bild (11).jpeg`** | 224 | 85,0 | 71,0 | $-11{,}0$ | $+38{,}6$ | 5.102 | 92,94 % | 0,4502 | `INFLAMMATION` (CRITICAL) |
-| **`bild (13).jpeg`** | — | — | — | — | — | — | — | 0,6269 | `INFLAMMATION` (CRITICAL) |
-| **`bild (17).jpeg`** | 231 | 71,0 | 95,0 | $-8{,}0$ | $+45{,}0$ | 4.147 | 100,00 % | 0,4284 | `INFLAMMATION` (CRITICAL) |
-| **Gesamt-Suite (`n=21` / `n=9` GT)** | — | **21/21 $\ge$ Schwelle** | — | **Alle erkannt** | — | — | **80,78 %** (Mean) | **0,5199** (Mean) | **21 / 21 INFLAMMATION** |
-
-*Tabelle 1: Reale Go-Core v12.3.4.81 Validierungsmesswerte auf den kalibrierten Testbildern (`test-data/bild (1..21).jpeg` sowie `TestGroundTruthValidation`).*
-
-### 6.2 Rechenzeit, AVX2-Beschleunigung & Software-Qualitätssicherung
-
-Im produktiven CLI-Einzellauf (`core/ignite-core.exe -mode=cli`) benötigt die vollständige 42-stufige Analyse eines hochauflösenden $1440 \times 1080$-Pixel-Thermogramms inklusive JPEG-Dekodierung, Otsu-Maskierung, Chamfer-$L_2$, Top-Hat, Frangi-Gefäßfilter, 3D-Rekonstruktion und Lua-Auswertung rund **485 ms** auf einem Standard-Notebook ohne dedizierte GPU. Ermöglicht wird dies durch sechs handgeschriebene **x86_64 AVX2/FMA Assembler-Routinen** (`core/pkg/morphology/*.s`), die 32 Bytes pro Taktzyklus mittels `VPMINUB`, `VPMAXUB` und `VPSUBUSB` verarbeiten.
-
-Alle Systemschichten sind automatisiert durch Unit- und Integrationstests abgesichert (`core`: `go test -count=1 ./pkg/...`; `desktop`: Release-Build `dotnet build -c Release` mit 0 Fehlern/0 Warnungen; Python-Testsuite: `pytest` mit 78 bestandenen Tests).
-
-![Modellhafte ROC-AUC-Kurve und Sensitivitäts-/Spezifitätsprofil](images/arbeitswelt_roc_auc_kurve.png)
-
-*Abbildung 13: Modellierte ROC-Kurve zur Trennschärfe der mehrstufigen Entscheidungslogik (Top-Hat + MAD + Armstrong $\Delta T \ge 2{,}2\,\text{K}$) im Vergleich zu Schwellwert-Einzelkriterien (Illustration).*
-
-![Synthetisches Bland-Altman-Diagramm zur Übereinstimmung von Go-AVX2-Kern und Referenz](images/arbeitswelt_bland_altman_vergleich.png)
-
-*Abbildung 14: Bland-Altman-Übereinstimmungsanalyse (synthetische Verifikation) der Temperaturmessung zwischen nativer AVX2-Pipeline und Referenzimplementierung.*
-
-![Laufzeitvorteil der Go AVX2 SIMD Architektur gegenüber interpretierten Ansätzen](images/arbeitswelt_avx2_laufzeit_benchmark.png)
-
-*Abbildung 15: Skalierungsvorteil der nativen Go + AVX2-SIMD-Kerne gegenüber interpretierten Skript-Schleifen bei steigender Sensorauflösung (Benchmark-Modell).*
+**IGNITE** verbindet schnelle Bildverarbeitung (`Go 1.24 + AVX2`, `24–239 ms`), anpassbare `Lua-5.1`-Regeln und eine `C#`-Workstation zu einem lokal lauffähigen Screening-Werkzeug für Steharbeitsplätze, Venenprobleme und Kälteuntersuchungen an den Händen. Als nächste Schritte sind ein direkter Praxistest in einem Betrieb mit S3-Sicherheitsschuhen, die automatische Anpassung von Stufe~41 an Kameras mit kleiner Auflösung und die direkte Live-Anbindung einer USB-C-Kamera geplant.
 
 ---
 
-## 7. Betriebswirtschaftlicher Nutzen (BGM-ROI), Arbeitsschutz & DSGVO
+## 6. Quellen, Unterstützungsleistungen & Anhang
 
-### 7.1 Wirtschaftliche Amortisation im Betrieblichen Gesundheitsmanagement
-
-Jeder durch ein fortgeschrittenes Fußulkus oder eine chronische Venen-/Sehnenentzündung verursachte Langzeitausfall kostet Unternehmen in Logistik, Produktion oder Pflege mehrere tausend Euro an Lohnfortzahlung, Produktionsausfall und Einarbeitungskosten von Ersatzkräften. Im Modellbeispiel eines mittelständischen Betriebes mit **500 Beschäftigten an Steharbeitsplätzen** (Annahme: Anschaffungskosten für FLIR-Kamera + Workstation ca. **6.500 €**) amortisiert sich das IGNITE-Screening durch präventive Vermeidung auch nur weniger längerer Ausfalltage bereits innerhalb von **weniger als zwei Betriebsmonaten**:
-
-![Betriebswirtschaftlicher ROI eines IGNITE-BGM-Screenings für 500 Beschäftigte](images/arbeitswelt_bgm_zeitersparnis_kosten.png)
-
-*Abbildung 16: Modellrechnung zum betriebswirtschaftlichen Nutzen im BGM (500 Mitarbeitende, 6.500 € Initialinvestition vs. vermiedene Ausfallkosten nach BAuA/BGM-Kalkulation).*
-
-### 7.2 Datenschutz by Design (DSGVO Art. 9, 25 & 30)
-
-Arbeitsmedizinische Thermogramme unterliegen als Gesundheitsdaten dem besonderen Schutz des **Art. 9 DSGVO** [25]. Im Gegensatz zu Cloud-basierten KI-Plattformen verarbeitet IGNITE **100 % aller Bilddaten lokal und offline**:
-
-* **Pseudonymisierung (`ANON-<hash>`):** Klarnamen und Personalnummern werden bereits beim Import kryptografisch gehasht und getrennt von der Bilddatei geführt.
-* **Revisionssicheres Audit-Protokoll (`ignite_medical.db`):** Jeder Diagnoseschritt, verwendete Lua-Regelsatz und Eingriff in Schwellenwerte wird über eine kryptografische **SHA-256-Hash-Kette** manipulationssicher in SQLite protokolliert (Verfahrensverzeichnis gemäß **DSGVO Art. 30** und Rückverfolgbarkeit gemäß **DIN EN ISO 13485** [24]).
-* **Keine biometrischen Gesichtsdaten:** Durch Fokussierung auf plantare und krurale Extremitäten sowie automatische Bildbeschränkung ist eine Personen-Reidentifizierung ausgeschlossen.
-
----
-
-## 8. Fazit und Ausblick
-
-Die **IGNITE Medical Imaging Suite (v12.3.4.81)** zeigt, dass moderne betriebsmedizinische Prävention **deterministisch, erklärbar, datenschutzkonform und gleichzeitig extrem schnell** sein kann. Durch die Verbindung aus nativem Go/AVX2-Hochleistungsrechnen, entkoppelten Lua-5.1-Leitlinien und einer ergonomischen C#-.NET-10- sowie Go-Wails-Workstation senkt IGNITE die Hürde für regelmäßige Fuß- und Gefäß-Screenings in Steh-, Pflege- und Handwerksberufen massiv.
-
-Die Verknüpfung von **21 realen Hallux-Entzündungs-Testdatensätzen (21/21 erkannt, 80,78 % mittlere Pixel-Precision auf Ground-Truth)** mit den Erkenntnissen aus **12 real untersuchten Facharzt-Patienten (118 Aufnahmen)** beweist sowohl die Praxistauglichkeit als auch die Notwendigkeit biophysikalischer Differentialdiagnostik zwischen *Ulkus-Entzündung*, *Varikose* und *Verband-Abschirmung*.
-
-**Nächste Entwicklungsschritte:**
-1. Integration automatisierter Langzeit-Trendanalysen über mehrere Schichtzyklen hinweg direkt im werksärztlichen Vorsorgemodul (*ArbMedVV-Langzeitkurve*).
-2. Prospektive Feldstudie in einem Logistik- oder Krankenhausbetrieb mit Vorher-/Nachher-Messung bei Beschäftigten mit S3-Sicherheitsschuhpflicht zur Messung der realen Reduktion plantar-entzündlicher AU-Tage.
-3. Erweiterung der radiometrischen Direkt-Anbindung für kompakte USB-C-Taschenthermografiekameras zur noch schnelleren mobilen Reihenuntersuchung auf Baustellen und Pflegestationen.
-
----
-
-## 9. Literatur- und Quellenverzeichnis
-
-1. **Stiftung Jugend forscht e. V. (2025):** *Leitfaden zum Verfassen der schriftlichen Arbeit im Wettbewerb Jugend forscht*, Hamburg, Stand: Juli 2025.
-2. **Deutsche Gesetzliche Unfallversicherung e. V. (DGUV) (2022):** *DGUV Information 212-007 (sowie DGUV Regel 112-191): Benutzung von Fuß- und Knieschutz — Anforderungen an Sicherheitsschuhe S1–S3 und orthopädischen Fußschutz*, Berlin.
-3. **Bundesanstalt für Arbeitsschutz und Arbeitsmedizin (BAuA) & BMAS (2023):** *Sicherheit und Gesundheit bei der Arbeit — Berichtsjahr 2022: Unfallverhütungsbericht Arbeit*, Dortmund / Berlin.
-4. **Bundesrepublik Deutschland (2008 / 2023):** *Verordnung zur arbeitsmedizinischen Vorsorge (ArbMedVV)* sowie *Gesetz über die Durchführung von Maßnahmen des Arbeitsschutzes (Arbeitsschutzgesetz — ArbSchG, insbesondere § 5 Gefährdungsbeurteilung)*.
-5. **Ausschuss für Arbeitsstätten (ASTA) / BAuA (2022):** *Technische Regeln für Arbeitsstätten ASR A1.5/1,2: Fußböden*.
-6. **Bus, S. A., Sacco, I. C. N., Monteiro-Soares, M., Raspovic, A., Paton, J., Rasmussen, A., Lavery, L. A., & van Netten, J. J. (2024):** *Guidelines on the prevention of foot ulcers in persons with diabetes (IWGDF 2023 update)*, Diabetes/Metabolism Research and Reviews, 40(3), e3651, DOI: `10.1002/dmrr.3651`.
-7. **Lavery, L. A., Higgins, K. R., Lanctot, D. R., Constantinides, G. P., Zamorano, R. G., Armstrong, D. G., Athanasiou, K. A., & Agrawal, C. M. (2004):** *Home monitoring of foot skin temperatures to prevent ulceration*, Diabetes Care, 27(11), S. 2642–2647, DOI: `10.2337/diacare.27.11.2642`.
-8. **Armstrong, D. G., Holtz-Neiderer, K., Wendel, C., Mohler, M. J., Kimbriel, H. R., & Lavery, L. A. (2007):** *Skin temperature monitoring reduces the risk for diabetic foot ulceration in high-risk patients*, The American Journal of Medicine, 120(12), S. 1042–1046.
-9. **Stefan, J. (1879):** *Über die Beziehung zwischen der Wärmestrahlung und der Temperatur*, Sitzungsberichte der mathematisch-naturwissenschaftlichen Classe der kaiserlichen Akademie der Wissenschaften, Bd. 79, Wien, S. 391–428.
-10. **Boltzmann, L. (1884):** *Ableitung des Stefan'schen Gesetzes, betreffend die Abhängigkeit der Wärmestrahlung von der Temperatur aus der electromagnetischen Lichttheorie*, Annalen der Physik, 258(6), S. 291–294.
-11. **Ring, E. F. J., & Ammer, K. (2012):** *Infrared thermal imaging in medicine*, Physiological Measurement, 33(3), R33–R46.
-12. **Rabe, E., Pannier-Fischer, F., Bromen, K., Schuldt, K., Stang, A., Poncar, C., et al. (2003):** *Bonner Venenstudie der Deutschen Gesellschaft für Phlebologie: Epidemiologische Untersuchung zur Frage der Häufigkeit und Ausprägung von chronischen Venenkrankheiten*, Phlebologie, 32(1), S. 1–14.
-13. **Steketee, J. (1973):** *Spectral emissivity of skin and pericardium*, Physics in Medicine & Biology, 18(5), S. 686–694; ergänzend: **Jones, B. F. (1998):** *A reappraisal of the use of infrared thermal image analysis in medicine*, IEEE Transactions on Medical Imaging, 17(6), S. 1019–1027.
-14. **Otsu, N. (1979):** *A Threshold Selection Method from Gray-Level Histograms*, IEEE Transactions on Systems, Man, and Cybernetics, 9(1), S. 62–66.
-15. **Lemire, D. (2006):** *Streaming Maximum-Minimum Filter Using No More than Three Comparisons per Element*, Nordic Journal of Computing, 13(4), S. 328–339; sowie **Pennes, H. H. (1948):** *Analysis of tissue and arterial blood temperatures in the resting human forearm*, Journal of Applied Physiology, 1(2), S. 93–122.
-16. **Frangi, A. F., Niessen, W. J., Vincken, K. L., & Viergever, M. A. (1998):** *Multiscale vessel enhancement filtering*, in Medical Image Computing and Computer-Assisted Intervention (MICCAI '98), LNCS 1496, Springer, S. 130–137.
-17. **Serra, J. (1982):** *Image Analysis and Mathematical Morphology*, Academic Press, London.
-18. **Hampel, F. R. (1974):** *The influence curve and its role in robust estimation*, Journal of the American Statistical Association, 69(346), S. 383–393.
-19. **Borgefors, G. (1986):** *Distance transformations in digital images*, Computer Vision, Graphics, and Image Processing, 34(3), S. 344–371.
-20. **Taylor, G. I., & Palmer, J. H. (1987):** *The vascular territories (angiosomes) of the body: experimental study and clinical applications*, British Journal of Plastic Surgery, 40(2), S. 113–141.
-21. **Armstrong, D. G., Lavery, L. A., Liswood, P. J., Todd, W. F., & Tredwell, J. A. (1997):** *Infrared dermal thermometry for the high-risk diabetic foot*, Physical Therapy, 77(2), S. 169–175.
-22. **Shannon, C. E. (1948):** *A Mathematical Theory of Communication*, Bell System Technical Journal, 27(3), S. 379–423.
-23. **Dice, L. R. (1945):** *Measures of the amount of ecologic association between species*, Ecology, 26(3), S. 297–302.
-24. **International Organization for Standardization / DIN (2021):** *DIN EN ISO 13485: Medizinprodukte — Qualitätsmanagementsysteme — Anforderungen für regulatorische Zwecke*, Beuth Verlag, Berlin.
-25. **Europäisches Parlament und Rat der Europäischen Union (2016):** *Verordnung (EU) 2016/679 (Datenschutz-Grundverordnung — DSGVO), insbesondere Art. 9, Art. 25 (Privacy by Design) und Art. 30*, Amtsblatt der EU L 119.
-
----
-
-*Hinweis zur Einhaltung des Datenschutzes: Die Rohdaten der 12 klinischen Patientenfälle (`BilderArzt/`) liegen ausschließlich verschlüsselt/lokal im Arbeitsbereich gemäß `BilderArzt/SICHERHEITSERKLAERUNG_DATENSCHUTZ.md` vor und sind vollständig von der öffentlichen Git-Versionskontrolle ausgeschlossen.*
+* **Förderung und Danksagung:** Die Untersuchungen wurden gefördert im Programm *mikromakro* der Landesstiftung Baden-Württemberg (Projekt-Nr. 1.46.700.301 – BildanalyseEntzündung). Wir möchten uns beim Venenzentrum Pforzheim bei Dr. med. Thomas Weiler für die Möglichkeit, IR- und RGB-Aufnahmen zu machen, und bei der Ausbildungswerkstatt der STÖBER Antriebstechnik GmbH + Co. KG (Ausbildungsmeister Hartmut Peichl) für Anpassungen der Versuchsapparaturen bedanken.
+* **Quellen:** 29 bibliografische Einträge in [quellen.bib](quellen.bib) (inkl. `BMAS BKV Nr. 2104`, `BAuA`, `DGUV 212-007`, `ASR A1.5/1,2`, `ArbSchG/ArbMedVV`, `IWGDF`, `Armstrong et al.`, `Bonner Venenstudie`, `DIN EN ISO 13485`, `IEC 62366-1`, `DSGVO`).
+* **Weitere Unterstützungsleistungen:** Vertriebsrepräsentant für Teledyne-FLIR-Industriethermografie (`T1020` & `GF346`), Hilda-Gymnasium Pforzheim sowie freie Open-Source-Software.
+* **Anhang A.1 & A.2:** Vollständige Falltabellen (`P01–P12`, `M2-P01–M2-P06`) und die KI-Transparenzabgrenzung (ausschließlich für das visuelle Styling eingesetzt, sonst nicht) sind in [SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf](SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf) und [IGNITE_Dokumentation_HildaHector_2026.docx](IGNITE_Dokumentation_HildaHector_2026.docx) enthalten.
