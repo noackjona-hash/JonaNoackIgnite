@@ -20,7 +20,6 @@ const logo = () => `<span class="brand-mark"><img src="/images/logo_rund.png" al
 
 // ============ INJECT HEADER & FOOTER ============
 document.getElementById('site-header').innerHTML = `
-<div class="progress" id="progress"></div>
 <header class="nav" id="nav"><div class="container nav-in">
   <a class="brand" href="/" aria-label="IGNITE Start">${logo()}<span class="brand-word">IGNITE<small>Medical Imaging Suite · ${RELEASE_TAG}</small></span></a>
   <nav class="links" id="links">${links.map(l => `<a href="${l[0]}" data-i18n="${l[1]}" class="${l[3] === page ? 'active' : ''}">${l[2]}</a>`).join('')}</nav>
@@ -89,7 +88,6 @@ setLang(detectedLang);
 
 // ============ NAVIGATION & SCROLL DOCK ============
 const nav = document.getElementById('nav');
-const bar = document.getElementById('progress');
 const dock = document.getElementById('dock');
 const menu = document.getElementById('links');
 const burger = document.getElementById('burger');
@@ -97,7 +95,6 @@ const burger = document.getElementById('burger');
 function onScroll() {
   nav.classList.toggle('scrolled', scrollY > 8);
   const max = document.documentElement.scrollHeight - innerHeight;
-  if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(scrollY / max, 1) : 0})`;
   if (dock) dock.classList.toggle('show', scrollY > 420 && scrollY < max - 500);
 }
 addEventListener('scroll', onScroll, { passive: true });
