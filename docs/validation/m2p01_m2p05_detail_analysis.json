@@ -1,0 +1,608 @@
+{
+  "m2_p01_finger_course": [
+    {
+      "phase": "1. Baseline (palmar, schräg)",
+      "time": "08:57",
+      "camera": "FLIR T1020",
+      "file": "FLIR5030.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          128,
+          468,
+          220,
+          591
+        ],
+        "T_min_C": 22.19,
+        "T_mean_C": 27.82,
+        "T_median_C": 29.4,
+        "T_p90_C": 32.36,
+        "T_max_C": 34.11
+      },
+      "L_index_control": {
+        "box_px": [
+          573,
+          511,
+          676,
+          614
+        ],
+        "T_min_C": 23.78,
+        "T_mean_C": 27.55,
+        "T_median_C": 27.51,
+        "T_p90_C": 29.87,
+        "T_max_C": 31.17
+      },
+      "R_palm": {
+        "box_px": [
+          246,
+          346,
+          348,
+          438
+        ],
+        "T_min_C": 29.69,
+        "T_mean_C": 31.69,
+        "T_median_C": 31.51,
+        "T_p90_C": 33.33,
+        "T_max_C": 34.21
+      },
+      "L_palm": {
+        "box_px": [
+          584,
+          361,
+          691,
+          453
+        ],
+        "T_min_C": 23.05,
+        "T_mean_C": 28.21,
+        "T_median_C": 30.69,
+        "T_p90_C": 32.56,
+        "T_max_C": 33.12
+      },
+      "DeltaT_index_mean_R_minus_L_K": 0.27,
+      "DeltaT_index_median_R_minus_L_K": 1.89,
+      "DeltaT_palm_mean_R_minus_L_K": 3.48
+    },
+    {
+      "phase": "2. Baseline (palmar, senkrecht)",
+      "time": "08:59",
+      "camera": "FLIR T1020",
+      "file": "FLIR5032.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          200,
+          515,
+          271,
+          733
+        ],
+        "T_min_C": 24.47,
+        "T_mean_C": 31.97,
+        "T_median_C": 32.61,
+        "T_p90_C": 34.24,
+        "T_max_C": 35.04
+      },
+      "L_index_control": {
+        "box_px": [
+          691,
+          515,
+          763,
+          718
+        ],
+        "T_min_C": 23.6,
+        "T_mean_C": 27.3,
+        "T_median_C": 27.21,
+        "T_p90_C": 29.33,
+        "T_max_C": 31.31
+      },
+      "R_palm": {
+        "box_px": [
+          246,
+          307,
+          348,
+          415
+        ],
+        "T_min_C": 31.58,
+        "T_mean_C": 33.79,
+        "T_median_C": 33.89,
+        "T_p90_C": 34.84,
+        "T_max_C": 35.25
+      },
+      "L_palm": {
+        "box_px": [
+          666,
+          307,
+          768,
+          415
+        ],
+        "T_min_C": 30.21,
+        "T_mean_C": 32.49,
+        "T_median_C": 32.54,
+        "T_p90_C": 34.05,
+        "T_max_C": 34.42
+      },
+      "DeltaT_index_mean_R_minus_L_K": 4.67,
+      "DeltaT_index_median_R_minus_L_K": 5.4,
+      "DeltaT_palm_mean_R_minus_L_K": 1.3
+    },
+    {
+      "phase": "3. Kälte-Wassertest (palmar)",
+      "time": "09:01",
+      "camera": "FLIR T1020",
+      "file": "FLIR5034.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          189,
+          468,
+          261,
+          687
+        ],
+        "T_min_C": 21.39,
+        "T_mean_C": 25.16,
+        "T_median_C": 25.12,
+        "T_p90_C": 26.59,
+        "T_max_C": 28.9
+      },
+      "L_index_control": {
+        "box_px": [
+          737,
+          468,
+          809,
+          695
+        ],
+        "T_min_C": 20.49,
+        "T_mean_C": 23.06,
+        "T_median_C": 22.88,
+        "T_p90_C": 24.34,
+        "T_max_C": 26.4
+      },
+      "R_palm": {
+        "box_px": [
+          287,
+          292,
+          389,
+          392
+        ],
+        "T_min_C": 24.43,
+        "T_mean_C": 27.34,
+        "T_median_C": 27.33,
+        "T_p90_C": 29.42,
+        "T_max_C": 30.41
+      },
+      "L_palm": {
+        "box_px": [
+          676,
+          284,
+          778,
+          384
+        ],
+        "T_min_C": 25.75,
+        "T_mean_C": 28.08,
+        "T_median_C": 27.85,
+        "T_p90_C": 29.94,
+        "T_max_C": 30.85
+      },
+      "DeltaT_index_mean_R_minus_L_K": 2.1,
+      "DeltaT_index_median_R_minus_L_K": 2.24,
+      "DeltaT_palm_mean_R_minus_L_K": -0.74
+    },
+    {
+      "phase": "4. Verlauf +2 min (palmar)",
+      "time": "09:03",
+      "camera": "FLIR T1020",
+      "file": "FLIR5036.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          230,
+          453,
+          302,
+          710
+        ],
+        "T_min_C": 21.85,
+        "T_mean_C": 25.24,
+        "T_median_C": 25.5,
+        "T_p90_C": 26.59,
+        "T_max_C": 28.89
+      },
+      "L_index_control": {
+        "box_px": [
+          768,
+          449,
+          840,
+          676
+        ],
+        "T_min_C": 19.27,
+        "T_mean_C": 22.55,
+        "T_median_C": 22.53,
+        "T_p90_C": 24.39,
+        "T_max_C": 26.3
+      },
+      "R_palm": {
+        "box_px": [
+          297,
+          276,
+          399,
+          376
+        ],
+        "T_min_C": 26.33,
+        "T_mean_C": 29.45,
+        "T_median_C": 29.63,
+        "T_p90_C": 30.92,
+        "T_max_C": 31.51
+      },
+      "L_palm": {
+        "box_px": [
+          681,
+          273,
+          783,
+          372
+        ],
+        "T_min_C": 26.82,
+        "T_mean_C": 29.55,
+        "T_median_C": 29.49,
+        "T_p90_C": 31.0,
+        "T_max_C": 31.29
+      },
+      "DeltaT_index_mean_R_minus_L_K": 2.69,
+      "DeltaT_index_median_R_minus_L_K": 2.97,
+      "DeltaT_palm_mean_R_minus_L_K": -0.1
+    },
+    {
+      "phase": "1. Baseline (palmar, schräg)",
+      "time": "08:57",
+      "camera": "FLIR GF346",
+      "file": "IR_0189.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          70,
+          150,
+          91,
+          211
+        ],
+        "T_min_C": 24.42,
+        "T_mean_C": 30.09,
+        "T_median_C": 30.28,
+        "T_p90_C": 31.67,
+        "T_max_C": 32.34
+      },
+      "L_index_control": {
+        "box_px": [
+          248,
+          151,
+          270,
+          199
+        ],
+        "T_min_C": 22.31,
+        "T_mean_C": 25.43,
+        "T_median_C": 25.32,
+        "T_p90_C": 27.59,
+        "T_max_C": 28.64
+      },
+      "R_palm": {
+        "box_px": [
+          83,
+          108,
+          117,
+          137
+        ],
+        "T_min_C": 29.46,
+        "T_mean_C": 32.15,
+        "T_median_C": 32.12,
+        "T_p90_C": 33.25,
+        "T_max_C": 33.7
+      },
+      "L_palm": {
+        "box_px": [
+          211,
+          108,
+          245,
+          137
+        ],
+        "T_min_C": 29.52,
+        "T_mean_C": 31.72,
+        "T_median_C": 31.87,
+        "T_p90_C": 32.57,
+        "T_max_C": 32.83
+      },
+      "DeltaT_index_mean_R_minus_L_K": 4.66,
+      "DeltaT_index_median_R_minus_L_K": 4.96,
+      "DeltaT_palm_mean_R_minus_L_K": 0.43
+    },
+    {
+      "phase": "2. Baseline (palmar, senkrecht)",
+      "time": "08:59",
+      "camera": "FLIR GF346",
+      "file": "IR_0191.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          70,
+          151,
+          91,
+          215
+        ],
+        "T_min_C": 23.66,
+        "T_mean_C": 31.35,
+        "T_median_C": 32.04,
+        "T_p90_C": 33.48,
+        "T_max_C": 34.17
+      },
+      "L_index_control": {
+        "box_px": [
+          230,
+          151,
+          251,
+          212
+        ],
+        "T_min_C": 22.41,
+        "T_mean_C": 25.53,
+        "T_median_C": 25.62,
+        "T_p90_C": 27.71,
+        "T_max_C": 30.45
+      },
+      "R_palm": {
+        "box_px": [
+          83,
+          96,
+          115,
+          130
+        ],
+        "T_min_C": 29.85,
+        "T_mean_C": 31.26,
+        "T_median_C": 30.86,
+        "T_p90_C": 33.07,
+        "T_max_C": 33.98
+      },
+      "L_palm": {
+        "box_px": [
+          211,
+          96,
+          243,
+          130
+        ],
+        "T_min_C": 28.93,
+        "T_mean_C": 30.22,
+        "T_median_C": 29.98,
+        "T_p90_C": 31.38,
+        "T_max_C": 32.92
+      },
+      "DeltaT_index_mean_R_minus_L_K": 5.82,
+      "DeltaT_index_median_R_minus_L_K": 6.42,
+      "DeltaT_palm_mean_R_minus_L_K": 1.04
+    },
+    {
+      "phase": "3. Kälte-Wassertest (palmar)",
+      "time": "09:02",
+      "camera": "FLIR GF346",
+      "file": "IR_0193.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          62,
+          144,
+          83,
+          210
+        ],
+        "T_min_C": 23.03,
+        "T_mean_C": 25.79,
+        "T_median_C": 25.85,
+        "T_p90_C": 27.11,
+        "T_max_C": 29.66
+      },
+      "L_index_control": {
+        "box_px": [
+          232,
+          144,
+          253,
+          212
+        ],
+        "T_min_C": 18.03,
+        "T_mean_C": 22.41,
+        "T_median_C": 22.56,
+        "T_p90_C": 23.1,
+        "T_max_C": 23.68
+      },
+      "R_palm": {
+        "box_px": [
+          90,
+          89,
+          122,
+          120
+        ],
+        "T_min_C": 24.88,
+        "T_mean_C": 27.82,
+        "T_median_C": 27.77,
+        "T_p90_C": 30.23,
+        "T_max_C": 31.29
+      },
+      "L_palm": {
+        "box_px": [
+          208,
+          89,
+          240,
+          120
+        ],
+        "T_min_C": 25.12,
+        "T_mean_C": 27.54,
+        "T_median_C": 27.4,
+        "T_p90_C": 29.54,
+        "T_max_C": 30.8
+      },
+      "DeltaT_index_mean_R_minus_L_K": 3.38,
+      "DeltaT_index_median_R_minus_L_K": 3.29,
+      "DeltaT_palm_mean_R_minus_L_K": 0.28
+    },
+    {
+      "phase": "4. Verlauf +2 min (palmar)",
+      "time": "09:04",
+      "camera": "FLIR GF346",
+      "file": "IR_0195.jpg",
+      "R_index_symptom": {
+        "box_px": [
+          66,
+          144,
+          86,
+          215
+        ],
+        "T_min_C": 22.82,
+        "T_mean_C": 26.52,
+        "T_median_C": 26.74,
+        "T_p90_C": 27.99,
+        "T_max_C": 30.25
+      },
+      "L_index_control": {
+        "box_px": [
+          237,
+          144,
+          258,
+          210
+        ],
+        "T_min_C": 20.85,
+        "T_mean_C": 23.43,
+        "T_median_C": 23.5,
+        "T_p90_C": 25.16,
+        "T_max_C": 27.24
+      },
+      "R_palm": {
+        "box_px": [
+          93,
+          86,
+          125,
+          118
+        ],
+        "T_min_C": 25.97,
+        "T_mean_C": 29.0,
+        "T_median_C": 28.92,
+        "T_p90_C": 31.49,
+        "T_max_C": 32.36
+      },
+      "L_palm": {
+        "box_px": [
+          210,
+          85,
+          242,
+          116
+        ],
+        "T_min_C": 26.19,
+        "T_mean_C": 29.69,
+        "T_median_C": 29.89,
+        "T_p90_C": 31.45,
+        "T_max_C": 31.89
+      },
+      "DeltaT_index_mean_R_minus_L_K": 3.09,
+      "DeltaT_index_median_R_minus_L_K": 3.24,
+      "DeltaT_palm_mean_R_minus_L_K": -0.69
+    }
+  ],
+  "m2_p05_p06_same_person": {
+    "M2-P05_1041_1042": [
+      {
+        "file": "IR_0225.jpg",
+        "time": "10:41:30",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 29.51,
+        "T_p95_C": 31.64,
+        "T_max_C": 33.99,
+        "bilat_dT_p95_K": 0.448,
+        "vasc_pct": 41.6
+      },
+      {
+        "file": "IR_0227.jpg",
+        "time": "10:42:16",
+        "privacy": "LOCKED_GROIN",
+        "T_med_C": 29.46,
+        "T_p95_C": 31.74,
+        "T_max_C": 34.09,
+        "bilat_dT_p95_K": 0.261,
+        "vasc_pct": 52.18
+      },
+      {
+        "file": "IR_0229.jpg",
+        "time": "10:42:57",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 29.81,
+        "T_p95_C": 32.09,
+        "T_max_C": 34.38,
+        "bilat_dT_p95_K": 1.398,
+        "vasc_pct": 46.32
+      }
+    ],
+    "M2-P06_1142_1146": [
+      {
+        "file": "IR_0231.jpg",
+        "time": "11:42:42",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 29.14,
+        "T_p95_C": 32.78,
+        "T_max_C": 34.33,
+        "bilat_dT_p95_K": 0.709,
+        "vasc_pct": 45.64
+      },
+      {
+        "file": "IR_0233.jpg",
+        "time": "11:43:18",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 28.26,
+        "T_p95_C": 31.07,
+        "T_max_C": 33.67,
+        "bilat_dT_p95_K": 0.695,
+        "vasc_pct": 51.95
+      },
+      {
+        "file": "IR_0235.jpg",
+        "time": "11:43:37",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 29.23,
+        "T_p95_C": 31.21,
+        "T_max_C": 33.11,
+        "bilat_dT_p95_K": 0.456,
+        "vasc_pct": 55.94
+      },
+      {
+        "file": "IR_0237.jpg",
+        "time": "11:43:51",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 29.27,
+        "T_p95_C": 31.26,
+        "T_max_C": 33.14,
+        "bilat_dT_p95_K": 0.443,
+        "vasc_pct": 55.67
+      },
+      {
+        "file": "IR_0239.jpg",
+        "time": "11:44:31",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 28.53,
+        "T_p95_C": 30.98,
+        "T_max_C": 32.42,
+        "bilat_dT_p95_K": 1.157,
+        "vasc_pct": 51.34
+      },
+      {
+        "file": "IR_0241.jpg",
+        "time": "11:45:31",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 30.64,
+        "T_p95_C": 33.45,
+        "T_max_C": 34.56,
+        "bilat_dT_p95_K": 0.645,
+        "vasc_pct": 62.58
+      },
+      {
+        "file": "IR_0243.jpg",
+        "time": "11:45:54",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 31.09,
+        "T_p95_C": 33.49,
+        "T_max_C": 34.23,
+        "bilat_dT_p95_K": 0.192,
+        "vasc_pct": 74.85
+      },
+      {
+        "file": "IR_0245.jpg",
+        "time": "11:46:32",
+        "privacy": "ROI_MASKED",
+        "T_med_C": 30.45,
+        "T_p95_C": 33.19,
+        "T_max_C": 33.63,
+        "bilat_dT_p95_K": 1.778,
+        "vasc_pct": 74.02
+      }
+    ]
+  }
+}
