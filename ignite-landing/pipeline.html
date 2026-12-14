@@ -3,65 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pipeline – 42 Stufen vom Thermogramm zum Befund | IGNITE</title>
-  <meta name="description" content="Die deterministische 42-stufige Bildverarbeitungs-Pipeline von IGNITE: Otsu, Chamfer, Top-Hat, MAD-Schwelle, Frangi-Gefäßfilter – mit echten Zwischenergebnissen." />
+  <title>42-Stufen-Pipeline &amp; Ground-Truth-Validierung | IGNITE</title>
+  <meta name="description" content="Alle Phasen der deterministischen 42-Stufen-Pipeline von IGNITE: Otsu, Chamfer-L2, Lambertian-3D-Korrektur, White Top-Hat, Hampel-MAD, Frangi und Lua." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 </head>
 <body data-page="pipeline">
   <div id="site-header"></div>
   <main>
-    <section class="page-head" style="padding-bottom:0">
-      <div class="container" style="display:grid;gap:22px">
-        <span class="eyebrow" data-i18n="pipe.eyebrow">Pipeline</span>
-        <h1 data-i18n-html="pipe.h1">42 Stufen.<br /><span class="grad">Jede nachvollziehbar.</span></h1>
-        <p class="lead" data-i18n="pipe.lead">Von der Rohaufnahme bis zum klinischen Befund – mit realen Zwischenergebnissen der Pipeline an einem Beispiel-Thermogramm.</p>
+    <section class="page-head">
+      <div class="container" style="display:grid;gap:12px">
+        <span class="eyebrow">42-Stufen-Pipeline</span>
+        <h1>Jeder Rechenschritt ist sichtbar und nachprüfbar.</h1>
+        <p class="lead">Statt eines undurchsichtigen KI-Modells verarbeitet IGNITE jedes Wärmebild in 42 deterministischen Stufen – hier dargestellt anhand realer Zwischenbilder von der Rohaufnahme bis zum Befund.</p>
       </div>
     </section>
 
     <section>
       <div class="container steps">
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage0_raw_thermal.png" alt="Stufe 0: Roh-Thermogramm" /></div>
-          <div class="step-copy"><span class="chip">Phase 1</span><h2 style="font-size:2rem" data-i18n="pipe.s0h">Roh-Thermogramm</h2><p data-i18n="pipe.s0p">Die radiometrische Aufnahme (LWIR) als Ausgangsdaten. Alle weiteren Stufen arbeiten deterministisch auf diesen Werten.</p></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage0_raw_thermal.png" alt="Phase 1: Roh-Thermogramm" /></div>
+          <div class="step-copy"><span class="chip">Phase 1 · Eingabe</span><h2>Roh-Thermogramm (16-Bit FLIR)</h2><p>Ausgangsbasis sind lineare Temperaturwerte aus den 16-Bit-FLIR-Sensordaten, einheitlich abgebildet auf [20,0 °C; 38,0 °C] (14,17 LSB/K), sodass Kameras fair vergleichbar bleiben.</p></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage1_body_mask.png" alt="Stufe 1: Körpermaske" /></div>
-          <div class="step-copy"><span class="chip">Phase 1</span><h2 style="font-size:2rem" data-i18n="pipe.s1h">Körpermaske</h2><p data-i18n="pipe.s1p">Otsu-Schwellenwertfilterung trennt Gewebe vom Raumhintergrund. Eine 2-Pass-Chamfer-L2-Distanztransformation erodiert den Rand kontrolliert und unterdrückt Reflexionsartefakte.</p></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage1_body_mask.png" alt="Phase 1: Körpermaske" /></div>
+          <div class="step-copy"><span class="chip">Phase 1 · Maskierung</span><h2>Otsu-Segmentierung &amp; Chamfer-L2-Erosion</h2><p>Das Otsu-Verfahren trennt Extremitäten vom kühlen Raumhintergrund. Eine 2-Pass-Chamfer-L2-Distanztransformation trägt 0,5 % der Hautkante ab, damit Reflexionsartefakte verschwinden.</p></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage2_3d_depth_map.png" alt="Stufe 2: 3D-Tiefenkarte" /></div>
-          <div class="step-copy"><span class="chip">3D</span><h2 style="font-size:2rem" data-i18n="pipe.s2h">3D-Tiefenkarte</h2><p data-i18n="pipe.s2p">Aus der Maske wird eine Oberflächen-Tiefenkarte rekonstruiert – Grundlage der Lambert-Winkelkompensation.</p></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage2_3d_depth_map.png" alt="3D-Tiefenkarte" /></div>
+          <div class="step-copy"><span class="chip">3D-Oberfläche</span><h2>Rekonstruierte Tiefenkarte</h2><p>Aus der Gewebemaske schätzt der Kern eine 2,5D-Oberflächenkrümmung – die geometrische Grundlage für die anschließende Emissionswinkel-Kompensation.</p></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage3_corrected_thermal.png" alt="Stufe 3: Korrigiertes Thermogramm" /></div>
-          <div class="step-copy"><span class="chip">3D</span><h2 style="font-size:2rem" data-i18n="pipe.s3h">Kantenkorrigiertes Thermogramm</h2><p data-i18n="pipe.s3p">Die Lambertian-3D-Kantenkorrektur gleicht winkelbedingte Abstrahlungsverluste an gekrümmten Rändern aus – Entzündungsherde an Zehenkuppen bleiben erhalten.</p></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage3_corrected_thermal.png" alt="Lambertian-3D-Korrektur" /></div>
+          <div class="step-copy"><span class="chip">3D-Kompensation</span><h2>Lambertian-Kantenkorrektur</h2><p>Gekrümmte Zonen wie Zehenkuppen strahlen schräg zur Kamera etwas kühler ab. Die Lambert-Kompensation (k_θ ≤ 1,2 K) gleicht diesen Abfall aus, damit kleine Herde am Hallux sichtbar bleiben.</p></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage4_tophat_diff.png" alt="Stufe 4: Top-Hat-Differenz" /></div>
-          <div class="step-copy"><span class="chip">Phase 2</span><h2 style="font-size:2rem" data-i18n="pipe.s4h">Top-Hat-Differenz</h2><p data-i18n="pipe.s4p">Der morphologische White Top-Hat isoliert fokale Temperaturspitzen von großflächigen Hintergrundgradienten:</p>
-            <div class="formula">WTH(I) = I − (I ∘ B)<br /><em>B: flaches, kreisförmiges Strukturelement</em></div></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage4_tophat_diff.png" alt="White Top-Hat" /></div>
+          <div class="step-copy"><span class="chip">Phase 2 · AVX2 Morphologie</span><h2>Morphologischer White Top-Hat</h2><p>Das Opening mit einem flachen, kreisförmigen Strukturelement B entfernt großflächige Fuß- und Beingradienten und isoliert exakt punktuelle Überwärmungen:</p>
+            <div class="formula">WTH(I) = I − (I ∘ B) <em>(minVectorAVX2 → maxVectorAVX2 → subVectorAVX2)</em></div></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage5_hotspot_mask.png" alt="Stufe 5: Hotspot-Maske" /></div>
-          <div class="step-copy"><span class="chip">Phase 3</span><h2 style="font-size:2rem" data-i18n="pipe.s5h">Hotspot-Maske</h2><p data-i18n="pipe.s5p">Robustes MAD-Thresholding nach Hampel trennt pathologische Ausreißer vom Normalgewebe (Standard k = 3,0):</p>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage5_hotspot_mask.png" alt="MAD-Hotspot-Maske" /></div>
+          <div class="step-copy"><span class="chip">Phase 3 · Robuste Statistik</span><h2>Hampel-MAD-Schwellwert</h2><p>Ein schnelles O(N)-Histogramm liefert den Gewebemedian und die mittlere absolute Abweichung (Standard k = 3,0) – unempfindlich gegen einzelne heiße Ausreißer:</p>
             <div class="formula">MAD = median(|xᵢ − median(X)|)<br />τ = Median + k · 1,4826 · MAD</div></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage6_vascular_tree.png" alt="Stufe 6: Gefäßbaum" /></div>
-          <div class="step-copy"><span class="chip">Phase 4</span><h2 style="font-size:2rem" data-i18n="pipe.s6h">Vaskulärer Gefäßbaum</h2><p data-i18n="pipe.s6p">Der multiskalige Frangi-Filter wertet die Eigenwerte λ₁, λ₂ der Hesse-Matrix aus und unterscheidet röhrenförmige Gefäße von runden Entzündungsherden.</p></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage6_vascular_tree.png" alt="Frangi-Gefäßbaum" /></div>
+          <div class="step-copy"><span class="chip">Phase 4 · Frangi FMA</span><h2>Vaskulärer Gefäßbaum</h2><p>Über die Eigenwerte λ₁, λ₂ der 2D-Hesse-Matrix erkennt der Frangi-Filter längliche Venen (z. B. Krampfadern am Unterschenkel) und verhindert, dass durchblutete Gefäße fälschlich als Entzündung gelten.</p></div>
         </article>
         <article class="step reveal">
-          <div class="step-img"><img loading="lazy" src="/images/pap_stage7_final_diagnosis_overlay.png" alt="Stufe 7: Diagnose-Overlay" /></div>
-          <div class="step-copy"><span class="chip">Phase 4</span><h2 style="font-size:2rem" data-i18n="pipe.s7h">Diagnose-Overlay</h2><p data-i18n="pipe.s7p">Herde werden nach Risikoscore und ΔT priorisiert; die Lua-Regeln liefern die klinische Einstufung (Armstrong-Kriterium ΔT ≥ 2,2 K).</p></div>
+          <div class="step-img"><img loading="lazy" src="/images/pap_stage7_final_diagnosis_overlay.png" alt="Finales Diagnose-Overlay" /></div>
+          <div class="step-copy"><span class="chip">Phase 4 · Lua 5.1</span><h2>Halo-Abgleich, Tiefenfokus &amp; Stufe 41</h2><p>Jeder Kandidat wird gegen seine lokale Halo-Umgebung geprüft. Eine Lua-Tiefenfokus-Regel (∇²T ≤ −8,0 bei Prominenz ≥ 50,0) sichert Zehen-Herde, während Stufe 41 breite Normalwärmepolster herausfiltert.</p></div>
         </article>
       </div>
     </section>
 
     <section>
-      <div class="container cta reveal">
-        <h2 data-i18n="pipe.cH">Die Stufen selbst erkunden</h2>
-        <p class="lead" data-i18n="pipe.cLead">In der Workstation zeigt der Reiter „42 Stufen“ jede Stufe mit Laufzeit und Beschreibung.</p>
-        <div class="cta-row"><a class="btn btn-primary" data-download href="#"><span data-i18n="common.download">Für Windows herunterladen</span></a><a class="btn btn-ghost" href="/technik.html"><span data-i18n="pipe.cMore">Zur Technik</span> →</a></div>
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Validierung · n = 9 Ground-Truth-Masken (1440 × 1080 px)</span>
+          <h2>Erkennungsleistung gegen globale Otsu-Schwelle</h2>
+          <p class="lead">Auf allen 21 Vorfuß-Aufnahmen erkennt der Go/AVX2-Kern die Entzündung als <code>INFLAMMATION (CRITICAL)</code>. Gegen die manuell annotierten Vergleichsmasken steigt der mittlere Dice-Koeffizient von 0,0043 auf 0,5199 (Wilcoxon p = 0,0046) bei 80,78 % Präzision:</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table>
+            <thead><tr><th>Thermogramm</th><th>Dice</th><th>IoU</th><th>Sensitivität</th><th>Präzision</th><th>Prominenz</th><th>∇²T</th><th>Zeit</th></tr></thead>
+            <tbody>
+              <tr><td class="num">bild (1)</td><td class="num">0,5451</td><td class="num">0,3747</td><td class="num">0,5673</td><td class="num">0,5246</td><td class="num">73,0</td><td class="num">−17,0</td><td class="num">265,1 ms</td></tr>
+              <tr><td class="num">bild (10)</td><td class="num">0,5262</td><td class="num">0,3570</td><td class="num">0,3579</td><td class="num">0,9933</td><td class="num">79,0</td><td class="num">−23,0</td><td class="num">333,2 ms</td></tr>
+              <tr><td class="num">bild (11)</td><td class="num">0,4502</td><td class="num">0,2905</td><td class="num">0,2971</td><td class="num">0,9294</td><td class="num">71,0</td><td class="num">−11,0</td><td class="num">238,3 ms</td></tr>
+              <tr><td class="num">bild (12)</td><td class="num">0,5823</td><td class="num">0,4107</td><td class="num">0,4388</td><td class="num">0,8651</td><td class="num">74,0</td><td class="num">−8,0</td><td class="num">253,8 ms</td></tr>
+              <tr><td class="num">bild (13)</td><td class="num">0,6269</td><td class="num">0,4566</td><td class="num">0,4887</td><td class="num">0,8741</td><td class="num">81,0</td><td class="num">−16,0</td><td class="num">272,1 ms</td></tr>
+              <tr><td class="num">bild (14)</td><td class="num">0,5567</td><td class="num">0,3857</td><td class="num">0,4179</td><td class="num">0,8334</td><td class="num">77,0</td><td class="num">−22,0</td><td class="num">223,3 ms</td></tr>
+              <tr><td class="num">bild (15)</td><td class="num">0,5010</td><td class="num">0,3342</td><td class="num">0,4144</td><td class="num">0,6335</td><td class="num">72,0</td><td class="num">−11,0</td><td class="num">234,8 ms</td></tr>
+              <tr><td class="num">bild (16)</td><td class="num">0,4625</td><td class="num">0,3008</td><td class="num">0,3699</td><td class="num">0,6169</td><td class="num">65,0</td><td class="num">−20,0</td><td class="num">235,8 ms</td></tr>
+              <tr><td class="num">bild (17)</td><td class="num">0,4284</td><td class="num">0,2726</td><td class="num">0,2726</td><td class="num">1,0000</td><td class="num">95,0</td><td class="num">−8,0</td><td class="num">176,7 ms</td></tr>
+              <tr class="total"><td>Mittelwert (n = 9)</td><td class="num">0,5199</td><td class="num">0,3536</td><td class="num">0,4027</td><td class="num">0,8078</td><td class="num">76,3</td><td class="num">−15,1</td><td class="num">248,1 ms</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
