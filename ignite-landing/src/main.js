@@ -58,6 +58,8 @@ document.querySelectorAll('[data-doc]').forEach(a => { a.href = DOC_BASE + a.dat
 const nodes = [...document.querySelectorAll('[data-i18n],[data-i18n-html]')];
 nodes.forEach(n => { n.dataset.de = n.innerHTML; });
 
+let onLangChanged = null;
+
 function setLang(l) {
   localStorage.setItem('ignite-lang', l);
   document.documentElement.lang = l;
@@ -69,6 +71,7 @@ function setLang(l) {
   });
   const sel = document.getElementById('langSelect');
   if (sel) sel.value = l;
+  if (typeof onLangChanged === 'function') onLangChanged();
 }
 
 const langSelect = document.getElementById('langSelect');
@@ -175,14 +178,20 @@ if (sTL && sTR) {
   const thdiVal = document.getElementById('calcThdi');
   const riskVal = document.getElementById('calcRiskPct');
 
+  function fmtNum(val, dec) {
+    const s = val.toFixed(dec);
+    const lang = document.documentElement.lang || 'de';
+    return ['de', 'fr', 'es'].includes(lang) ? s.replace('.', ',') : s;
+  }
+
   function calculateArmstrong() {
     const tL = parseFloat(sTL.value);
     const tR = parseFloat(sTR.value);
-    vTL.textContent = `${tL.toFixed(1)} °C`;
-    vTR.textContent = `${tR.toFixed(1)} °C`;
+    vTL.textContent = `${fmtNum(tL, 1)} °C`;
+    vTR.textContent = `${fmtNum(tR, 1)} °C`;
 
     const delta = Math.abs(tL - tR);
-    dVal.textContent = `${tL >= tR ? '+' : '-'}${delta.toFixed(1)} K`;
+    dVal.textContent = `${tL >= tR ? '+' : '-'}${fmtNum(delta, 1)} K`;
 
     const currentLang = document.documentElement.lang || 'de';
 
@@ -209,7 +218,7 @@ if (sTL && sTR) {
 
       sText.textContent = statusMap[currentLang] || statusMap.de;
       aText.textContent = descMap[currentLang] || descMap.de;
-      thdiVal.textContent = `${(1.2 + delta * 0.25).toFixed(2)} W/(m²·K)`;
+      thdiVal.textContent = `${fmtNum(1.2 + delta * 0.25, 2)} W/(m²·K)`;
       riskVal.textContent = `${Math.min(96, Math.round(55 + delta * 12))}%`;
     } else if (delta >= 1.0) {
       sBadge.className = 'pill warn';
@@ -234,7 +243,7 @@ if (sTL && sTR) {
 
       sText.textContent = statusMap[currentLang] || statusMap.de;
       aText.textContent = descMap[currentLang] || descMap.de;
-      thdiVal.textContent = `${(0.6 + delta * 0.2).toFixed(2)} W/(m²·K)`;
+      thdiVal.textContent = `${fmtNum(0.6 + delta * 0.2, 2)} W/(m²·K)`;
       riskVal.textContent = `${Math.round(20 + delta * 12)}%`;
     } else {
       sBadge.className = 'pill ok';
@@ -259,10 +268,12 @@ if (sTL && sTR) {
 
       sText.textContent = statusMap[currentLang] || statusMap.de;
       aText.textContent = descMap[currentLang] || descMap.de;
-      thdiVal.textContent = '0.18 W/(m²·K)';
+      thdiVal.textContent = `${fmtNum(0.18, 2)} W/(m²·K)`;
       riskVal.textContent = '< 5%';
     }
   }
+
+  onLangChanged = calculateArmstrong;
 
   sTL.addEventListener('input', calculateArmstrong);
   sTR.addEventListener('input', calculateArmstrong);
@@ -337,3 +348,32 @@ addEventListener('keydown', e => {
     }, 16);
   }
 });
+
+// ============ FIGURE LIGHTBOX ============
+const figureImgs = [...document.querySelectorAll('.figure-media img')];
+if (figureImgs.length > 0) {
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `<div class="lightbox-box" role="dialog" aria-modal="true"><div class="lightbox-bar"><span class="lightbox-title" id="lbTitle"></span><button type="button" class="lightbox-close" aria-label="Schließen">×</button></div><div class="lightbox-img-wrap"><img id="lbImg" alt="" /></div><div class="lightbox-cap" id="lbCap"></div></div>`;
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('#lbImg');
+  const lbTitle = lb.querySelector('#lbTitle');
+  const lbCap = lb.querySelector('#lbCap');
+  const closeLb = () => lb.classList.remove('open');
+  lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+  lb.querySelector('.lightbox-close').addEventListener('click', closeLb);
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+  figureImgs.forEach(img => {
+    img.addEventListener('click', () => {
+      const card = img.closest('.figure-card');
+      const h3 = card?.querySelector('h3')?.textContent || img.alt || 'Abbildung';
+      const p = card?.querySelector('p')?.textContent || '';
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      lbTitle.textContent = h3;
+      lbCap.textContent = p;
+      lbCap.style.display = p ? 'block' : 'none';
+      lb.classList.add('open');
+    });
+  });
+}
