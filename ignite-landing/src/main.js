@@ -16,7 +16,7 @@ const links = [
 ];
 const page = document.body.dataset.page || '';
 
-const logo = () => `<span class="brand-mark"><img src="/images/logo_rund.png" alt="" /></span>`;
+const logo = () => `<span class="brand-mark"><img src="/logo.svg" alt="" /></span>`;
 
 // ============ INJECT HEADER & FOOTER ============
 document.getElementById('site-header').innerHTML = `
