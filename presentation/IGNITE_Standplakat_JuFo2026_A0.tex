@@ -1,0 +1,251 @@
+% ============================================================================
+% STANDPLAKAT DIN A0 HOCHFORMAT (841 x 1189 mm) — JUGEND FORSCHT 2026
+% Einheitlicher Publikations- & Hector/Hilda-Stil (passend zur Langfassung)
+% Compiler: XeLaTeX (im Verzeichnis presentation/ ausführen)
+% ============================================================================
+\documentclass{article}
+
+\usepackage[
+  paperwidth=841mm,
+  paperheight=1189mm,
+  left=22mm,
+  right=22mm,
+  top=15mm,
+  bottom=15mm
+]{geometry}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.86]{Consolas}
+\usepackage[ngerman]{babel}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% --- Einheitliche Palette (exakt abgestimmt auf pub_figure_style.py & Hilda) ---
+\definecolor{ignitenavy}{HTML}{1F4E79}
+\definecolor{ignitesteel}{HTML}{4A789C}
+\definecolor{igniterust}{HTML}{A93226}
+\definecolor{ignitepine}{HTML}{1E6B52}
+\definecolor{igniteochre}{HTML}{B9770E}
+\definecolor{hildagreen}{HTML}{006B38}
+\definecolor{igniteink}{HTML}{1A1A1A}
+\definecolor{ignitemuted}{HTML}{4A5568}
+\definecolor{ignitesoft}{HTML}{F5F7FA}
+\definecolor{igniterule}{HTML}{C6D0DA}
+
+% --- Makros für konsistente Sektionsköpfe, KPI-Kacheln & Bildrahmen ---
+\newcommand{\PosterSection}[2]{%
+  \vspace{5.0mm}%
+  {\fontsize{22.5}{27}\selectfont\bfseries\color{ignitenavy} #1\quad #2}\par
+  \vspace{1.5mm}%
+  {\color{ignitenavy}\rule{\linewidth}{1.3pt}}\par
+  \vspace{3.0mm}%
+}
+
+\newcommand{\PosterCard}[3]{%
+  \begin{minipage}[t]{191.5mm}
+    \setlength{\fboxrule}{0.8pt}%
+    \setlength{\fboxsep}{0pt}%
+    \fcolorbox{igniterule}{ignitesoft}{%
+      \begin{minipage}[t][38mm][t]{189.9mm}
+        {\color{#1}\rule{\linewidth}{3.0pt}}\par
+        \vspace{3.0mm}%
+        \hspace*{5.2mm}\begin{minipage}[t]{179.5mm}
+          {\fontsize{29}{33}\selectfont\bfseries\color{#1} #2}\par
+          \vspace{1.5mm}%
+          {\fontsize{14}{18.5}\selectfont\color{igniteink} #3}\par
+        \end{minipage}
+      \end{minipage}%
+    }%
+  \end{minipage}%
+}
+
+\newcommand{\PosterFig}[3]{%
+  \begin{center}
+    \setlength{\fboxrule}{0.7pt}%
+    \setlength{\fboxsep}{2.4mm}%
+    \fcolorbox{igniterule}{white}{%
+      \includegraphics[width=#1\linewidth]{#2}%
+    }\par
+    \vspace{1.8mm}%
+    \parbox{0.98\linewidth}{\raggedright\fontsize{13.5}{17.5}\selectfont\color{ignitemuted} #3}
+  \end{center}
+  \vspace{2.2mm}%
+}
+
+\setlist[itemize]{
+  leftmargin=7.5mm,
+  labelsep=3.2mm,
+  itemsep=1.8mm,
+  topsep=1.2mm,
+  parsep=0pt
+}
+
+\begin{document}
+\color{igniteink}
+\fontsize{16}{21}\selectfont
+
+% ============================================================================
+% 1. KOPFBEREICH (Hilda-Gymnasium Banner + Titel + Metazeile)
+% ============================================================================
+\noindent\includegraphics[width=\textwidth]{../docs/images/logo_hilda_gymnasium.png}\par
+\vspace{4.0mm}
+
+\noindent\begin{minipage}[c]{565mm}
+  {\fontsize{56}{62}\selectfont\bfseries\color{igniteink} IGNITE}\hspace{6mm}%
+  {\fontsize{22}{27}\selectfont\bfseries\color{ignitenavy} Jugend forscht 2026 \,·\, Fachgebiet Arbeitswelt}\par
+  \vspace{2.2mm}
+  {\fontsize{22}{28}\selectfont\color{igniteink}
+    Berührungslose Früherkennung berufsbedingter Fuß-, Venen- und Handdurchblutungsstörungen
+    mittels deterministischer Infrarot-Thermografie im 3-Klassen-Kamerabenchmark}
+\end{minipage}\hfill
+\begin{minipage}[c]{218mm}
+  \setlength{\fboxrule}{0.8pt}%
+  \setlength{\fboxsep}{4.0mm}%
+  \fcolorbox{igniterule}{ignitesoft}{%
+    \begin{minipage}{208mm}
+      \fontsize{14.5}{19.5}\selectfont
+      \textbf{Verfasser:} Jona Noack (Klasse 10b)\\
+      \textbf{Schule:} Hilda-Gymnasium Pforzheim\\
+      \textbf{Betreuung:} Joachim Götz\\
+      \textbf{Region:} Pforzheim/Enz · BW\\
+      \textbf{Projekt-Nr.:} 1.46.700.301 (\emph{mikromakro})
+    \end{minipage}%
+  }
+\end{minipage}\par
+
+\vspace{4.0mm}
+{\color{igniteink}\rule{\textwidth}{1.5pt}}\par
+\vspace{4.5mm}
+
+% ============================================================================
+% 2. VIER KERNKENNZAHLEN (KPI-LEISTE)
+% ============================================================================
+\noindent
+\PosterCard{igniterust}{21 / 21 (100\,\%)}{Vorfuß-Entzündungen erkannt\\{\color{ignitemuted} Präz.\,$80{,}78\,\%$ · Dice\,$0{,}5199$ vs.\,$0{,}0043$ Otsu ($p = 0{,}0046$)}}\hfill
+\PosterCard{ignitenavy}{24 – 239 ms}{Offline-Laufzeit ohne GPU\\{\color{ignitemuted} Go\,$1.24+$ mit $12\times$ AVX2/FMA · Ziel $< 500\,\text{ms}$ erfüllt}}\hfill
+\PosterCard{ignitepine}{n = 139 · 3 Kameras}{16-Bit-FFF-Sensorbenchmark\\{\color{ignitemuted} \texttt{Edge Pro}, \texttt{T1020}, \texttt{GF346} · $r = 0{,}8510$, $\text{MAE} = 0{,}89\,\text{K}$}}\hfill
+\PosterCard{ignitesteel}{12 Pat. + M2-Serie}{Klinische Praxiserhebung\\{\color{ignitemuted} Venenzentrum Pforzheim ($118 + 95$ Dateien, DSGVO Art.\,9)}}\par
+
+\vspace{2.5mm}
+
+% ============================================================================
+% 3. HAUPTTEIL IN ZWEI BALANCIERTEN SPALTEN
+% ============================================================================
+\noindent
+\begin{minipage}[t]{388mm}
+
+  \vspace{-1.5mm}
+  \PosterSection{1.}{Ausgangslage \& Fragestellung (Arbeitswelt)}
+  Beschäftigte in Logistik, Pflege, Bau und Handwerk stehen täglich $8$–$12\,\text{h}$ in S3-Sicherheitsschuhen (DGUV~212-007); Kälte- und Vibrationsarbeit belastet zusätzlich die Hände (BKV~Nr.\,2104, §\,5~ArbSchG / ArbMedVV).
+  \begin{itemize}
+    \item \textbf{Problem:} Subklinische Wärmeherde ($\Delta T \ge 2{,}2\,\text{K}$ nach Armstrong) bleiben bei Neuropathie oft schmerzfrei; teure Spezialkameras erschweren die breite Betriebsvorsorge.
+    \item \textbf{Forschungsfragen:} (1)~Trennt eine Top-Hat-/MAD-/Gefäßpipeline Entzündungen sicherer als Otsu ($p < 0{,}01$)? (2)~Bleiben alle $42$ Stufen via AVX2 ohne GPU unter $500\,\text{ms}$? (3)~Sind 3 Kameraklassen über 16-Bit-Rohdaten auf $< 1{,}0\,\text{K}$ vergleichbar?
+  \end{itemize}
+
+  \PosterSection{2.}{42-Stufen-Pipeline \& 5-Schichten-Architektur}
+  \PosterFig{0.93}{../docs/images/jufo_pipeline_kompakt_8stufen.png}{%
+    \textbf{Abb.\,1:} Acht Hauptschritte auf \texttt{bild (11).jpeg}: Multi-Otsu-Maskierung, Chamfer-$L_2$-Erosion, Lambert-Korrektur, White Top-Hat ($\text{WTH}(I) = I - (I \circ B)$), Hampel-MAD ($k = 3{,}0$), Frangi-Gefäßtrennung ($\lambda_1, \lambda_2$) und \texttt{Lua 5.1}-Triage.}%
+
+  \vspace{-0.5mm}
+  {\fontsize{15}{20}\selectfont
+  \textbf{Regelbasierte Deterministik ohne KI-Schätzung:} Grenzwerte liegen getrennt vom Rechenkern in \texttt{Lua 5.1}-Regeln (\texttt{armstrong\_criteria.lua}, Tiefenfokus $\nabla^2 T \le -8{,}0$ bei Prominenz $\ge 50{,}0$, Stufe-41-Wärmepolsterfilter). Alle Befunde speichert SQLite lokal mit verketteten SHA-256-Prüfsummen.}\par
+  \vspace{2.5mm}
+
+  \PosterFig{0.84}{../docs/images/jufo_architektur_5tier_v5.png}{%
+    \textbf{Abb.\,2:} Fünf-Schichten-System: C\#/.NET-10-PACS-Workstation (\texttt{Dual-Viewport}, \texttt{Multi-ROI}, \texttt{Goniometer}, Arztbrief), Go-$1.24+$-Kern, $12\times$ x86\_64-AVX2/FMA (\texttt{32\,B/Takt}), \texttt{Lua 5.1} und DSGVO-Audit.}
+
+  \PosterSection{3.}{Ground-Truth-Validierung \& CPU-Laufzeitprofil}
+  \PosterFig{0.92}{../docs/images/jufo_gt_validation_9bilder.png}{%
+    \textbf{Abb.\,3:} Vergleich auf $n = 9$ Experten-Masken: Mittlerer Dice $= 0{,}5199$ (Otsu: $0{,}0043$), IoU $= 0{,}3536$, mittlere Präzision $= 80{,}78\,\%$; auf allen $21$ Vorfuß-Bildern erkannt (Wilcoxon $p = 0{,}0046$).}
+  \PosterFig{0.92}{../docs/images/jufo_42stufen_laufzeitprofil.png}{%
+    \textbf{Abb.\,4:} Laufzeitprofil auf $1440\times 1080\,\text{px}$: $179{,}9\,\text{ms}$ im 2D-Pfad ($248{,}1\,\text{ms}$ inkl.\ optionaler 3D-Ansicht); C\#-Workstation besteht $20/20$ automatisierte Einzelprüfungen.}
+
+\end{minipage}\hfill
+\begin{minipage}[t]{388mm}
+
+  \vspace{-1.5mm}
+  \PosterSection{4.}{3-Klassen-Kamerabenchmark (16-Bit FFF, n = 139)}
+  \PosterFig{0.81}{../docs/images/jufo_3kamera_sensor_benchmark.png}{%
+    \textbf{Abb.\,5:} 16-Bit-Vergleich zwischen \texttt{FLIR Edge Pro} ($n = 91$), \texttt{FLIR T1020} ($n = 17$) und \texttt{FLIR GF346} ($n = 31$): Rechenzeit, Rauschboden $\sigma_{\text{Haut}}$ vs.\ Kantensteilheit, Spektralabgleich ($r = 0{,}8510$) und Frangi-Anteil.}
+
+  \vspace{-1.0mm}
+  \begin{center}
+  {\fontsize{14}{18}\selectfont
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{0.98\linewidth}{@{}X c c c@{}}
+    \toprule
+    \textbf{Messgröße (16-Bit FFF)} & \textbf{Edge Pro} & \textbf{T1020} & \textbf{GF346} \\
+    \midrule
+    Detektor \& Auflösung & LWIR · $640\times 480$ & LWIR · $1024\times 768$ & MWIR · $320\times 240$ \\
+    Go/AVX2 2D-Laufzeit (Mittel) & $104{,}7\,\text{ms}$ & $239{,}4\,\text{ms}$ & $24{,}0\,\text{ms}$ \\
+    Rauschboden $\sigma_{\text{Haut}}$ / P95 $|\nabla T|$ & $5{,}6\,\text{mK}$ / $0{,}283\,\text{K/px}$ & $4{,}4\,\text{mK}$ / $0{,}279\,\text{K/px}$ & $28{,}4\,\text{mK}$ / $0{,}600\,\text{K/px}$ \\
+    Frangi-Fläche / $\Delta T_{\text{max-med}}$ & $68{,}03\,\%$ / $3{,}96\,\text{K}$ & $74{,}86\,\%$ / $4{,}36\,\text{K}$ & $57{,}30\,\%$ / $4{,}00\,\text{K}$ \\
+    \bottomrule
+  \end{tabularx}}
+  \end{center}
+  \vspace{1.5mm}
+
+  \PosterSection{5.}{Praxiserhebung: Kälte-Wassertest \& Gefäßpraxis}
+  \PosterFig{0.89}{../docs/images/jufo_m2p01_kaeltetest_zeigefinger.png}{%
+    \textbf{Abb.\,6:} Fall \texttt{M2-P01} (Kälte-Wassertest): Rechtsbetonte Zeigefinger-Erwärmung bleibt über alle vier Phasen bestehen ($\Delta T_{R-L} = +4{,}67\,\text{K}$ Baseline; $+2{,}10 / +3{,}38\,\text{K}$ Wassertest; $+2{,}69\,\text{K}$ nach $2\,\text{min}$).}
+
+  \PosterFig{0.88}{../docs/images/jufo_klinische_studie_12patienten.png}{%
+    \textbf{Abb.\,7:} Praxiskohorte I ($n = 12$, $118$ Dateien): Ulzera bis $+9{,}6\,\text{K}$ (\texttt{P02}), lineare Varikose bis $+4{,}9\,\text{K}$ per Frangi-Filter trennbar sowie Steri-Strip-Abschirmung ($-3{,}3\,\text{K}$, \texttt{P09}).}
+
+  \PosterSection{6.}{Kernaussagen, Grenzen \& Taktile 3D-Exponate}
+  \noindent
+  \begin{minipage}[c]{196mm}
+    {\fontsize{14.5}{19.5}\selectfont
+    \begin{itemize}
+      \item \textbf{Bezahlbare Sensorik reicht:} Mit 16-Bit-Rohkalibrierung erreicht die kompakte \texttt{Edge Pro} ($\sigma = 5{,}6\,\text{mK}$) nahezu Industrieniveau.
+      \item \textbf{Messhygiene nötig:} Füßlinge (\texttt{M2-P04}), Strümpfe (\texttt{M2-P06}) und Pflaster (\texttt{P09}) schirmen Wärme ab — vor der Messung ablegen.
+      \item \textbf{Ausblick:} Auflösungsadaptive Stufe~41 (für $320\times 240$), USB-C-Livebetrieb und S3-Schuh-Feldstudie.
+    \end{itemize}}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{184mm}
+    \setlength{\fboxrule}{0.7pt}%
+    \setlength{\fboxsep}{2.4mm}%
+    \fcolorbox{igniterule}{ignitesoft}{%
+      \begin{minipage}{177mm}
+        \centering
+        \includegraphics[width=\linewidth]{../3d_models_relief/vorschau_alle_6_3d_reliefs.png}\par
+        \vspace{1.8mm}
+        {\fontsize{13}{16.5}\selectfont\bfseries\color{ignitenavy}
+          6 taktile 3D-Wärmereliefs zum Fühlen am Stand}\par
+        {\fontsize{11.8}{15.5}\selectfont\color{ignitemuted}
+          STL-Modelle ($150 \times 126 \times 18\,\text{mm}$, PLA): Entzündungsspitzen, Kältetest \& Venen physisch ertastbar.}
+      \end{minipage}%
+    }
+  \end{minipage}
+
+\end{minipage}
+
+\vfill
+
+% ============================================================================
+% 4. FUSSZEILE (Förderung, Danksagung & Hilfsmittel)
+% ============================================================================
+{\color{igniterule}\rule{\textwidth}{0.9pt}}\par
+\vspace{2.5mm}
+\noindent\begin{minipage}{\textwidth}
+  \fontsize{12.5}{16.5}\selectfont\color{ignitemuted}
+  \textbf{\color{igniteink} Förderung \& Danksagung:}
+  Die Untersuchungen wurden gefördert im Programm \emph{mikromakro} der Landesstiftung Baden-Württemberg (Projekt-Nr.\,1.46.700.301 -- BildanalyseEntzündung).
+  Dank gilt dem Venenzentrum Pforzheim (Dr.\,med.\,Thomas Weiler) für die Möglichkeit, IR- und RGB-Aufnahmen zu machen, der Ausbildungswerkstatt der STÖBER Antriebstechnik GmbH + Co.\,KG (Ausbildungsmeister Hartmut Peichl) für Anpassungen der Versuchsapparaturen sowie der Leihstellung von \texttt{FLIR T1020} und \texttt{FLIR GF346}.
+  KI-Werkzeuge wurden ausschließlich für das visuelle Styling eingesetzt; Methodik, Bildverarbeitungskern und Messauswertung wurden vollständig eigenständig entwickelt. Alle klinischen Vergleichsbilder sind nach Art.\,9 DSGVO / §\,203 StGB pseudonymisiert und lokal isoliert.
+\end{minipage}
+
+\end{document}

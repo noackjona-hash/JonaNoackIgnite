@@ -1,173 +1,85 @@
 # IGNITE Medical Imaging Suite (v12.3.4.81)
 
-**IGNITE** ist eine deterministische, hochauflösende Infrarot-Thermografie-Workstation zur automatisierten Früherkennung subklinischer Gewebeentzündungen, diabetischer Fußulzera und vaskulärer Auffälligkeiten. 
+[![Build, Test & Package IGNITE Suite](https://github.com/noackjona-hash/JonaNoackIgnite/actions/workflows/ci.yml/badge.svg)](https://github.com/noackjona-hash/JonaNoackIgnite/actions/workflows/ci.yml)
 
-Entwickelt für den deutschen Jugendwettbewerb **Jugend forscht 2026** (Fachgebiet Arbeitswelt / Informatik), verbindet IGNITE modernste computergestützte Bildverarbeitung mit der Ergonomie klassischer medizinischer Diagnosestationen.
+**IGNITE** ist eine deterministische, vollständig offline lauffähige Infrarot-Thermografie-Suite zur berührungslosen Früherkennung berufsbedingter Fuß-, Venen- und Handdurchblutungsstörungen mittels 16-Bit-FLIR-Radiometrie.
 
----
-
-## 🚀 Neuheiten & Highlights in Version 12.3.4.81
-
-* **Reine Go Native PACS Workstation (`desktop/`) & Ergonomie:**
-  * **Authentischer Win32 / C++ Workstation-Look:** Extrem schlanke, blitzschnelle native Windows-Oberfläche (ohne CGO/gcc, Win32 Common Controls 6.0 via Walk) mit direkter In-Process Anbindung an den Go-Rechenkern (Zero-IPC / Zero-Copy).
-  * **Interaktive Viewport-Messwerkzeuge (Toolbar & Shortcuts):**
-    * `⌖ Retikel`: Live-Spot-Probe mit kontralateraler Referenz.
-    * `📏 Caliper-Lineal`: Metrische Distanz ($0{,}60\,\text{mm/px}$) und thermischer Gewebegradient $G = \frac{\Delta T}{\Delta s}$ in $\text{K/cm}$ mit automatischer Armstrong-Risikoklassifikation.
-    * `⬛ Bilaterales Rechteck-ROI`: $T_{\text{min}}, T_{\text{max}}, T_{\text{mean}}, \sigma$, Gewebefläche in $\text{mm}^2/\text{cm}^2$ und automatische kontralateral gespiegelte Referenz-ROI mit bilateralem $\Delta T$.
-    * `⭕ Zirkuläres Halo-ROI`: Differenzierung von Kern- vs. periphärem Vasodilatations-Ring ($\Delta T_{\text{halo}}$).
-    * `📐 Orthopädischer Goniometer`: 3-Punkt-Winkelmessung mit Gradbogen und Hallux-Valgus-Einstufung.
-    * `📈 Dynamische Schnittlinie`: Transversalprofil $A \to B$ zur Echtzeit-Visualisierung der Temperaturverteilung.
-    * `➕ Entzündungs-Kreuz & Standardabweichung (σ)`: Orthogonale $X$- und $Y$-Achsen-Abtastung direkt durch das Entzündungszentrum mit biostatistischem Diagramm, Gaußschem $\pm 1\sigma$ Konfidenzkorridor, $\pm 2\sigma$ Ausreißerlinie, Z-Score ($Z = \frac{T_{\text{max}} - \mu}{\sigma}$) und FWHM-Breite.
-  * **Dynamische Isothermen-Bänderung ($T \ge 34{,}0\,^\circ\text{C}$):**
-    * Hebt potenziell ulzeröse Gewebebereiche leuchtend hervor.
-  * **Klinische Fensterungs-Presets (Window / Level):**
-    * *Auto (Min–Max)*, *DFS/DFU Fokus ($28–36\,^\circ\text{C}$)*, *Ischämie-Screening ($22–32\,^\circ\text{C}$)*, *High-Contrast Hotspot ($30–38\,^\circ\text{C}$)*.
-  * **Erweiterte wissenschaftliche Farbpaletten:**
-    * Google **Turbo (Scientific HDR)** und **Inferno** ergänzen Ironbow, Medical Jet, Rainbow, Viridis und Grayscale.
-  * **Umfassende Export-Suite:**
-    * Hochauflösender PNG-Snapshot des Viewports inklusive Messungen.
-    * Revisionssicherer CSV-Export aller geometrischen & thermischen Messungen.
-    * 3D-Mesh-Export als **Wavefront OBJ**, **XYZ Point Cloud** oder **STL Surface Mesh**.
-* **42-stufige deterministische Bildverarbeitungs-Pipeline (`core/`):**
-  * Otsu-Schwellenwert-Segmentierung & 2-Pass Chamfer-$L_2$ Distanzerosion zur randartefaktfreien Gewebemaskierung.
-  * Morphologischer White Top-Hat zur Isolation fokaler Temperaturspitzen.
-  * Robustes Hampel/MAD-Outlier-Thresholding ($\tau = \text{Median} + k \times 1{,}4826 \times \text{MAD}$).
-  * Multiskaliger **Frangi-Hesse-Filter** zur Differenzierung tubulärer Blutgefäße von runden Entzündungsherden.
-  * Pennes 2D-Bioheat Perfusion & THDI (Thermal Heat Dissipation Index).
-* **11 spezialisierte x86_64 AVX2-Assembler-Kernels (`core/pkg/morphology/*.s`):**
-  * `minVectorAVX2` & `maxVectorAVX2`: Morphologische Erosion/Dilation (32 Pixel parallel pro CPU-Takt).
-  * `subVectorAVX2`: Sättigende Subtraktion (`VPSUBUSB`) für den Top-Hat-Filter.
-  * `absDiffVectorAVX2`: Vektorisierte Differenz $|a - b|$ für den Armstrong-Seitenvergleich.
-  * `thresholdMaskAVX2`: Paralleles Binarisieren & Gewebemaskierung.
-  * `fmaVectorFloat32AVX2`: Gleitkomma-Faltung (FMA) für den Frangi-Gefäßfilter.
-  * `mulScalarFloat32AVX2`, `dotProductFloat32AVX2`, `addVectorFloat32AVX2`, `scaleOffsetFloat32AVX2`, `laplacian2DVectorFloat32AVX2`, `sumAndSumSqUint8AVX2`.
-* **Automatisierter Windows-Installer (Inno Setup 6):**
-  * Standalone-Installationsassistent (`dist/IGNITE_Medical_Suite_v12.3.4.81_Setup.exe`) mit Ultra64-Kompression, Startmenü- und Desktop-Icons sowie uninstaller.
-  * 1-Klick-Buildskript [`installer/build_installer.ps1`](installer/build_installer.ps1).
-* **Modernisierte CI/CD GitHub Actions:**
-  * Schnelle, automatisierte Builds für Go 1.24+ AVX2 Core, Go PACS Workstation, Python-Validierung und Inno Setup Paketierung via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Entwickelt für **Jugend forscht 2026** (Fachgebiet **Arbeitswelt**, Hilda-Gymnasium Pforzheim) von **Jona Noack**.
 
 ---
 
-## 🛠️ Software-Architektur
+## Klinische Kernmission & Messergebnisse
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ 1. Go (Walk / Win32)                                                        │
-│    NATIVE GO MEDICAL PACS WORKSTATION GUI (desktop/)                        │
-│    - Reines Go ohne CGO/gcc mit authentischem C++ / Win32 Workstation-Look  │
-│    - Direkte In-Process Anbindung an den Go-Kern (Zero-IPC / Zero-Copy)     │
-│    - Dual-Viewport mit synchronem Zoom/Pan, Live-Fadenkreuz & HUD           │
-│    - 6 interaktive Messmodi, Isothermen, Windowing, Paletten (Turbo/Inferno)│
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ Direkter In-Process Aufruf (Zero-Copy)
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ 2. Go (Golang 1.24+)                                                        │
-│    42-STUFIGE DETERMINISTISCHE PIPELINE & BILDVERARBEITUNG (core/)          │
-│    - Otsu-Binarisierung, 2-Pass Chamfer-L2 Distanzerosion                  │
-│    - Multiskaliger Frangi-Vesselness Filter (Hesse-Eigenwerte λ1, λ2)       │
-│    - O(N) Histogramm-basierter Median & MAD-Statistik (Hampel Outlier)      │
-│    - Parallele Verteilung auf CPU-Kerne via Goroutinen                      │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ Direkte SIMD-Instruktionseinbindung
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ 3. x86_64 Assembler (AVX2 / SIMD - Plan 9)                                  │
-│    HARDWARE INNER-LOOP (11 KERNELS) (core/pkg/morphology/*.s)               │
-│    - VPMINUB, VPMAXUB, VPSUBUSB, VPOR, VFMADD231PS, VMULPS, VADDPS          │
-│    - 32 Byte-Pixel bzw. 8 Float32-Werte GLEICHZEITIG pro Taktzyklus         │
-│    - Völlig C-compilerfrei dank Go-integriertem Assembler (`go tool asm`)   │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ Eingebetteter Interpreter
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ 4. Lua (GopherLua 5.1)                                                      │
-│    KLINISCHE DIAGNOSE-LOGIK & REGEL-ENGINE (rules/)                         │
-│    - Dynamische Schwellenwert- und Risikobewertung (Armstrong 2007)         │
-│    - Ärzte können Kriterien anpassen OHNE Neukompilierung                   │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ Audit-Transaktion
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ 5. SQL (SQLite) & Kryptografie                                              │
-│    REVISIONSSICHERES AUDIT-LOG & DATENSCHUTZ (desktop/ignite_medical.db)    │
-│    - DSGVO Art. 30 Konformität: Lokale Pseudonymisierung (ANON-<hash>)      │
-│    - SHA-256 Hash-Ketten für forensische Revisionssicherheit                │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+| Teilstudie / Benchmark | Verifiziertes Ergebnis |
+| :--- | :--- |
+| **Vorfuß-Entzündungen (`test-data/`, $n = 21 / 9$ GT)** | **21/21 (100 %)** als `INFLAMMATION (CRITICAL)` erkannt · Mean Dice **$0{,}5199$** (Otsu: $0{,}0043$, Wilcoxon $p = 0{,}0046$) · Präzision **$80{,}78\,\%$** |
+| **CPU-Echtzeit auf Standard-Hardware (`1440 × 1080 px`)** | **$179{,}9\,\text{ms}$** im 2D-Pfad ($248{,}1\,\text{ms}$ inkl. 3D-Oberflächenkorrektur) — ohne Grafikkarte |
+| **3-Klassen-Kamerabenchmark (16-Bit FFF, $n = 139$)** | `FLIR Edge Pro` ($24{,}0$–$104{,}7\,\text{ms}$, $\sigma = 5{,}6\,\text{mK}$), `FLIR T1020` ($239{,}4\,\text{ms}$, $\sigma = 4{,}4\,\text{mK}$), `FLIR GF346` ($24{,}0\,\text{ms}$, $\sigma = 28{,}4\,\text{mK}$) · $r(T_{\max}) = 0{,}8510$, $\text{MAE} = 0{,}89\,\text{K}$ |
+| **Hand-Kälte-Wassertest (`M2-P01`, `T1020` & `GF346`)** | Rechtsbetonte Zeigefinger-Erwärmung über alle 4 Phasen messbar: $+4{,}67\,\text{K}$ Baseline, $+2{,}10 / +3{,}38\,\text{K}$ Wassertest, $+2{,}69\,\text{K}$ nach 2 min |
+| **Gefäßchirurgische Praxiskohorte I ($n = 12$, 118 Dateien)** | Ulcus cruris bis $+9{,}6\,\text{K}$ (`P02`), lineare Varikose bis $+4{,}9\,\text{K}$ (`P10`, Frangi-Filter trennt Venen von Herden), Steri-Strip-Abschirmung $-3{,}3\,\text{K}$ (`P09`) |
+
+<p align="center">
+  <img src="images/jufo_architektur_5tier_v5.png" width="88%" alt="IGNITE 5-Schichten-Architektur"/>
+</p>
+
+<p align="center">
+  <img src="images/jufo_3kamera_sensor_benchmark.png" width="49%" alt="3-Klassen-Kamerabenchmark"/>
+  <img src="images/jufo_m2p01_kaeltetest_zeigefinger.png" width="49%" alt="Hand-Kälte-Wassertest M2-P01"/>
+</p>
 
 ---
 
-## 📊 Gemessene Performance (1440x1080 Thermogramm)
+## 5-Schichten-Architektur
 
-| Pipeline-Stufe | Technologie / Instruktion | Gemessene Latenz |
-| :--- | :--- | :--- |
-| **Körper-Maskierung (Otsu + Chamfer)** | Go (Goroutinen) | 19,6 ms |
-| **Top-Hat-Filter (Opening + Differenz)** | x86_64 AVX2 (`minVectorAVX2`, `maxVectorAVX2`, `subVectorAVX2`) | **37,8 ms** (@1440x1080) / **1,4 ms** (@160x120) |
-| **Outlier-Thresholding (MAD + Maske)** | x86_64 AVX2 (`thresholdMaskAVX2`) | 4,2 ms |
-| **Geometrie & Zirkularität** | Go (4-Connected BFS) | 3,5 ms |
-| **Frangi-Venenkartierung (3 Skalen)** | AVX2 Float32 FMA (`fmaVectorFloat32AVX2`) | 88,6 ms |
-| **Longitudinaler Gradient (Perfusion)** | Go ($dT/dy$ Kernel) | 2,0 ms |
-| **Bilateraler Seitenvergleich** | AVX2 Abs-Diff (`absDiffVectorAVX2`) | 5,8 ms |
-| **Klinische Risikobewertung** | Eingebettetes Lua (`armstrong_criteria.lua`) | < 0,1 ms |
-| **Gesamte Pipeline-Laufzeit** | **End-to-End** | **~169,5 ms** |
-| **GDI-Farbrendering & Viewports** | Go Walk / Win32 GDI | < 1 ms |
+1. **Desktop-Workstation & CLI (`desktop/`, `desktop-go/`, `cli.py`):**
+   * **C# .NET 10 / WPF Workstation (`desktop/`):** Klinische Dual-Viewport-PACS-Oberfläche mit synchronem Fadenkreuz, Curtain-Wipe, Multi-ROI- & Spiegel-ROI-Werkzeugen, kalibriertem 3-Punkt-Goniometer (HVA/IMA), Stefan-Boltzmann-$T^4$-Emissionsgradkorrektur, 6 Taylor-Palmer-Angiosomen, 3D-Export (`OBJ`, `PLY`, `STL`, `XYZ`) und IWGDF-Arztbrief.
+   * **Python-Suite (`cli.py`, `image_processing.py`):** 16-Bit-FLIR-FFF-Rohdecoder und Validierungswerkzeuge.
+2. **Go `1.24+` 42-Stufen-Rechenkern (`core/`):**
+   * Multi-Otsu-Segmentierung & 2-Pass-Chamfer-$L_2$-Erosion, Lambertian-3D-Kantenkorrektur, White Top-Hat, $O(N)$-Histogramm-Median/Hampel-MAD ($\tau = \text{Median} + k \cdot 1{,}4826 \cdot \text{MAD}$), multiskaliger Frangi-Hesse-Gefäßfilter und Pennes-2D-Bioheat-Perfusion.
+3. **x86_64 AVX2 / FMA Assembler (`core/pkg/morphology/avx2_amd64.s`):**
+   * `12` hardwarenahe Vektor- und FMA-Routinen in Plan-9-Syntax (`go tool asm`, ohne CGO/C-Compiler).
+4. **Eingebettete Lua 5.1 Regel-Engine (`rules/`):**
+   * Dynamische medizinische Entscheidungslogik ([`armstrong_criteria.lua`](rules/armstrong_criteria.lua), [`vein_detection.lua`](rules/vein_detection.lua), [`perfusion_eval.lua`](rules/perfusion_eval.lua)) ohne Neukompilierung anpassbar.
+5. **Forensisches SQLite-Audit (`desktop/Services/DatabaseService.cs`):**
+   * DSGVO-Pseudonymisierung (`ANON-<hash>`), verkettete SHA-256-Prüfsummen (`VerifyAuditChainIntegrity`) und 100 % lokale Datenhaltung.
 
 ---
 
-## 📦 Installation & Ausführung
+## Dokumentation, Standplakat & 3D-Wärmereliefs
 
-### Option A: Windows Installer (Empfohlen)
-Laden Sie die Setup-Datei aus dem Release-Verzeichnis oder GitHub Actions herunter und führen Sie sie aus:
-* **Datei:** `dist/IGNITE_Medical_Suite_v12.3.4.81_Setup.exe`
-* Installiert die vollständige Anwendung inklusive aller vorkompilierten AVX2-Binärdateien, Lua-Regeln, Testdaten und Dokumentationen.
+* **Langfassung (PDF, DIN A4):** [`docs/SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf`](docs/SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf) (13 Seiten Hauptteil) · [LaTeX-Quelle](docs/SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.tex) · [Word-Fassung (.docx)](docs/IGNITE_Dokumentation_HildaHector_2026.docx)
+* **Ausstellungs-Standplakat (DIN A0):** [`presentation/IGNITE_Standplakat_JuFo2026_A0.pdf`](presentation/IGNITE_Standplakat_JuFo2026_A0.pdf) · [LaTeX-Quelle](presentation/IGNITE_Standplakat_JuFo2026_A0.tex)
+* **6 taktile 3D-Wärmereliefs (FDM 3D-Druck):** [`3d_models_relief/DRUCKANLEITUNG_3D_RELIEF.md`](3d_models_relief/DRUCKANLEITUNG_3D_RELIEF.md) · [`scripts/generate_3d_thermal_reliefs.py`](scripts/generate_3d_thermal_reliefs.py)
+* **Technische Detaildokumentation:** [42-Stufen PAP](docs/PROGRAMMABLAUFPLAN_42_STUFEN.md) · [Algorithmen](docs/ALGORITHM.md) · [Architektur v5](docs/ARCHITECTURE_v5.md)
 
-### Option B: Automatisiertes 1-Klick Build-Skript (PowerShell)
-Um das gesamte Projekt inklusive Go-Kern, Go Desktop Workstation und Inno Setup Installer aus dem Quellcode zu bauen:
+---
+
+## Build & Tests
+
+### 1. Go Rechenkern & AVX2-Tests (`core/`)
 ```powershell
-.\installer\build_installer.ps1
-```
-
-### Option C: Manueller Start für Entwickler
-
-#### 1. Rechenkern kompilieren & testen (Go + AVX2)
-```bash
 cd core
+go vet ./...
 go test -v ./pkg/...
 go build -ldflags="-s -w" -o ignite-core.exe ./cmd/ignite-core
-cd ..
 ```
 
-#### 2. Native Go Desktop-Workstation kompilieren & starten
-```bash
-cd desktop
-go build -ldflags="-H windowsgui -s -w" -o Ignite.exe .
-.\Ignite.exe
+### 2. C# .NET 10 WPF Desktop & xUnit-Tests (`desktop/`)
+```powershell
+dotnet build desktop/Ignite.Desktop.csproj -c Release
+dotnet test desktop/Ignite.Desktop.Tests/Ignite.Desktop.Tests.csproj -c Release
 ```
 
-#### 3. CLI-Analyse eines Einzelbildes
+### 3. Python-Suite & Gesamtdokumentation
 ```bash
-.\core\ignite-core.exe -mode=cli -input="test-data/bild (1).jpeg" -output="ergebnis.json"
+pytest tests/test_versioning.py tests/test_utils.py tests/test_cli.py tests/test_advanced_algorithms.py -v
+bash scripts/rebuild_docs.sh --with-figures --clean
 ```
 
 ---
 
-## 📜 Klinische Lua-Regeln
+## Förderung, Danksagung & Datenschutz
 
-Die medizinische Klassifikation erfolgt dynamisch über Textskripte im Ordner `rules/`:
-* [`rules/armstrong_criteria.lua`](rules/armstrong_criteria.lua): Armstrong-Kriterien ($\Delta T \ge 2{,}2\,\text{K}$ und Zirkularität).
-* [`rules/vein_detection.lua`](rules/vein_detection.lua): Unterscheidung von röhrenförmigen Gefäßen und runden Herden.
-* [`rules/perfusion_eval.lua`](rules/perfusion_eval.lua): Stadieneinteilung von Durchblutungsabbrüchen.
+Die Untersuchungen wurden gefördert im Programm *mikromakro* der **Landesstiftung Baden-Württemberg** (Projekt-Nr. `1.46.700.301` – *BildanalyseEntzündung*). Dank gilt dem **Venenzentrum Pforzheim** (Dr. med. Thomas Weiler) für die Möglichkeit, IR- und RGB-Aufnahmen zu machen, der Ausbildungswerkstatt der **STÖBER Antriebstechnik GmbH + Co. KG** (Ausbildungsmeister Hartmut Peichl) für Anpassungen der Versuchsapparaturen sowie der Leihstellung der Messkameras `FLIR T1020` und `FLIR GF346`.
 
----
-
-## 📖 Wissenschaftliche Dokumentation & Berichte
-* [Wissenschaftliche Monographie](docs/WISSENSCHAFTLICHE_DOKUMENTATION.md)
-* [Architektur-Dokumentation](docs/ARCHITECTURE_v5.md)
-* [Mathematische Algorithmen-Beschreibung](docs/ALGORITHM.md)
-* [42-Stufen Programmablaufplan (PAP)](docs/PROGRAMMABLAUFPLAN_42_STUFEN.md)
-* [Schriftliche Arbeit (Jugend forscht 2026)](docs/SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.md)
-* [Schriftliche Arbeit (PDF-Druckfassung)](docs/SCHRIFTLICHE_ARBEIT_JUGEND_FORSCHT.pdf)
-* [Optimierungs-Bericht & Benchmarks](docs/OPTIMIZATIONS.md)
-* [Performance- & Optimierungs-Leitfaden](docs/OPTIMIZATION_GUIDE.md)
+KI-Hilfsmittel wurden ausschließlich für das visuelle Styling eingesetzt; Methodik, Bildverarbeitungsalgorithmen und Messauswertung wurden vollständig eigenständig entwickelt. Rohe Praxisaufnahmen (`BilderArzt/`, `BilderArzt_20261202/`) sind strikt per `.gitignore` ausgeschlossen und nicht Teil dieses Repositories.
