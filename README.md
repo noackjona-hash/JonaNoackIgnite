@@ -1,4 +1,4 @@
-# IGNITE Medical Imaging Suite (v12.3.4.81)
+# IGNITE Medical Imaging Suite (v12.4.0)
 
 [![Build, Test & Package IGNITE Suite](https://github.com/noackjona-hash/JonaNoackIgnite/actions/workflows/ci.yml/badge.svg)](https://github.com/noackjona-hash/JonaNoackIgnite/actions/workflows/ci.yml)
 
