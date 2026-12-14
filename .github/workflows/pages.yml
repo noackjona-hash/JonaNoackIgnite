@@ -1,0 +1,67 @@
+name: Deploy IGNITE Website (Cloudflare Pages)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ignite-landing/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Build Vite Site & Deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ignite-landing/package-lock.json
+
+      - name: Install & Build ignite-landing
+        working-directory: ignite-landing
+        run: |
+          npm ci
+          npm run build
+
+      - name: Verify Cloudflare Pages Artifacts
+        working-directory: ignite-landing
+        run: |
+          for f in dist/index.html dist/404.html dist/_headers dist/_redirects dist/robots.txt dist/sitemap.xml; do
+            test -f "$f" || { echo "Missing required Cloudflare Pages file: $f"; exit 1; }
+          done
+          echo "All Cloudflare Pages build outputs verified."
+
+      - name: Check Cloudflare Deployment Secrets
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ignite-landing/dist --project-name=ignite-medical-suite
+
+      - name: Cloudflare Secrets Notice (Optional Automated Deploy)
+        if: steps.cf_check.outputs.enabled != 'true'
+        run: |
+          echo "Cloudflare Pages build succeeded. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (or connect ignite-landing directly in Cloudflare Pages Dashboard) to enable automatic deploys."

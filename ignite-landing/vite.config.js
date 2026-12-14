@@ -11,6 +11,7 @@ export default defineConfig({
         klinik: resolve(__dirname, 'klinik.html'),
         team: resolve(__dirname, 'team.html'),
         impressum: resolve(__dirname, 'impressum.html'),
+        notFound: resolve(__dirname, '404.html'),
       },
     },
   },

@@ -2,7 +2,9 @@ import './style.css';
 import { dictionaries } from './i18n.js';
 
 const REPO = 'https://github.com/noackjona-hash/JonaNoackIgnite';
-const DOWNLOAD_URL = `${REPO}/releases`;
+const RELEASE_TAG = 'v12.4.0';
+const DOWNLOAD_URL = `${REPO}/releases/tag/${RELEASE_TAG}`;
+const ASSET_BASE = `${REPO}/releases/download/${RELEASE_TAG}/`;
 const DOC_BASE = `${REPO}/blob/main/docs/`;
 
 const links = [
@@ -12,15 +14,15 @@ const links = [
   ['/klinik.html', 'nav.clinic', 'Klinik', 'clinic'],
   ['/team.html', 'nav.team', 'Team', 'team']
 ];
-const page = document.body.dataset.page;
+const page = document.body.dataset.page || '';
 
-const logo = id => `<span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2C13.5 4.2 18.8 9.8 18.8 14.6C18.8 18.5 15.8 21.6 12 21.6C8.2 21.6 5.2 18.5 5.2 14.6C5.2 11.2 7.6 7.6 9.8 5.2C10.2 6.8 10.9 8.2 12.4 8.2C11.5 6.0 11.7 4.2 12 2.2Z" fill="#ffffff"/><path d="M12 11.4C13.6 13.0 14.5 14.5 14.5 16.0C14.5 17.5 13.4 18.6 12 18.6C10.6 18.6 9.5 17.5 9.5 16.0C9.5 14.5 10.4 13.0 12 11.4Z" fill="#dc2626"/></svg></span>`;
+const logo = () => `<span class="brand-mark"><img src="/images/logo_rund.png" alt="" /></span>`;
 
 // ============ INJECT HEADER & FOOTER ============
 document.getElementById('site-header').innerHTML = `
 <div class="progress" id="progress"></div>
 <header class="nav" id="nav"><div class="container nav-in">
-  <a class="brand" href="/" aria-label="IGNITE Start">${logo('h')}<span class="brand-word">IGNITE<small>Medical Imaging Suite</small></span></a>
+  <a class="brand" href="/" aria-label="IGNITE Start">${logo()}<span class="brand-word">IGNITE<small>Medical Imaging Suite · ${RELEASE_TAG}</small></span></a>
   <nav class="links" id="links">${links.map(l => `<a href="${l[0]}" data-i18n="${l[1]}" class="${l[3] === page ? 'active' : ''}">${l[2]}</a>`).join('')}</nav>
   <div class="nav-actions">
     <div class="lang">
@@ -39,16 +41,17 @@ document.getElementById('site-header').innerHTML = `
 document.getElementById('site-footer').innerHTML = `
 <footer><div class="container">
   <div class="foot">
-    <div><a class="brand" href="/" aria-label="IGNITE Start">${logo('f')}<span class="brand-word">IGNITE<small>Medical Imaging Suite</small></span></a><p data-i18n="foot.tag">Deterministische Infrarot-Thermografie zur Früherkennung diabetischer Fußulzera.</p></div>
+    <div><a class="brand" href="/" aria-label="IGNITE Start">${logo()}<span class="brand-word">IGNITE<small>Medical Imaging Suite · ${RELEASE_TAG}</small></span></a><p data-i18n="foot.tag">Deterministische Infrarot-Thermografie zur Früherkennung diabetischer Fußulzera.</p></div>
     <div><h4 data-i18n="foot.explore">Entdecken</h4>${links.slice(0, 3).map(l => `<a href="${l[0]}" data-i18n="${l[1]}">${l[2]}</a>`).join('')}</div>
-    <div><h4 data-i18n="foot.project">Projekt</h4>${links.slice(3).map(l => `<a href="${l[0]}" data-i18n="${l[1]}">${l[2]}</a>`).join('')}<a data-repo href="#" target="_blank" rel="noopener">GitHub ↗</a><a href="/impressum.html" data-i18n="nav.imprint">Impressum</a></div>
-    <div><h4>Stack</h4><a>C# · .NET 10</a><a>Go 1.24+</a><a>AVX2 · Lua · SQLite</a></div>
+    <div><h4 data-i18n="foot.project">Projekt</h4>${links.slice(3).map(l => `<a href="${l[0]}" data-i18n="${l[1]}">${l[2]}</a>`).join('')}<a data-repo href="#" target="_blank" rel="noopener">GitHub ↗</a><a data-download href="#">Release ${RELEASE_TAG} ↗</a><a href="/impressum.html" data-i18n="nav.imprint">Impressum</a></div>
+    <div><h4>Stack · ${RELEASE_TAG}</h4><a>C# · .NET 10 WPF</a><a>Go 1.24 · 12 AVX2/FMA</a><a>Lua 5.1 · SQLite SHA-256</a></div>
   </div>
   <div class="legal"><span>© 2026 Jona Noack</span><span data-i18n="foot.legal">Jugend forscht 2026 · Forschungsprojekt, kein zertifiziertes Medizinprodukt</span><a href="/impressum.html" data-i18n="nav.imprint" style="text-decoration:underline">Impressum</a></div>
 </div></footer>
 <div class="dock" id="dock"><a class="btn btn-primary" data-download href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg><span data-i18n="common.download">Für Windows herunterladen</span></a><a class="btn btn-ghost" data-repo href="#" target="_blank" rel="noopener" aria-label="GitHub">↗</a></div>`;
 
 document.querySelectorAll('[data-download]').forEach(a => { a.href = DOWNLOAD_URL; a.target = '_blank'; a.rel = 'noopener'; });
+document.querySelectorAll('[data-asset]').forEach(a => { a.href = ASSET_BASE + a.dataset.asset; a.target = '_blank'; a.rel = 'noopener'; });
 document.querySelectorAll('[data-repo]').forEach(a => { a.href = REPO; });
 document.querySelectorAll('[data-doc]').forEach(a => { a.href = DOC_BASE + a.dataset.doc; });
 
@@ -188,9 +191,9 @@ if (sTL && sTR) {
 
     if (delta >= 2.2) {
       sBadge.className = 'pill crit';
-      sBadge.style.color = 'var(--crit)';
-      sBadge.style.background = '#fef2f2';
-      sBadge.style.borderColor = '#fecaca';
+      sBadge.style.color = '';
+      sBadge.style.background = '';
+      sBadge.style.borderColor = '';
 
       const statusMap = {
         de: 'ARMSTRONG-ALARM (SIGNIFIKANT)',
@@ -213,9 +216,9 @@ if (sTL && sTR) {
       riskVal.textContent = `${Math.min(96, Math.round(55 + delta * 12))}%`;
     } else if (delta >= 1.0) {
       sBadge.className = 'pill warn';
-      sBadge.style.color = 'var(--warn)';
-      sBadge.style.background = '#fffbeb';
-      sBadge.style.borderColor = '#fde68a';
+      sBadge.style.color = '';
+      sBadge.style.background = '';
+      sBadge.style.borderColor = '';
 
       const statusMap = {
         de: 'SUBKLINISCHE ASYMMETRIE',
@@ -238,9 +241,9 @@ if (sTL && sTR) {
       riskVal.textContent = `${Math.round(20 + delta * 12)}%`;
     } else {
       sBadge.className = 'pill ok';
-      sBadge.style.color = 'var(--ok)';
-      sBadge.style.background = '#f0fdf4';
-      sBadge.style.borderColor = '#bbf7d0';
+      sBadge.style.color = '';
+      sBadge.style.background = '';
+      sBadge.style.borderColor = '';
 
       const statusMap = {
         de: 'PHYSIOLOGISCH (UNAUFFÄLLIG)',

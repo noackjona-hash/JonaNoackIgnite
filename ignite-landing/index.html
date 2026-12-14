@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IGNITE – Früherkennung diabetischer Fußulzera per Infrarot-Thermografie</title>
-  <meta name="description" content="IGNITE ist eine deterministische Infrarot-Thermografie-Workstation zur automatisierten Früherkennung subklinischer Gewebeentzündungen und diabetischer Fußulzera. Jugend forscht 2026." />
+  <title>IGNITE – Früherkennung diabetischer Fußulzera per Infrarot-Thermografie (v12.4.0)</title>
+  <meta name="description" content="IGNITE ist eine deterministische, vollständig offline lauffähige Infrarot-Thermografie-Workstation zur automatisierten Früherkennung subklinischer Gewebeentzündungen und diabetischer Fußulzera. Jugend forscht 2026." />
+  <meta property="og:title" content="IGNITE Medical Imaging Suite (v12.4.0)" />
+  <meta property="og:description" content="Deterministische 42-Stufen-Infrarot-Thermografie zur Früherkennung subklinischer Entzündungen und Durchblutungsstörungen. Jugend forscht 2026." />
+  <meta property="og:image" content="/images/jufo_architektur_5tier_v5.png" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#1a73e8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 </head>
 <body data-page="home">
@@ -14,20 +19,21 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="eyebrow" data-i18n="home.eyebrow">Jugend forscht 2026 · Arbeitswelt / Informatik</span>
+          <span class="eyebrow" data-i18n="home.eyebrow">Jugend forscht 2026 · Arbeitswelt · Hilda-Gymnasium Pforzheim</span>
           <h1><span data-i18n="home.h1a">Entzündung sehen,</span><br /><span class="grad" data-i18n="home.h1b">bevor sie zum Ulkus wird.</span></h1>
-          <p class="lead" data-i18n="home.lead">IGNITE analysiert Infrarot-Thermogramme vollautomatisch, deterministisch und berührungslos – zur Früherkennung subklinischer Gewebeentzündungen, diabetischer Fußulzera und vaskulärer Durchblutungsstörungen.</p>
+          <p class="lead" data-i18n="home.lead">IGNITE analysiert 16-Bit-FLIR-Thermogramme deterministisch, berührungslos und vollständig offline – zur Früherkennung subklinischer Gewebeentzündungen, diabetischer Fußulzera und vaskulärer Durchblutungsstörungen.</p>
           <div class="cta-row">
             <a class="btn btn-primary" data-download href="#">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
-              <span data-i18n="common.download">Für Windows herunterladen</span>
+              <span data-i18n="common.download">Release v12.4.0 herunterladen</span>
             </a>
-            <a class="btn btn-ghost" href="/pipeline.html"><span data-i18n="home.cta2">Pipeline ansehen</span> →</a>
+            <a class="btn btn-tonal" href="/pipeline.html"><span data-i18n="home.cta2">42-Stufen-Pipeline ansehen</span> →</a>
+            <a class="btn btn-ghost" data-repo href="#" target="_blank" rel="noopener">GitHub ↗</a>
           </div>
           <div class="hero-meta">
-            <span data-i18n="home.meta1">Lokal &amp; DSGVO-orientiert</span>
-            <span data-i18n="home.meta2">Reproduzierbar (bit-identisch)</span>
-            <span data-i18n="home.meta3">Regeln ohne Neukompilierung anpassbar</span>
+            <span data-i18n="home.meta1">Lokal &amp; DSGVO Offline-First</span>
+            <span data-i18n="home.meta2">Deterministisch (bit-identisch)</span>
+            <span data-i18n="home.meta3">Lua-Regeln ohne Neukompilierung</span>
           </div>
         </div>
 
@@ -41,38 +47,38 @@
             <span class="tag r" data-i18n="home.tagR">DIAGNOSE</span>
             <div class="curtain-probe" id="curtainProbe">
               <span class="probe-dot"></span>
-              <span id="probeCoords">X: 538 px Y: 342 px</span>
+              <span id="probeCoords">X: 538 Y: 342</span>
               <span id="probeTemp">34,8 °C</span>
               <span id="probeZone">Hallux L (ΔT = +2,7 K)</span>
             </div>
             <input type="range" min="2" max="98" value="50" aria-label="Vorhang-Wipe" />
           </div>
-          <p class="curtain-note" data-i18n="home.curtainNote">Wie in der Workstation: Vorhang ziehen und Roh-Thermogramm mit Befund vergleichen.</p>
+          <p class="curtain-note" data-i18n="home.curtainNote">Live wie in der Workstation: Schieberegler ziehen oder Maus über das Thermogramm bewegen.</p>
         </div>
       </div>
     </section>
 
     <section class="stats">
       <div class="container stats-grid">
-        <div class="stat reveal"><b>42</b><span data-i18n="home.s1">deterministische Pipeline-Stufen</span></div>
-        <div class="stat reveal"><b>6</b><span data-i18n="home.s2">handgeschriebene AVX2-Assembler-Kernels</span></div>
-        <div class="stat reveal"><b>~169,5&nbsp;ms</b><span data-i18n="home.s3">Gesamtlaufzeit bei 1440×1080 (gemessen)</span></div>
-        <div class="stat reveal"><b>ΔT ≥ 2,2&nbsp;K</b><span data-i18n="home.s4">Armstrong-Kriterium für den Seitenvergleich</span></div>
+        <div class="stat reveal"><b>21 / 21</b><span data-i18n="home.s1">Vorfuß-Entzündungen erkannt (Dice 0,5199 · p = 0,0046)</span></div>
+        <div class="stat reveal"><b>179,9 ms</b><span data-i18n="home.s3">CPU-Echtzeit bei 1440×1080 ohne GPU (248,1 ms inkl. 3D)</span></div>
+        <div class="stat reveal"><b>42 / 12</b><span data-i18n="home.s2">Pipeline-Stufen &amp; AVX2/FMA-Assembler-Routinen</span></div>
+        <div class="stat reveal"><b>ΔT ≥ 2,2 K</b><span data-i18n="home.s4">Armstrong-/IWGDF-Schwelle im Seitenvergleich</span></div>
       </div>
     </section>
 
     <section>
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow" data-i18n="home.pEyebrow">Das Problem</span>
+          <span class="eyebrow" data-i18n="home.pEyebrow">Klinischer Hintergrund</span>
           <h2 data-i18n="home.pH">Ein Ulkus kündigt sich durch Wärme an – lange bevor man es sieht.</h2>
-          <p class="lead" data-i18n="home.pLead">Beim diabetischen Fußsyndrom gilt eine Temperaturdifferenz von ≥ 2,2 K zwischen kontralateralen Stellen als signifikanter Prädiktor für ein bevorstehendes neuropathisches Ulkus (Armstrong et al., 2007). IGNITE macht diese Auswertung automatisch, nachvollziehbar und schnell.</p>
+          <p class="lead" data-i18n="home.pLead">Beim diabetischen Fußsyndrom gilt eine Temperaturdifferenz von ΔT ≥ 2,2 K zwischen kontralateralen Stellen als signifikanter Prädiktor für ein bevorstehendes neuropathisches Ulkus (Armstrong et al., 2007). IGNITE macht diese Auswertung automatisch, nachvollziehbar und schnell.</p>
         </div>
         <div class="grid-3">
           <article class="card reveal">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 1 1 4 0Z"/></svg></div>
-            <h3 data-i18n="home.f1h">Berührungslose Thermografie</h3>
-            <p data-i18n="home.f1p">Langwelliges Infrarot (LWIR, 8–14 µm) macht Hyperthermien sichtbar – ohne Kontakt, ohne Strahlung.</p>
+            <h3 data-i18n="home.f1h">Berührungslose 16-Bit-Radiometrie</h3>
+            <p data-i18n="home.f1p">Langwelliges Infrarot (LWIR, 8–14 µm, getestet auf FLIR Edge Pro, T1020 &amp; GF346) macht Hyperthermien sichtbar – ohne Kontakt, ohne Strahlung.</p>
           </article>
           <article class="card reveal">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
@@ -82,8 +88,48 @@
           <article class="card reveal">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/></svg></div>
             <h3 data-i18n="home.f3h">Hardware-nah schnell</h3>
-            <p data-i18n="home.f3p">Go-Pipeline mit AVX2-SIMD-Kernels verarbeitet 32 Pixel pro Takt – ohne C-Compiler, direkt im Go-Assembler.</p>
+            <p data-i18n="home.f3p">Go 1.24-Pipeline mit 12 AVX2/FMA-SIMD-Assembler-Routinen verarbeitet 32 Byte-Pixel pro Takt – ohne C-Compiler, komplett auf Standard-CPU.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Wissenschaftliche Ergebnisse</span>
+          <h2>Validierte Grafiken aus Forschung &amp; Praxis</h2>
+          <p class="lead">Sämtliche Abbildungen stammen direkt aus den reproduzierbaren Auswertungen auf 16-Bit-FLIR-Datensätzen (Vorfuß-Kohorte, 3-Kamera-Benchmark, Kälte-Wassertest und taktile 3D-Druckmodelle).</p>
+        </div>
+        <div class="gallery-grid">
+          <figure class="figure-card reveal">
+            <div class="figure-media"><img loading="lazy" src="/images/jufo_3kamera_sensor_benchmark.png" alt="3-Klassen-Kamerabenchmark FLIR Edge Pro, T1020 und GF346" /></div>
+            <figcaption class="figure-cap">
+              <h3>3-Klassen-Kamerabenchmark (n = 139 FFF)</h3>
+              <p>Rauschverhalten und Kreuzkorrelation zwischen FLIR Edge Pro (σ = 5,6 mK), FLIR T1020 (σ = 4,4 mK) und FLIR GF346 (σ = 28,4 mK) bei r(Tmax) = 0,8510.</p>
+            </figcaption>
+          </figure>
+          <figure class="figure-card reveal">
+            <div class="figure-media"><img loading="lazy" src="/images/jufo_m2p01_kaeltetest_zeigefinger.png" alt="Hand-Kälte-Wassertest M2-P01 Zeigefinger" /></div>
+            <figcaption class="figure-cap">
+              <h3>Hand-Kälte-Wassertest (M2-P01)</h3>
+              <p>Dynamische Reperfusionsmessung über 4 Phasen: rechtsbetonte Zeigefinger-Erwärmung (+4,67 K Baseline, +2,10 / +3,38 K im Test, +2,69 K nach 2 min).</p>
+            </figcaption>
+          </figure>
+          <figure class="figure-card reveal">
+            <div class="figure-media"><img loading="lazy" src="/images/testdaten_hallux_entzuendung_grid.png" alt="Vorfuß-Entzündungs-Validierung test-data" /></div>
+            <figcaption class="figure-cap">
+              <h3>Vorfuß-Validierung (21 / 21 erkannt)</h3>
+              <p>100 % Erkennungsrate bei 80,78 % Präzision und Mean Dice 0,5199 gegenüber 9 Ground-Truth-Masken (Otsu: 0,0043, Wilcoxon p = 0,0046).</p>
+            </figcaption>
+          </figure>
+          <figure class="figure-card reveal">
+            <div class="figure-media"><img loading="lazy" src="/images/vorschau_alle_6_3d_reliefs.png" alt="6 taktile 3D-Wärmereliefs für FDM-3D-Druck" /></div>
+            <figcaption class="figure-cap">
+              <h3>6 taktile 3D-Wärmereliefs (STL)</h3>
+              <p>Wasserdichte 3D-Druck-Reliefs (je 434.172 Dreiecke), um klinische Temperaturverteilungen direkt haptisch erfahrbar zu machen.</p>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -119,7 +165,7 @@
             </div>
 
             <div class="calc-presets">
-              <button type="button" id="btnDemoCase" class="btn btn-sm btn-ghost" data-i18n="calc.btnDemo">Reales Fallbeispiel (Hallux ΔT=2,7 K)</button>
+              <button type="button" id="btnDemoCase" class="btn btn-sm btn-tonal" data-i18n="calc.btnDemo">Reales Fallbeispiel (Hallux ΔT=2,7 K)</button>
               <button type="button" id="btnNormalCase" class="btn btn-sm btn-ghost" data-i18n="calc.btnNorm">Physiologischer Normalbefund</button>
             </div>
           </div>
@@ -159,28 +205,61 @@
         </div>
         <div class="phases-wrap reveal">
           <div class="phases">
-            <div class="phase"><small data-i18n="home.ph1s">Stufen 1–10</small><h3 data-i18n="home.ph1h">Vorverarbeitung</h3><p data-i18n="home.ph1p">Otsu-Segmentierung trennt Gewebe vom Hintergrund; Chamfer-Distanzerosion unterdrückt Randartefakte.</p></div>
+            <div class="phase"><small data-i18n="home.ph1s">Stufen 1–10</small><h3 data-i18n="home.ph1h">Vorverarbeitung</h3><p data-i18n="home.ph1p">Multi-Otsu-Segmentierung trennt Gewebe vom Hintergrund; Chamfer-L2-Erosion unterdrückt Randartefakte.</p></div>
             <div class="phase"><small data-i18n="home.ph2s">Stufen 11–20</small><h3 data-i18n="home.ph2h">Hotspot-Detektion</h3><p data-i18n="home.ph2p">Morphologischer White Top-Hat isoliert fokale Temperaturspitzen von großflächigen Gradienten.</p></div>
-            <div class="phase"><small data-i18n="home.ph3s">Stufen 21–30</small><h3 data-i18n="home.ph3h">Robuste Schwelle</h3><p data-i18n="home.ph3p">MAD-basierte Outlier-Erkennung (Median + k·1,4826·MAD) statt anfälliger Mittelwerte.</p></div>
+            <div class="phase"><small data-i18n="home.ph3s">Stufen 21–30</small><h3 data-i18n="home.ph3h">Robuste Schwelle</h3><p data-i18n="home.ph3p">Hampel-MAD-Erkennung (Median + k·1,4826·MAD) statt anfälliger Mittelwerte.</p></div>
             <div class="phase"><small data-i18n="home.ph4s">Stufen 31–42</small><h3 data-i18n="home.ph4h">Klassifikation</h3><p data-i18n="home.ph4p">Frangi-Gefäßfilter, bilateraler Seitenvergleich und Lua-Regeln liefern den klinischen Befund.</p></div>
           </div>
         </div>
-        <div class="cta-row reveal" style="margin-top:32px"><a class="btn btn-ghost" href="/pipeline.html"><span data-i18n="home.wMore">Alle Stufen mit Bildern</span> →</a></div>
+        <div class="cta-row reveal" style="margin-top:28px"><a class="btn btn-tonal" href="/pipeline.html"><span data-i18n="home.wMore">Alle Stufen mit Bildern</span> →</a></div>
       </div>
     </section>
 
     <section>
       <div class="container">
         <div class="band reveal">
-          <div class="section-head" style="margin-bottom:36px">
-            <span class="eyebrow" data-i18n="home.aEyebrow">Architektur</span>
-            <h2 data-i18n="home.aH">Fünf Technologien, ein Ziel.</h2>
-            <p class="lead" data-i18n="home.aLead">C# für die klinische Oberfläche, Go für die Pipeline, Assembler für den Hotspot-Inner-Loop, Lua für austauschbare Medizinlogik und SQLite für das revisionssichere Audit-Log.</p>
+          <div class="grid-2" style="align-items:center;gap:32px">
+            <div style="display:grid;gap:20px">
+              <span class="eyebrow" data-i18n="home.aEyebrow">Architektur</span>
+              <h2 data-i18n="home.aH">Fünf Technologien, ein Ziel.</h2>
+              <p class="lead" data-i18n="home.aLead">C# (.NET 10 WPF) für die klinische Workstation, Go 1.24 für die deterministische 42-Stufen-Pipeline, x86_64 AVX2/FMA-Assembler für die Pixel-Schleifen, Lua 5.1 für austauschbare Leitlinien und SQLite SHA-256 für das Audit-Log.</p>
+              <div class="chips">
+                <span class="chip">C# · .NET 10 · WPF</span><span class="chip">Go 1.24+</span><span class="chip">12 AVX2/FMA Kernels</span><span class="chip">Lua 5.1</span><span class="chip">SQLite · SHA-256</span>
+              </div>
+              <div class="cta-row"><a class="btn btn-primary" href="/technik.html"><span data-i18n="home.aMore">Technik im Detail</span> →</a></div>
+            </div>
+            <div class="figure-media" style="border-radius:20px;border:1px solid #d2e3fc">
+              <img loading="lazy" src="/images/jufo_architektur_5tier_v5.png" alt="IGNITE 5-Schichten-Architektur" />
+            </div>
           </div>
-          <div class="chips">
-            <span class="chip">C# · .NET 10 · WPF</span><span class="chip">Go 1.24+</span><span class="chip">x86_64 AVX2</span><span class="chip">Lua 5.1 (GopherLua)</span><span class="chip">SQLite · SHA-256</span>
-          </div>
-          <div class="cta-row" style="margin-top:32px"><a class="btn btn-primary" href="/technik.html"><span data-i18n="home.aMore">Technik im Detail</span> →</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Release v12.4.0</span>
+          <h2>Workstation &amp; Wettbewerbsunterlagen herunterladen</h2>
+          <p class="lead">Jedes Artefakt wird automatisiert über GitHub Actions erstellt, getestet und mit SHA-256-Prüfsummen signiert.</p>
+        </div>
+        <div class="dl-grid reveal">
+          <a class="dl-item" data-asset="IGNITE_Medical_Suite_v12.4.0_Setup.exe" href="#"><div><strong>Windows Setup Installer (.exe)</strong><span>Inno Setup 6 x64 · Workstation, Go-Core, Lua &amp; Doku (~40 MB)</span></div><span class="dl-arrow">Download ↓</span></a>
+          <a class="dl-item" data-asset="IGNITE_Portable_Windows_x64.zip" href="#"><div><strong>Portable Suite (.zip)</strong><span>Direkt startbares Windows-x64-Paket ohne Installation</span></div><span class="dl-arrow">Download ↓</span></a>
+          <a class="dl-item" data-asset="IGNITE_JuFo2026_Schriftliche_Arbeit.pdf" href="#"><div><strong>Schriftliche Arbeit (PDF)</strong><span>Jugend forscht 2026 Langfassung (22 Seiten)</span></div><span class="dl-arrow">PDF ↓</span></a>
+          <a class="dl-item" data-asset="IGNITE_JuFo2026_Standplakat_A0.pdf" href="#"><div><strong>Ausstellungs-Standplakat (DIN A0)</strong><span>Druckfertiges Forschungsplakat im einheitlichen Design</span></div><span class="dl-arrow">PDF ↓</span></a>
+          <a class="dl-item" data-asset="IGNITE_JuFo2026_Dokumentation.docx" href="#"><div><strong>Begleitdokumentation (.docx)</strong><span>Vollständige Dokumentation im Hilda/Hector-Layout</span></div><span class="dl-arrow">DOCX ↓</span></a>
+          <a class="dl-item" data-asset="SHA256SUMS.txt" href="#"><div><strong>SHA-256 Prüfsummen (.txt)</strong><span>Kryptografische Integritätsprüfung für alle Release-Pakete</span></div><span class="dl-arrow">SHA256 ↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="card card-tonal reveal" style="gap:14px">
+          <span class="eyebrow">Förderung, Danksagung &amp; Transparenz</span>
+          <p style="color:var(--text)">Die Untersuchungen wurden gefördert im Programm <em>mikromakro</em> der <strong>Landesstiftung Baden-Württemberg</strong> (Projekt-Nr. <code>1.46.700.301</code> – <em>BildanalyseEntzündung</em>). Wir möchten uns beim <strong>Venenzentrum Pforzheim</strong> bei <strong>Dr. med. Thomas Weiler</strong> für die Möglichkeit, IR- und RGB-Aufnahmen zu machen, sowie bei der Ausbildungswerkstatt der <strong>STÖBER Antriebstechnik GmbH + Co. KG</strong> (Ausbildungsmeister <strong>Hartmut Peichl</strong>) für Anpassungen der Versuchsapparaturen und für die Leihstellung der Messkameras <code>FLIR T1020</code> und <code>FLIR GF346</code> bedanken.</p>
+          <p style="color:var(--muted);font-size:.92rem">KI-Hilfsmittel wurden ausschließlich für das visuelle Styling eingesetzt; Methodik, Bildverarbeitungsalgorithmen und Messauswertung wurden vollständig eigenständig entwickelt.</p>
         </div>
       </div>
     </section>
@@ -188,8 +267,8 @@
     <section>
       <div class="container cta reveal">
         <span class="eyebrow" data-i18n="home.cEyebrow">Ausprobieren</span>
-        <h2 data-i18n="home.cH">IGNITE Medical Suite v5.0.0</h2>
-        <p class="lead" data-i18n="home.cLead">Windows-Installer mit Workstation, Rechenkern, Lua-Regeln und Testdaten – oder direkt den Quellcode auf GitHub ansehen.</p>
+        <h2 data-i18n="home.cH">IGNITE Medical Suite v12.4.0</h2>
+        <p class="lead" data-i18n="home.cLead">Windows-Installer mit Workstation, Go-AVX2-Kern, Lua-Regeln und kalibrierten Testdaten – oder direkt den Quellcode auf GitHub ansehen.</p>
         <div class="cta-row">
           <a class="btn btn-primary" data-download href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg><span data-i18n="common.download">Für Windows herunterladen</span></a>
           <a class="btn btn-ghost" data-repo href="#" target="_blank" rel="noopener"><span data-i18n="common.github">Quellcode auf GitHub</span> ↗</a>

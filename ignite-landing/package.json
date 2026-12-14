@@ -1,12 +1,13 @@
 {
   "name": "ignite-landing",
-  "version": "0.0.0",
+  "version": "12.4.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy:cf": "vite build && npx wrangler pages deploy dist --project-name=ignite-medical-suite"
   },
   "devDependencies": {
     "vite": "^8.1.1"
