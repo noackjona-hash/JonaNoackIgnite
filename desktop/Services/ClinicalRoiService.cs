@@ -324,7 +324,7 @@ namespace Ignite.Desktop.Services
 
             string mirrorColor = !string.IsNullOrWhiteSpace(newColorHex)
                 ? newColorHex
-                : (string.Equals(source.ColorHex, "#7C3AED", StringComparison.OrdinalIgnoreCase) ? "#0284C7" : "#7C3AED");
+                : (string.Equals(source.ColorHex, "#7C3AED", StringComparison.OrdinalIgnoreCase) ? "#1A73E8" : "#7C3AED");
 
             var mirror = new ClinicalRoi
             {

@@ -4,42 +4,42 @@
              xmlns:local="clr-namespace:Ignite.Desktop">
     <Application.Resources>
         <!-- ============================================================ -->
-        <!-- IGNITE HYBRID CLINICAL PRO DESIGN SYSTEM                     -->
-        <!-- IEC 62366-1 / DIN EN ISO 13485 · Crisp Slate Shell + Dark    -->
-        <!-- Matte PACS Radiologic Viewports (#0B0F19) for IR Contrast    -->
+        <!-- IGNITE GOOGLE MATERIAL DESIGN 3 CLINICAL WORKSTATION         -->
+        <!-- IEC 62366-1 / DIN EN ISO 13485 · Crisp M3 Light Shell +      -->
+        <!-- Matte Google Charcoal PACS Viewports (#17181B)               -->
         <!-- ============================================================ -->
 
         <!-- Base Clinical Shell Colors (Light Precision Slate) -->
-        <Color x:Key="ColorAppBg">#F1F5F9</Color>
+        <Color x:Key="ColorAppBg">#F8F9FA</Color>
         <Color x:Key="ColorSidebar">#FFFFFF</Color>
         <Color x:Key="ColorSurface">#FFFFFF</Color>
         <Color x:Key="ColorSurfaceCard">#FFFFFF</Color>
-        <Color x:Key="ColorSurfaceHover">#F8FAFC</Color>
-        <Color x:Key="ColorInputBg">#F8FAFC</Color>
-        <Color x:Key="ColorBorder">#E2E8F0</Color>
-        <Color x:Key="ColorBorderBright">#CBD5E1</Color>
+        <Color x:Key="ColorSurfaceHover">#F1F3F4</Color>
+        <Color x:Key="ColorInputBg">#F1F3F4</Color>
+        <Color x:Key="ColorBorder">#DADCE0</Color>
+        <Color x:Key="ColorBorderBright">#BDC1C6</Color>
 
         <!-- Radiological Dark Viewport & HUD Tokens -->
-        <Color x:Key="ColorSurfaceDark">#0F172A</Color>
-        <Color x:Key="ColorViewportDark">#0B0F19</Color>
-        <Color x:Key="ColorViewportBorder">#1E293B</Color>
-        <Color x:Key="ColorHudGlass">#D90F172A</Color>
-        <Color x:Key="ColorHudBorder">#334155</Color>
+        <Color x:Key="ColorSurfaceDark">#202124</Color>
+        <Color x:Key="ColorViewportDark">#17181B</Color>
+        <Color x:Key="ColorViewportBorder">#3C4043</Color>
+        <Color x:Key="ColorHudGlass">#D9202124</Color>
+        <Color x:Key="ColorHudBorder">#5F6368</Color>
 
         <!-- Clinical Medical Precision Accents -->
-        <Color x:Key="ColorCyan">#0284C7</Color>          <!-- Primary Medical Blue -->
-        <Color x:Key="ColorCyanBg">#E0F2FE</Color>        <!-- Light Cyan Info Badge Bg -->
-        <Color x:Key="ColorCyanHover">#0369A1</Color>
-        <Color x:Key="ColorProLime">#0284C7</Color>        <!-- Primary Action Blue CTA -->
+        <Color x:Key="ColorCyan">#1A73E8</Color>          <!-- Primary Medical Blue -->
+        <Color x:Key="ColorCyanBg">#E8F0FE</Color>        <!-- Light Cyan Info Badge Bg -->
+        <Color x:Key="ColorCyanHover">#1765CC</Color>
+        <Color x:Key="ColorProLime">#1A73E8</Color>        <!-- Primary Action Blue CTA -->
         <Color x:Key="ColorMedicalTeal">#0D9488</Color>
-        <Color x:Key="ColorMedicalBlue">#0284C7</Color>
+        <Color x:Key="ColorMedicalBlue">#1A73E8</Color>
         <Color x:Key="ColorPurple">#7C3AED</Color>
-        <Color x:Key="ColorCritical">#DC2626</Color>      <!-- Alert / Triage Red -->
-        <Color x:Key="ColorCriticalBg">#FEE2E2</Color>    <!-- Alert / Triage Red Badge Bg -->
-        <Color x:Key="ColorWarning">#D97706</Color>       <!-- Warning Amber (High Contrast) -->
-        <Color x:Key="ColorWarningBg">#FEF3C7</Color>     <!-- Warning Amber Badge Bg -->
-        <Color x:Key="ColorSuccess">#16A34A</Color>       <!-- Health Green -->
-        <Color x:Key="ColorSuccessBg">#DCFCE7</Color>     <!-- Health Green Badge Bg -->
+        <Color x:Key="ColorCritical">#EA4335</Color>      <!-- Alert / Triage Red -->
+        <Color x:Key="ColorCriticalBg">#FCE8E6</Color>    <!-- Alert / Triage Red Badge Bg -->
+        <Color x:Key="ColorWarning">#F9AB00</Color>       <!-- Warning Amber (High Contrast) -->
+        <Color x:Key="ColorWarningBg">#FEF7E0</Color>     <!-- Warning Amber Badge Bg -->
+        <Color x:Key="ColorSuccess">#34A853</Color>       <!-- Health Green -->
+        <Color x:Key="ColorSuccessBg">#E6F4EA</Color>     <!-- Health Green Badge Bg -->
 
         <!-- Solid Color Brushes -->
         <SolidColorBrush x:Key="AppBgBrush" Color="{StaticResource ColorAppBg}"/>
@@ -70,17 +70,17 @@
         <SolidColorBrush x:Key="SuccessBgBrush" Color="{StaticResource ColorSuccessBg}"/>
 
         <!-- Modern Typography Brushes (WCAG AA Contrast) -->
-        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A"/>
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569"/>
-        <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B"/>
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#202124"/>
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3C4043"/>
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#5F6368"/>
         <FontFamily x:Key="ClinicalFontFamily">Segoe UI Variable, Segoe UI, Arial</FontFamily>
 
         <!-- ============================================================ -->
         <!-- MEDICAL SHADOW & ELEVATION SYSTEM                            -->
         <!-- ============================================================ -->
-        <DropShadowEffect x:Key="ShadowCard" BlurRadius="6" Direction="270" ShadowDepth="1" Opacity="0.05" Color="#0F172A"/>
-        <DropShadowEffect x:Key="ShadowFloating" BlurRadius="12" Direction="270" ShadowDepth="2" Opacity="0.10" Color="#0F172A"/>
-        <DropShadowEffect x:Key="ShadowGlowCyan" BlurRadius="8" Direction="270" ShadowDepth="0" Opacity="0.22" Color="#0284C7"/>
+        <DropShadowEffect x:Key="ShadowCard" BlurRadius="6" Direction="270" ShadowDepth="1" Opacity="0.05" Color="#202124"/>
+        <DropShadowEffect x:Key="ShadowFloating" BlurRadius="12" Direction="270" ShadowDepth="2" Opacity="0.10" Color="#202124"/>
+        <DropShadowEffect x:Key="ShadowGlowCyan" BlurRadius="8" Direction="270" ShadowDepth="0" Opacity="0.22" Color="#1A73E8"/>
 
         <!-- ============================================================ -->
         <!-- RESEARCH-GRADE CLINICAL VECTOR STREAM GEOMETRIES (SVG PATHS) -->
@@ -305,10 +305,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Thumb}">
-                        <Border CornerRadius="3" Background="#CBD5E1" Margin="1"/>
+                        <Border CornerRadius="3" Background="#BDC1C6" Margin="1"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#94A3B8"/>
+                                <Setter Property="Background" Value="#80868B"/>
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
                                 <Setter Property="Background" Value="{StaticResource CyanBrush}"/>
@@ -415,7 +415,7 @@
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#E0F2FE"/>
+                                <Setter TargetName="bd" Property="Background" Value="#E8F0FE"/>
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -427,7 +427,7 @@
             </Setter>
         </Style>
 
-        <!-- Primary Clinical Blue Action Button (Solid #0284C7, white text) -->
+        <!-- Primary Clinical Blue Action Button (Solid #1A73E8, white text) -->
         <Style x:Key="VoicemodPrimaryButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource CyanBrush}"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
@@ -498,7 +498,7 @@
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsChecked" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="pillBorder" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="pillBorder" Property="Background" Value="#F8F9FA"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
@@ -542,12 +542,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="pillBorder" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="pillBorder" Property="Background" Value="#F8F9FA"/>
                                 <Setter TargetName="pillBorder" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="pillBorder" Property="Background" Value="#E0F2FE"/>
+                                <Setter TargetName="pillBorder" Property="Background" Value="#E8F0FE"/>
                                 <Setter TargetName="pillBorder" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
@@ -565,7 +565,7 @@
         <!-- ============================================================ -->
         <Style x:Key="VoicemodRailRadioStyle" TargetType="RadioButton">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Foreground" Value="#5F6368"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Width" Value="40"/>
             <Setter Property="Height" Value="40"/>
@@ -584,7 +584,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="railBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="railBd" Property="Background" Value="#F8F9FA"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
@@ -601,7 +601,7 @@
         <!-- Left Rail Standard Squircle Push Button -->
         <Style x:Key="VoicemodRailButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Foreground" Value="#5F6368"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Width" Value="40"/>
             <Setter Property="Height" Value="40"/>
@@ -618,11 +618,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="railBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="railBd" Property="Background" Value="#F8F9FA"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="railBd" Property="Background" Value="#E0F2FE"/>
+                                <Setter TargetName="railBd" Property="Background" Value="#E8F0FE"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -636,7 +636,7 @@
         <!-- ============================================================ -->
         <Style x:Key="VoicemodDockRadioStyle" TargetType="RadioButton">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="Foreground" Value="#5F6368"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Padding" Value="10,5"/>
@@ -663,7 +663,7 @@
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsChecked" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="dockBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="dockBd" Property="Background" Value="#F8F9FA"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
@@ -681,7 +681,7 @@
         <!-- Compact 30px Dock Tool Button (RadioButton & ToggleButton compatible) -->
         <Style x:Key="CompactDockToolStyle" TargetType="ToggleButton">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="Foreground" Value="#5F6368"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Height" Value="30"/>
@@ -712,7 +712,7 @@
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsChecked" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="compactBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="compactBd" Property="Background" Value="#F8F9FA"/>
                                 <Setter TargetName="compactBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </MultiTrigger>
@@ -740,7 +740,7 @@
             <Setter Property="Padding" Value="14,9"/>
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="Effect" Value="{StaticResource ShadowFloating}"/>
-            <Setter Property="TextElement.Foreground" Value="#F8FAFC"/>
+            <Setter Property="TextElement.Foreground" Value="#F1F3F4"/>
             <Setter Property="TextElement.FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="TextElement.FontSize" Value="11.5"/>
             <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
@@ -777,12 +777,12 @@
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsSelected" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="cmdBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="cmdBd" Property="Background" Value="#F8F9FA"/>
                                 <Setter TargetName="cmdBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="cmdBd" Property="Background" Value="#E0F2FE"/>
-                                <Setter TargetName="cmdBd" Property="BorderBrush" Value="#7DD3FC"/>
+                                <Setter TargetName="cmdBd" Property="Background" Value="#E8F0FE"/>
+                                <Setter TargetName="cmdBd" Property="BorderBrush" Value="#8AB4F8"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanHoverBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
@@ -824,7 +824,7 @@
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsChecked" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="catBorder" Property="Background" Value="#CBD5E1"/>
+                                <Setter TargetName="catBorder" Property="Background" Value="#BDC1C6"/>
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
@@ -832,7 +832,7 @@
                                 <Setter TargetName="catBorder" Property="BorderBrush" Value="{StaticResource BorderBrightBrush}"/>
                                 <Setter TargetName="catBorder" Property="Effect">
                                     <Setter.Value>
-                                        <DropShadowEffect BlurRadius="4" Direction="270" ShadowDepth="1" Opacity="0.06" Color="#0F172A"/>
+                                        <DropShadowEffect BlurRadius="4" Direction="270" ShadowDepth="1" Opacity="0.06" Color="#202124"/>
                                     </Setter.Value>
                                 </Setter>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
@@ -856,7 +856,7 @@
                         <Grid Width="15" Height="15">
                             <Ellipse Fill="#FFFFFF" Stroke="{StaticResource CyanBrush}" StrokeThickness="2.5">
                                 <Ellipse.Effect>
-                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.16" Color="#0F172A"/>
+                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.16" Color="#202124"/>
                                 </Ellipse.Effect>
                             </Ellipse>
                         </Grid>
@@ -877,7 +877,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid VerticalAlignment="Center">
-                            <Border Height="5" Background="#E2E8F0" CornerRadius="2.5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0.5"/>
+                            <Border Height="5" Background="#DADCE0" CornerRadius="2.5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0.5"/>
                             <Track x:Name="PART_Track">
                                 <Track.Thumb>
                                     <Thumb Style="{StaticResource VoicemodSliderThumb}"/>
@@ -907,7 +907,7 @@
                             </Grid.RowDefinitions>
                             <Border x:Name="HeaderStripBorder"
                                     Grid.Row="0"
-                                    Background="#F8FAFC"
+                                    Background="#F1F3F4"
                                     BorderBrush="{StaticResource BorderBrush}"
                                     BorderThickness="0,0,0,1"
                                     Padding="8,5,8,0">
@@ -982,7 +982,7 @@
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsSelected" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="tabBorder" Property="Background" Value="#E2E8F0"/>
+                                <Setter TargetName="tabBorder" Property="Background" Value="#DADCE0"/>
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsSelected" Value="True">
@@ -1025,11 +1025,11 @@
                                     <Condition Property="IsHighlighted" Value="True"/>
                                     <Condition Property="IsSelected" Value="False"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="itemBd" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="itemBd" Property="Background" Value="#F8F9FA"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="itemBd" Property="Background" Value="#E0F2FE"/>
+                                <Setter TargetName="itemBd" Property="Background" Value="#E8F0FE"/>
                                 <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
@@ -1077,7 +1077,7 @@
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="cbBd" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
-                                                <Setter TargetName="cbBd" Property="Background" Value="#F8FAFC"/>
+                                                <Setter TargetName="cbBd" Property="Background" Value="#F1F3F4"/>
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
                                                 <Setter TargetName="cbBd" Property="BorderBrush" Value="{StaticResource CyanBrush}"/>
@@ -1204,7 +1204,7 @@
             <Setter Property="Background" Value="#FFFFFF"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
             <Setter Property="RowBackground" Value="#FFFFFF"/>
-            <Setter Property="AlternatingRowBackground" Value="#F8FAFC"/>
+            <Setter Property="AlternatingRowBackground" Value="#F1F3F4"/>
             <Setter Property="AlternationCount" Value="2"/>
             <Setter Property="GridLinesVisibility" Value="Horizontal"/>
             <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BorderBrush}"/>
@@ -1232,12 +1232,12 @@
                         <Condition Property="IsMouseOver" Value="True"/>
                         <Condition Property="IsSelected" Value="False"/>
                     </MultiTrigger.Conditions>
-                    <Setter Property="Background" Value="#F1F5F9"/>
+                    <Setter Property="Background" Value="#F8F9FA"/>
                 </MultiTrigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#E0F2FE"/>
-                    <Setter Property="Foreground" Value="#0F172A"/>
-                    <Setter Property="BorderBrush" Value="#7DD3FC"/>
+                    <Setter Property="Background" Value="#E8F0FE"/>
+                    <Setter Property="Foreground" Value="#202124"/>
+                    <Setter Property="BorderBrush" Value="#8AB4F8"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -1257,14 +1257,14 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#E0F2FE"/>
-                    <Setter Property="Foreground" Value="#0F172A"/>
+                    <Setter Property="Background" Value="#E8F0FE"/>
+                    <Setter Property="Foreground" Value="#202124"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
         <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="Background" Value="#F1F3F4"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ClinicalFontFamily}"/>
             <Setter Property="FontWeight" Value="Bold"/>
@@ -1284,7 +1284,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Separator}">
-                        <Border Height="1" Background="#E2E8F0" SnapsToDevicePixels="True"/>
+                        <Border Height="1" Background="#DADCE0" SnapsToDevicePixels="True"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -1293,7 +1293,7 @@
         <Style TargetType="{x:Type Separator}">
             <Setter Property="Height" Value="1"/>
             <Setter Property="Margin" Value="0,4"/>
-            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="Background" Value="#DADCE0"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -1346,13 +1346,13 @@
                     <Setter TargetName="PART_Popup" Property="PopupAnimation" Value="None"/>
                 </Trigger>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter TargetName="TopBd" Property="Background" Value="#F1F5F9"/>
+                    <Setter TargetName="TopBd" Property="Background" Value="#F8F9FA"/>
                     <Setter TargetName="TopBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
                     <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                 </Trigger>
                 <Trigger Property="IsSubmenuOpen" Value="True">
-                    <Setter TargetName="TopBd" Property="Background" Value="#E0F2FE"/>
-                    <Setter TargetName="TopBd" Property="BorderBrush" Value="#BAE6FD"/>
+                    <Setter TargetName="TopBd" Property="Background" Value="#E8F0FE"/>
+                    <Setter TargetName="TopBd" Property="BorderBrush" Value="#AECBFA"/>
                     <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
@@ -1376,7 +1376,7 @@
             </Border>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter TargetName="TopBd" Property="Background" Value="#F1F5F9"/>
+                    <Setter TargetName="TopBd" Property="Background" Value="#F8F9FA"/>
                     <Setter TargetName="TopBd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
                     <Setter Property="Foreground" Value="{StaticResource CyanBrush}"/>
                 </Trigger>
@@ -1412,8 +1412,8 @@
                         <Border x:Name="GlyphPanel"
                                 Width="15" Height="15"
                                 CornerRadius="4"
-                                Background="#E0F2FE"
-                                BorderBrush="#7DD3FC"
+                                Background="#E8F0FE"
+                                BorderBrush="#8AB4F8"
                                 BorderThickness="1"
                                 Visibility="Collapsed"
                                 HorizontalAlignment="Center"
@@ -1437,7 +1437,7 @@
                     <TextBlock x:Name="IGTHost"
                                Grid.Column="2"
                                Text="{TemplateBinding InputGestureText}"
-                               Foreground="#64748B"
+                               Foreground="#5F6368"
                                FontFamily="Consolas, Segoe UI Variable, Segoe UI"
                                FontSize="10.5"
                                VerticalAlignment="Center"
@@ -1457,9 +1457,9 @@
                     <Setter TargetName="IGTHost" Property="Visibility" Value="Collapsed"/>
                 </Trigger>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter TargetName="ItemBorder" Property="Background" Value="#E0F2FE"/>
-                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#BAE6FD"/>
-                    <Setter Property="Foreground" Value="#0F172A"/>
+                    <Setter TargetName="ItemBorder" Property="Background" Value="#E8F0FE"/>
+                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#AECBFA"/>
+                    <Setter Property="Foreground" Value="#202124"/>
                     <Setter TargetName="IGTHost" Property="Foreground" Value="{StaticResource CyanHoverBrush}"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
@@ -1502,7 +1502,7 @@
                         <TextBlock x:Name="IGTHost"
                                    Grid.Column="2"
                                    Text="{TemplateBinding InputGestureText}"
-                                   Foreground="#64748B"
+                                   Foreground="#5F6368"
                                    FontFamily="Consolas, Segoe UI Variable, Segoe UI"
                                    FontSize="10.5"
                                    VerticalAlignment="Center"
@@ -1555,9 +1555,9 @@
                     <Setter TargetName="PART_Popup" Property="PopupAnimation" Value="None"/>
                 </Trigger>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter TargetName="ItemBorder" Property="Background" Value="#E0F2FE"/>
-                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#BAE6FD"/>
-                    <Setter Property="Foreground" Value="#0F172A"/>
+                    <Setter TargetName="ItemBorder" Property="Background" Value="#E8F0FE"/>
+                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#AECBFA"/>
+                    <Setter Property="Foreground" Value="#202124"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Opacity" Value="0.45"/>
