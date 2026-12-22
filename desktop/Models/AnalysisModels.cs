@@ -120,10 +120,10 @@ namespace Ignite.Desktop.Models
                 if (string.IsNullOrWhiteSpace(dt)) dt = Region?.DiagnosisType ?? string.Empty;
                 return dt switch
                 {
-                    "PRESSURE_POINT" => "#D97706",
-                    "INFLAMED_PRESSURE_POINT" => "#DC2626",
-                    "INFLAMMATION" => "#DC2626",
-                    _ => "#0284C7"
+                    "PRESSURE_POINT" => "#F9AB00",
+                    "INFLAMED_PRESSURE_POINT" => "#EA4335",
+                    "INFLAMMATION" => "#EA4335",
+                    _ => "#1A73E8"
                 };
             }
         }

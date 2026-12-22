@@ -140,45 +140,45 @@ namespace Ignite.Desktop.Services
             sb.AppendLine("    <style>");
             sb.AppendLine("        @page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }");
             sb.AppendLine("        * { box-sizing: border-box; }");
-            sb.AppendLine("        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #F8FAFC; color: #1E293B; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }");
-            sb.AppendLine("        .page-container { max-width: 920px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }");
-            sb.AppendLine("        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284C7; padding-bottom: 16px; margin-bottom: 20px; }");
-            sb.AppendLine("        .logo-title h1 { margin: 0; font-size: 20px; color: #0F172A; letter-spacing: -0.5px; }");
-            sb.AppendLine("        .logo-title .subtitle { color: #0284C7; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-top: 2px; }");
-            sb.AppendLine("        .header-meta { text-align: right; font-size: 11px; color: #64748B; }");
-            sb.AppendLine("        .header-meta strong { color: #1E293B; }");
-            sb.AppendLine("        .section-title { font-size: 14px; font-weight: bold; color: #0F172A; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-top: 24px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }");
-            sb.AppendLine("        .sec-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #E0F2FE; color: #0369A1; font-size: 11px; font-weight: 700; }");
-            sb.AppendLine("        .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; margin-bottom: 16px; }");
-            sb.AppendLine("        .meta-box .label { font-size: 10px; font-weight: bold; color: #64748B; text-transform: uppercase; }");
-            sb.AppendLine("        .meta-box .val { font-size: 13px; font-weight: bold; color: #0F172A; margin-top: 2px; word-break: break-word; }");
+            sb.AppendLine("        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #F1F3F4; color: #3C4043; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }");
+            sb.AppendLine("        .page-container { max-width: 920px; margin: 0 auto; background: #FFFFFF; border: 1px solid #DADCE0; border-radius: 12px; padding: 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }");
+            sb.AppendLine("        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1A73E8; padding-bottom: 16px; margin-bottom: 20px; }");
+            sb.AppendLine("        .logo-title h1 { margin: 0; font-size: 20px; color: #202124; letter-spacing: -0.5px; }");
+            sb.AppendLine("        .logo-title .subtitle { color: #1A73E8; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-top: 2px; }");
+            sb.AppendLine("        .header-meta { text-align: right; font-size: 11px; color: #5F6368; }");
+            sb.AppendLine("        .header-meta strong { color: #3C4043; }");
+            sb.AppendLine("        .section-title { font-size: 14px; font-weight: bold; color: #202124; border-bottom: 1px solid #DADCE0; padding-bottom: 6px; margin-top: 24px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }");
+            sb.AppendLine("        .sec-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #E8F0FE; color: #1765CC; font-size: 11px; font-weight: 700; }");
+            sb.AppendLine("        .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #F1F3F4; border: 1px solid #DADCE0; border-radius: 8px; padding: 12px; margin-bottom: 16px; }");
+            sb.AppendLine("        .meta-box .label { font-size: 10px; font-weight: bold; color: #5F6368; text-transform: uppercase; }");
+            sb.AppendLine("        .meta-box .val { font-size: 13px; font-weight: bold; color: #202124; margin-top: 2px; word-break: break-word; }");
             sb.AppendLine("        .banner { border-radius: 8px; padding: 14px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }");
-            sb.AppendLine("        .banner-critical { background: #FEE2E2; border: 1.5px solid #DC2626; color: #991B1B; }");
-            sb.AppendLine("        .banner-warning { background: #FEF3C7; border: 1.5px solid #D97706; color: #92400E; }");
+            sb.AppendLine("        .banner-critical { background: #FCE8E6; border: 1.5px solid #EA4335; color: #991B1B; }");
+            sb.AppendLine("        .banner-warning { background: #FEF7E0; border: 1.5px solid #F9AB00; color: #92400E; }");
             sb.AppendLine("        .banner-success { background: #ECFDF5; border: 1.5px solid #059669; color: #065F46; }");
             sb.AppendLine("        .image-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }");
-            sb.AppendLine("        .image-container { text-align: center; margin: 12px 0; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; }");
+            sb.AppendLine("        .image-container { text-align: center; margin: 12px 0; background: #F8F9FA; border: 1px solid #BDC1C6; border-radius: 8px; padding: 12px; }");
             sb.AppendLine("        .image-grid .image-container { margin: 0; }");
             sb.AppendLine("        .image-container img { max-width: 100%; max-height: 360px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }");
-            sb.AppendLine("        .image-caption { font-size: 10.5px; color: #64748B; margin-top: 8px; font-style: italic; }");
+            sb.AppendLine("        .image-caption { font-size: 10.5px; color: #5F6368; margin-top: 8px; font-style: italic; }");
             sb.AppendLine("        table { width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 16px; font-size: 11px; }");
-            sb.AppendLine("        th { background: #F1F5F9; color: #475569; font-weight: 600; text-align: left; padding: 7px 8px; border: 1px solid #E2E8F0; }");
-            sb.AppendLine("        td { padding: 7px 8px; border: 1px solid #E2E8F0; color: #1E293B; vertical-align: top; }");
-            sb.AppendLine("        tr:nth-child(even) { background: #F8FAFC; }");
+            sb.AppendLine("        th { background: #F8F9FA; color: #3C4043; font-weight: 600; text-align: left; padding: 7px 8px; border: 1px solid #DADCE0; }");
+            sb.AppendLine("        td { padding: 7px 8px; border: 1px solid #DADCE0; color: #3C4043; vertical-align: top; }");
+            sb.AppendLine("        tr:nth-child(even) { background: #F1F3F4; }");
             sb.AppendLine("        .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 10px; }");
-            sb.AppendLine("        .badge-critical { background: #DC2626; color: #FFFFFF; }");
-            sb.AppendLine("        .badge-warning { background: #D97706; color: #FFFFFF; }");
+            sb.AppendLine("        .badge-critical { background: #EA4335; color: #FFFFFF; }");
+            sb.AppendLine("        .badge-warning { background: #F9AB00; color: #FFFFFF; }");
             sb.AppendLine("        .badge-success { background: #059669; color: #FFFFFF; }");
-            sb.AppendLine("        .badge-info { background: #0284C7; color: #FFFFFF; }");
-            sb.AppendLine("        .chart-card { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; margin-bottom: 16px; }");
-            sb.AppendLine("        .impression-box { background: #F8FAFC; border: 1px solid #CBD5E1; border-left: 4px solid #0F172A; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; }");
-            sb.AppendLine("        .guidelines-box { background: #F0F9FF; border-left: 4px solid #0284C7; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-bottom: 20px; }");
-            sb.AppendLine("        .guidelines-box h4 { margin: 0 0 6px 0; font-size: 12px; color: #0369A1; }");
+            sb.AppendLine("        .badge-info { background: #1A73E8; color: #FFFFFF; }");
+            sb.AppendLine("        .chart-card { background: #F1F3F4; border: 1px solid #DADCE0; border-radius: 8px; padding: 12px; margin-bottom: 16px; }");
+            sb.AppendLine("        .impression-box { background: #F1F3F4; border: 1px solid #BDC1C6; border-left: 4px solid #202124; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; }");
+            sb.AppendLine("        .guidelines-box { background: #F0F9FF; border-left: 4px solid #1A73E8; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-bottom: 20px; }");
+            sb.AppendLine("        .guidelines-box h4 { margin: 0 0 6px 0; font-size: 12px; color: #1765CC; }");
             sb.AppendLine("        .guidelines-box ul { margin: 0; padding-left: 18px; }");
             sb.AppendLine("        .guidelines-box li { margin-bottom: 4px; font-size: 11.5px; }");
-            sb.AppendLine("        .signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; padding-top: 20px; border-top: 1px solid #E2E8F0; }");
-            sb.AppendLine("        .signature-line { border-bottom: 1px solid #94A3B8; height: 35px; margin-bottom: 6px; }");
-            sb.AppendLine("        .signature-title { font-size: 10.5px; color: #64748B; }");
+            sb.AppendLine("        .signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; padding-top: 20px; border-top: 1px solid #DADCE0; }");
+            sb.AppendLine("        .signature-line { border-bottom: 1px solid #80868B; height: 35px; margin-bottom: 6px; }");
+            sb.AppendLine("        .signature-title { font-size: 10.5px; color: #5F6368; }");
             sb.AppendLine("        @media print {");
             sb.AppendLine("            body { background: #FFFFFF; padding: 0; font-size: 12px; }");
             sb.AppendLine("            .page-container { border: none; box-shadow: none; padding: 0; max-width: 100%; }");
@@ -307,7 +307,7 @@ namespace Ignite.Desktop.Services
             sb.AppendLine($"    <div class='section-title'><span class='sec-num'>{sectionNo++}</span> Radiometrische Basis-Kennwerte (Global)</div>");
             sb.AppendLine("    <div class='meta-grid'>");
             sb.AppendLine($"        <div class='meta-box'><div class='label'>T Minimal</div><div class='val'>{model.MinTemp.ToString("F1", de)} °C</div></div>");
-            sb.AppendLine($"        <div class='meta-box'><div class='label'>T Maximal</div><div class='val' style='color:#DC2626;'>{model.MaxTemp.ToString("F1", de)} °C</div></div>");
+            sb.AppendLine($"        <div class='meta-box'><div class='label'>T Maximal</div><div class='val' style='color:#EA4335;'>{model.MaxTemp.ToString("F1", de)} °C</div></div>");
             sb.AppendLine($"        <div class='meta-box'><div class='label'>T Mittelwert</div><div class='val'>{model.MeanTemp.ToString("F1", de)} °C</div></div>");
             sb.AppendLine($"        <div class='meta-box'><div class='label'>MAD-Streuung{(model.BilateralMaxDeltaK.HasValue ? " / Max ΔT" : "")}</div><div class='val'>{model.MadDeviation.ToString("F2", de)} K{(model.BilateralMaxDeltaK.HasValue ? $" / {model.BilateralMaxDeltaK.Value.ToString("F1", de)} K" : "")}</div></div>");
             sb.AppendLine("    </div>");
@@ -317,7 +317,7 @@ namespace Ignite.Desktop.Services
             {
                 sb.AppendLine($"    <div class='section-title'><span class='sec-num'>{sectionNo++}</span> Orthopädische Winkelmessung (Digitales Goniometer)</div>");
                 sb.AppendLine("    <div class='meta-grid'>");
-                sb.AppendLine($"        <div class='meta-box'><div class='label'>Hallux-Valgus-Winkel (HVA)</div><div class='val' style='color:#0284C7;'>{model.Goniometer.AngleDegrees.ToString("F1", de)}°</div></div>");
+                sb.AppendLine($"        <div class='meta-box'><div class='label'>Hallux-Valgus-Winkel (HVA)</div><div class='val' style='color:#1A73E8;'>{model.Goniometer.AngleDegrees.ToString("F1", de)}°</div></div>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Orthopädischer Schweregrad</div><div class='val'>{E(model.Goniometer.SeverityGrade)}</div></div>");
                 sb.AppendLine($"        <div class='meta-box' style='grid-column: span 2;'><div class='label'>Klinische Handlungsempfehlung</div><div class='val' style='font-size:11.5px; font-weight:normal;'>{E(model.Goniometer.ClinicalIndication)}</div></div>");
                 sb.AppendLine("    </div>");
@@ -376,7 +376,7 @@ namespace Ignite.Desktop.Services
 
                     sb.AppendLine("            <tr>");
                     sb.AppendLine($"                <td>{E($"{roi.Id}")}</td>");
-                    sb.AppendLine($"                <td><strong>{E(roi.Name)}</strong>{(!string.IsNullOrWhiteSpace(roi.Notes) ? $"<div style='font-size:10px;color:#64748B;'>{E(roi.Notes)}</div>" : "")}</td>");
+                    sb.AppendLine($"                <td><strong>{E(roi.Name)}</strong>{(!string.IsNullOrWhiteSpace(roi.Notes) ? $"<div style='font-size:10px;color:#5F6368;'>{E(roi.Notes)}</div>" : "")}</td>");
                     sb.AppendLine($"                <td>{E(typeText)}</td>");
                     sb.AppendLine($"                <td>{E(geomText)}</td>");
                     sb.AppendLine($"                <td>{E(tMeanText)}</td>");
@@ -453,7 +453,7 @@ namespace Ignite.Desktop.Services
                 sb.AppendLine("    <div class='meta-grid'>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Anatomische Wölbung (Z_max)</div><div class='val'>{model.Reconstruction3D.MaxDepthMm.ToString("F1", de)} mm</div></div>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Max. Einstrahlwinkel (θ_max)</div><div class='val'>{model.Reconstruction3D.MaxIncidenceAngleDeg.ToString("F1", de)}°</div></div>");
-                sb.AppendLine($"        <div class='meta-box'><div class='label'>Mittlere Randkorrektur</div><div class='val' style='color:#0284C7;'>+{model.Reconstruction3D.MeanCorrectionK.ToString("F2", de)} K</div></div>");
+                sb.AppendLine($"        <div class='meta-box'><div class='label'>Mittlere Randkorrektur</div><div class='val' style='color:#1A73E8;'>+{model.Reconstruction3D.MeanCorrectionK.ToString("F2", de)} K</div></div>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Kompensierte Randpixel</div><div class='val'>{model.Reconstruction3D.CompensatedPixelCount.ToString("N0", de)} px</div></div>");
                 sb.AppendLine("    </div>");
             }
@@ -465,10 +465,10 @@ namespace Ignite.Desktop.Services
                 sb.AppendLine("    <div class='meta-grid'>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Mittlere Perfusion (Ø ω_b)</div><div class='val'>{model.BioheatPerfusion.MeanPerfusion.ToString("F1", de)} ml/100g/min</div></div>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Spitzenperfusion (Max ω_b)</div><div class='val'>{model.BioheatPerfusion.MaxPerfusion.ToString("F1", de)} ml/100g/min</div></div>");
-                sb.AppendLine($"        <div class='meta-box'><div class='label'>Hyperämie-Anteil (&gt;8 ml)</div><div class='val' style='color:#EF4444;'>{model.BioheatPerfusion.HyperaemicFractionPct.ToString("F1", de)}%</div></div>");
-                sb.AppendLine($"        <div class='meta-box'><div class='label'>Ischämie-Defizit (&lt;1,5 ml)</div><div class='val' style='color:#0284C7;'>{model.BioheatPerfusion.IschemicFractionPct.ToString("F1", de)}%</div></div>");
+                sb.AppendLine($"        <div class='meta-box'><div class='label'>Hyperämie-Anteil (&gt;8 ml)</div><div class='val' style='color:#EA4335;'>{model.BioheatPerfusion.HyperaemicFractionPct.ToString("F1", de)}%</div></div>");
+                sb.AppendLine($"        <div class='meta-box'><div class='label'>Ischämie-Defizit (&lt;1,5 ml)</div><div class='val' style='color:#1A73E8;'>{model.BioheatPerfusion.IschemicFractionPct.ToString("F1", de)}%</div></div>");
                 sb.AppendLine("    </div>");
-                sb.AppendLine($"    <p style='font-size:11.5px; margin: 4px 0 16px 0; color:#334155;'><strong>Vaskuläre Beurteilung:</strong> {E(model.BioheatPerfusion.Description)}</p>");
+                sb.AppendLine($"    <p style='font-size:11.5px; margin: 4px 0 16px 0; color:#5F6368;'><strong>Vaskuläre Beurteilung:</strong> {E(model.BioheatPerfusion.Description)}</p>");
             }
 
             // Optional pAVK / Charcot / Shannon Entropy
@@ -491,13 +491,13 @@ namespace Ignite.Desktop.Services
                 sb.AppendLine($"    <div class='section-title'><span class='sec-num'>{sectionNo++}</span> IWGDF 2023 Multimodale Ulzerations-Prognose &amp; Schuhverordnung</div>");
                 sb.AppendLine("    <div class='meta-grid'>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>IWGDF Risikokategorie</div><div class='val'><span class='badge {iwgdfBadge}'>{E(model.IwgdfPrognosis.RiskGradeText)}</span></div></div>");
-                sb.AppendLine($"        <div class='meta-box'><div class='label'>Ulkus-Wahrscheinlichkeit P(U)</div><div class='val' style='color:#DC2626;'>{model.IwgdfPrognosis.UlcerationProbabilityPct.ToString("F1", de)}%</div></div>");
+                sb.AppendLine($"        <div class='meta-box'><div class='label'>Ulkus-Wahrscheinlichkeit P(U)</div><div class='val' style='color:#EA4335;'>{model.IwgdfPrognosis.UlcerationProbabilityPct.ToString("F1", de)}%</div></div>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Prognostiziertes Zeitfenster</div><div class='val'>{E(model.IwgdfPrognosis.TimeToUlcerWindow)}</div></div>");
                 sb.AppendLine($"        <div class='meta-box'><div class='label'>Schuhwerk-Empfehlung</div><div class='val' style='font-size:11px;'>{E(model.IwgdfPrognosis.OffloadingPrescription)}</div></div>");
                 sb.AppendLine("    </div>");
                 if (model.IwgdfPrognosis.ClinicalAlerts != null && model.IwgdfPrognosis.ClinicalAlerts.Count > 0)
                 {
-                    sb.AppendLine("    <ul style='font-size:11px; color:#DC2626; margin: 4px 0 14px 20px;'>");
+                    sb.AppendLine("    <ul style='font-size:11px; color:#EA4335; margin: 4px 0 14px 20px;'>");
                     foreach (var alert in model.IwgdfPrognosis.ClinicalAlerts)
                     {
                         sb.AppendLine($"        <li>{E(alert)}</li>");
@@ -536,7 +536,7 @@ namespace Ignite.Desktop.Services
             if (!string.IsNullOrWhiteSpace(model.PhysicianImpression))
             {
                 sb.AppendLine("    <div class='impression-box'>");
-                sb.AppendLine("        <div style='font-size:11px; font-weight:bold; color:#0F172A; text-transform:uppercase; margin-bottom:4px;'>Ärztliche Beurteilung &amp; Klinischer Eindruck</div>");
+                sb.AppendLine("        <div style='font-size:11px; font-weight:bold; color:#202124; text-transform:uppercase; margin-bottom:4px;'>Ärztliche Beurteilung &amp; Klinischer Eindruck</div>");
                 sb.AppendLine($"        <div style='font-size:12px; white-space:pre-wrap;'>{E(model.PhysicianImpression)}</div>");
                 sb.AppendLine("    </div>");
             }
@@ -566,7 +566,7 @@ namespace Ignite.Desktop.Services
 
             // Print button for browser
             sb.AppendLine("    <div class='no-print' style='text-align: center; margin-top: 30px;'>");
-            sb.AppendLine("        <button onclick='window.print()' style='background: #0284C7; color: #FFFFFF; border: none; padding: 10px 24px; font-size: 13px; font-weight: bold; border-radius: 6px; cursor: pointer;'>Bericht drucken / als PDF speichern (Strg + P)</button>");
+            sb.AppendLine("        <button onclick='window.print()' style='background: #1A73E8; color: #FFFFFF; border: none; padding: 10px 24px; font-size: 13px; font-weight: bold; border-radius: 6px; cursor: pointer;'>Bericht drucken / als PDF speichern (Strg + P)</button>");
             sb.AppendLine("    </div>");
 
             sb.AppendLine("</div>");
@@ -629,29 +629,29 @@ namespace Ignite.Desktop.Services
                 double gy = padT + (g / 2.0) * plotH;
                 double labelT = g == 0 ? maxT : (g == 1 ? midT : minT);
                 chart.AppendLine(string.Format(inv,
-                    "            <line x1='{0:F1}' y1='{1:F1}' x2='{2:F1}' y2='{1:F1}' stroke='#E2E8F0' stroke-width='1'/>",
+                    "            <line x1='{0:F1}' y1='{1:F1}' x2='{2:F1}' y2='{1:F1}' stroke='#DADCE0' stroke-width='1'/>",
                     padL, gy, padL + plotW));
                 chart.AppendLine(string.Format(inv,
-                    "            <text x='{0:F1}' y='{1:F1}' font-size='9.5' fill='#64748B' text-anchor='end'>{2} °C</text>",
+                    "            <text x='{0:F1}' y='{1:F1}' font-size='9.5' fill='#5F6368' text-anchor='end'>{2} °C</text>",
                     padL - 5, gy + 3, WebUtility.HtmlEncode(labelT.ToString("F1", de))));
             }
             chart.AppendLine(string.Format(inv,
-                "            <polygon points='{0}' fill='#0284C7' fill-opacity='0.12'/>",
+                "            <polygon points='{0}' fill='#1A73E8' fill-opacity='0.12'/>",
                 areaPoints.ToString().Trim()));
             chart.AppendLine(string.Format(inv,
-                "            <polyline points='{0}' fill='none' stroke='#0284C7' stroke-width='2.2' stroke-linejoin='round'/>",
+                "            <polyline points='{0}' fill='none' stroke='#1A73E8' stroke-width='2.2' stroke-linejoin='round'/>",
                 linePoints.ToString().Trim()));
             chart.AppendLine(string.Format(inv,
-                "            <circle cx='{0:F1}' cy='{1:F1}' r='4' fill='#DC2626' stroke='#FFFFFF' stroke-width='1.5'/>",
+                "            <circle cx='{0:F1}' cy='{1:F1}' r='4' fill='#EA4335' stroke='#FFFFFF' stroke-width='1.5'/>",
                 peakX, peakY));
             chart.AppendLine(string.Format(inv,
-                "            <text x='{0:F1}' y='{1:F1}' font-size='9.5' fill='#64748B' text-anchor='start'>0 px</text>",
+                "            <text x='{0:F1}' y='{1:F1}' font-size='9.5' fill='#5F6368' text-anchor='start'>0 px</text>",
                 padL, svgH - 8));
             chart.AppendLine(string.Format(inv,
-                "            <text x='{0:F1}' y='{1:F1}' font-size='9.5' fill='#64748B' text-anchor='end'>{2} px</text>",
+                "            <text x='{0:F1}' y='{1:F1}' font-size='9.5' fill='#5F6368' text-anchor='end'>{2} px</text>",
                 padL + plotW, svgH - 8, WebUtility.HtmlEncode(totalDist.ToString("F0", de))));
             chart.AppendLine("        </svg>");
-            chart.AppendLine($"        <div style='font-size:11px; color:#475569; margin-top:6px;'>Min: <strong>{stats.MinTemp.ToString("F1", de)} °C</strong> | Max: <strong style='color:#DC2626;'>{stats.MaxTemp.ToString("F1", de)} °C</strong> | Mittelwert: <strong>{stats.MeanTemp.ToString("F1", de)} °C</strong> | Max. Gradient: <strong>{stats.MaxGradient.ToString("F2", de)} K/px</strong> | Messpunkte: {stats.SampleCount}</div>");
+            chart.AppendLine($"        <div style='font-size:11px; color:#3C4043; margin-top:6px;'>Min: <strong>{stats.MinTemp.ToString("F1", de)} °C</strong> | Max: <strong style='color:#EA4335;'>{stats.MaxTemp.ToString("F1", de)} °C</strong> | Mittelwert: <strong>{stats.MeanTemp.ToString("F1", de)} °C</strong> | Max. Gradient: <strong>{stats.MaxGradient.ToString("F2", de)} K/px</strong> | Messpunkte: {stats.SampleCount}</div>");
             chart.AppendLine("    </div>");
             return chart.ToString();
         }

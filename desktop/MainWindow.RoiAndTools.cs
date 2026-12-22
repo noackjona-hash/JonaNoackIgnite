@@ -17,7 +17,7 @@ namespace Ignite.Desktop
     {
         private static readonly string[] RoiPaletteHexes =
         {
-            "#0284C7", "#D97706", "#0D9488", "#7C3AED", "#DB2777", "#16A34A", "#2563EB", "#EA580C"
+            "#1A73E8", "#F9AB00", "#0D9488", "#7C3AED", "#DB2777", "#34A853", "#2563EB", "#EA580C"
         };
 
         private RadiometricCalibration _calibration = new();
@@ -828,7 +828,7 @@ namespace Ignite.Desktop
             Color baseColor = Color.FromRgb(2, 132, 199);
             try
             {
-                string hex = roi.Stats.IsArmstrongPositive ? "#EF4444" : roi.ColorHex;
+                string hex = roi.Stats.IsArmstrongPositive ? "#EA4335" : roi.ColorHex;
                 if (ColorConverter.ConvertFromString(hex) is Color parsed)
                     baseColor = parsed;
             }

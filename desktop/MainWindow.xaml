@@ -13,7 +13,22 @@
         Loaded="MainWindow_Loaded"
         PreviewKeyDown="Window_PreviewKeyDown">
 
-    <Grid Background="{StaticResource AppBgBrush}">
+    <DockPanel Background="{StaticResource AppBgBrush}" LastChildFill="True">
+        <!-- Official Google 4-Color Micro Brand Bar -->
+        <Grid DockPanel.Dock="Top" Height="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.Column="0" Fill="#1A73E8"/>
+            <Rectangle Grid.Column="1" Fill="#EA4335"/>
+            <Rectangle Grid.Column="2" Fill="#FBBC04"/>
+            <Rectangle Grid.Column="3" Fill="#34A853"/>
+        </Grid>
+
+        <Grid Background="{StaticResource AppBgBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="64"/> <!-- 0: Left Navigation Rail -->
             <ColumnDefinition Width="*"/>  <!-- 1: Main Application Shell -->
@@ -31,13 +46,13 @@
                     <RowDefinition Height="Auto"/> <!-- Patient Profile & System Info -->
                 </Grid.RowDefinitions>
 
-                <!-- Brand App Icon & Divider -->
+                <!-- Brand App Icon & Divider (Entwurf D Swiss Monogram Loop) -->
                 <StackPanel Grid.Row="0" Margin="0,12,0,8" HorizontalAlignment="Center">
-                    <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource CyanBrush}" Cursor="Hand" MouseDown="BtnBrandLogo_MouseDown" ToolTip="IGNITE Clinical Workstation · Ansicht einpassen">
+                    <Border Width="40" Height="40" CornerRadius="10" Background="#FFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Cursor="Hand" MouseDown="BtnBrandLogo_MouseDown" ToolTip="IGNITE Clinical Workstation · Ansicht einpassen">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="8" Direction="270" ShadowDepth="2" Opacity="0.22" Color="#0284C7"/>
+                            <DropShadowEffect BlurRadius="6" Direction="270" ShadowDepth="1" Opacity="0.08" Color="#202124"/>
                         </Border.Effect>
-                        <Path Data="{StaticResource IconIgniteBolt}" Fill="#FFFFFF" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Image Source="pack://application:,,,/Assets/LogoRund.png" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <Border Height="1" Width="32" Background="{StaticResource BorderBrush}" Margin="0,12,0,2"/>
                 </StackPanel>
@@ -169,12 +184,12 @@
 
                     <!-- Center: Interactive Patient, Triage & Calibration Telemetry Pill -->
                     <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,3" Margin="8,0">
+                            Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,3" Margin="8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border x:Name="BorderTriageBadge" Background="{StaticResource SuccessBgBrush}" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
+                            <Border x:Name="BorderTriageBadge" Background="{StaticResource SuccessBgBrush}" BorderBrush="#81C995" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border x:Name="BadgeAiStatusDot" Width="7" Height="7" Background="{StaticResource SuccessBrush}" CornerRadius="3.5" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="TxtHeaderAiStatus" Text="BEREIT" FontWeight="Bold" FontSize="10.5" Foreground="#15803D" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtHeaderAiStatus" Text="BEREIT" FontWeight="Bold" FontSize="10.5" Foreground="#137333" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
 
@@ -185,13 +200,13 @@
                                 </StackPanel>
                             </Button>
 
-                            <Border Width="1" Height="14" Background="#CBD5E1" Margin="6,0"/>
+                            <Border Width="1" Height="14" Background="#BDC1C6" Margin="6,0"/>
 
                             <Button x:Name="BtnOpenCalibrationHeader" Click="BtnOpenCalibration_Click" Background="Transparent" BorderThickness="0" Padding="5,2" Cursor="Hand" ToolTip="Radiometrische &amp; räumliche Kalibrierung öffnen">
                                 <TextBlock x:Name="TxtHeaderCalibSummary" Text="ε=0,98 · 20–42°C · 0,60 mm/px" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                             </Button>
 
-                            <Border Width="1" Height="14" Background="#CBD5E1" Margin="6,0"/>
+                            <Border Width="1" Height="14" Background="#BDC1C6" Margin="6,0"/>
                             <TextBlock x:Name="EngineTimingText" Text="Core bereit" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
@@ -499,19 +514,19 @@
                                     </Grid.ColumnDefinitions>
                                     
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Width="7" Height="7" CornerRadius="1.5" Background="#38BDF8" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="PRIMÄR-THERMOGRAMM &amp; BEFUND-VIEWPORT" FontWeight="Bold" FontSize="11" Foreground="#F8FAFC" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtVp2Title" Text="Rohbild (Primär) vs. Befunddaten (Gefäßkarte)" FontSize="10.5" FontWeight="SemiBold" Foreground="#38BDF8" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtToolHintVp1" Text=" · Mausrad = Zoom | Ziehen = Verschieben" FontSize="10" Foreground="#94A3B8" Margin="6,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        <Border Width="7" Height="7" CornerRadius="1.5" Background="#8AB4F8" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="PRIMÄR-THERMOGRAMM &amp; BEFUND-VIEWPORT" FontWeight="Bold" FontSize="11" Foreground="#F1F3F4" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtVp2Title" Text="Rohbild (Primär) vs. Befunddaten (Gefäßkarte)" FontSize="10.5" FontWeight="SemiBold" Foreground="#8AB4F8" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtToolHintVp1" Text=" · Mausrad = Zoom | Ziehen = Verschieben" FontSize="10" Foreground="#80868B" Margin="6,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                     </StackPanel>
 
-                                    <Border Grid.Column="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
-                                        <TextBlock Text="LWIR 17µm · 8–14 µm · GSDF" FontSize="9.5" FontWeight="Bold" FontFamily="Consolas, Segoe UI" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="1" Background="#3C4043" BorderBrush="#5F6368" BorderThickness="1" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                                        <TextBlock Text="LWIR 17µm · 8–14 µm · GSDF" FontSize="9.5" FontWeight="Bold" FontFamily="Consolas, Segoe UI" Foreground="#80868B" VerticalAlignment="Center"/>
                                     </Border>
                                 </Grid>
                             </Border>
 
-                            <!-- Split Viewports Area (Deep Matte Dark #0B0F19) -->
+                            <!-- Split Viewports Area (Deep Matte Dark #17181B) -->
                             <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition x:Name="ColViewport1" Width="*"/>
@@ -546,19 +561,19 @@
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Top">
                                             <TextBlock x:Name="TxtOsdVp1TopLeft"
                                                        Text="FALL: BEREIT&#x0a;PSEUDONYM: --&#x0a;MODALITÄT: LWIR THERMOGRAFIE&#x0a;STATUS: KEINE DATEN"
-                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0"/>
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#DADCE0"/>
                                         </Border>
 
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Right" VerticalAlignment="Top">
                                             <TextBlock x:Name="HudVp1TopRight"
                                                        Text="SENSOR: LWIR 8–14 µm&#x0a;MATRIX: --&#x0a;PITCH: 0,60 mm/px&#x0a;ZOOM: 100%"
-                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0" TextAlignment="Right"/>
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#DADCE0" TextAlignment="Right"/>
                                         </Border>
 
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,58">
                                             <TextBlock x:Name="HudVp1BottomLeft"
                                                        Text="LUT: IRONBOW&#x0a;FENSTER: 20,0–42,0 °C (ε=0,98)&#x0a;RAUM: 22,0 °C"
-                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#38BDF8"/>
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#8AB4F8"/>
                                         </Border>
                                     </Grid>
 
@@ -566,12 +581,12 @@
                                     <Border x:Name="BorderScaleBar" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,14" IsHitTestVisible="False"
                                             Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,3">
                                         <StackPanel x:Name="BarScaleGraphic" Width="83" HorizontalAlignment="Left">
-                                            <TextBlock x:Name="TxtScaleBarLabel" Text="50 mm (0,60 mm/px)" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#94A3B8" HorizontalAlignment="Center"/>
-                                            <Border Height="2" Background="#38BDF8" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="TxtScaleBarLabel" Text="50 mm (0,60 mm/px)" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#80868B" HorizontalAlignment="Center"/>
+                                            <Border Height="2" Background="#8AB4F8" Margin="0,2,0,0"/>
                                             <Grid>
-                                                <Rectangle HorizontalAlignment="Left" Width="1" Height="4" Fill="#38BDF8"/>
-                                                <Rectangle HorizontalAlignment="Center" Width="1" Height="4" Fill="#38BDF8"/>
-                                                <Rectangle HorizontalAlignment="Right" Width="1" Height="4" Fill="#38BDF8"/>
+                                                <Rectangle HorizontalAlignment="Left" Width="1" Height="4" Fill="#8AB4F8"/>
+                                                <Rectangle HorizontalAlignment="Center" Width="1" Height="4" Fill="#8AB4F8"/>
+                                                <Rectangle HorizontalAlignment="Right" Width="1" Height="4" Fill="#8AB4F8"/>
                                             </Grid>
                                         </StackPanel>
                                     </Border>
@@ -611,15 +626,15 @@
 
                                             <!-- Modern Ergonomic Curtain Wipe Overlay with Floating Tags -->
                                             <Canvas x:Name="CanvasCurtain" Visibility="Collapsed" IsHitTestVisible="True" MouseDown="CurtainHandle_MouseDown">
-                                                <Line x:Name="LineCurtain" Stroke="#38BDF8" StrokeThickness="1.5"/>
+                                                <Line x:Name="LineCurtain" Stroke="#8AB4F8" StrokeThickness="1.5"/>
                                                 <Border x:Name="CurtainLabelLeft" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,3" IsHitTestVisible="False">
-                                                    <TextBlock Text="ROH-THERMOGRAMM" FontSize="8.5" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0"/>
+                                                    <TextBlock Text="ROH-THERMOGRAMM" FontSize="8.5" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#DADCE0"/>
                                                 </Border>
-                                                <Border x:Name="CurtainLabelRight" Background="#D90284C7" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="4" Padding="7,3" IsHitTestVisible="False">
+                                                <Border x:Name="CurtainLabelRight" Background="#D91A73E8" BorderBrush="#8AB4F8" BorderThickness="1" CornerRadius="4" Padding="7,3" IsHitTestVisible="False">
                                                     <TextBlock Text="BEFUND &amp; ROIs" FontSize="8.5" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#FFFFFF"/>
                                                 </Border>
-                                                <Border x:Name="BorderCurtainHandle" Width="40" Height="26" Background="{StaticResource SurfaceDarkBrush}" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="13" Cursor="SizeWE" MouseDown="CurtainHandle_MouseDown">
-                                                    <TextBlock Text="◀ ┃ ▶" FontSize="9" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Border x:Name="BorderCurtainHandle" Width="40" Height="26" Background="{StaticResource SurfaceDarkBrush}" BorderBrush="#8AB4F8" BorderThickness="1.5" CornerRadius="13" Cursor="SizeWE" MouseDown="CurtainHandle_MouseDown">
+                                                    <TextBlock Text="◀ ┃ ▶" FontSize="9" FontWeight="Bold" Foreground="#8AB4F8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
                                             </Canvas>
                                         </Grid>
@@ -629,21 +644,21 @@
                                     <Border x:Name="BorderEmptyState" Visibility="Visible" HorizontalAlignment="Center" VerticalAlignment="Center"
                                             Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="24,20">
                                         <StackPanel HorizontalAlignment="Center" Width="320">
-                                            <Border Width="44" Height="44" CornerRadius="10" Background="#1E293B" Margin="0,0,0,10">
-                                                <Path Data="{StaticResource IconThermal}" Fill="#38BDF8" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Border Width="44" Height="44" CornerRadius="10" Background="#3C4043" Margin="0,0,0,10">
+                                                <Path Data="{StaticResource IconThermal}" Fill="#8AB4F8" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock Text="Kein Thermogramm geladen" FontWeight="Bold" FontSize="14" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="Ziehen Sie eine radiometrische Aufnahme (JPEG / PNG) per Drag-and-Drop hierher oder wählen Sie einen Fall aus der Galerie." FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,14"/>
+                                            <TextBlock Text="Kein Thermogramm geladen" FontWeight="Bold" FontSize="14" Foreground="#F1F3F4" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Ziehen Sie eine radiometrische Aufnahme (JPEG / PNG) per Drag-and-Drop hierher oder wählen Sie einen Fall aus der Galerie." FontSize="11" Foreground="#80868B" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,14"/>
                                             <Button Content="Thermogramm öffnen (Strg+O)" Click="MenuOpenImage_Click" Style="{StaticResource VoicemodLimeHeroButtonStyle}" HorizontalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- Floating Armstrong High-Alert Banner -->
                                     <Border x:Name="FloatingArmstrongBanner" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
-                                            Background="#E6450A0A" BorderBrush="#EF4444" BorderThickness="1.5" CornerRadius="6" Padding="14,6" IsHitTestVisible="False">
+                                            Background="#E6450A0A" BorderBrush="#EA4335" BorderThickness="1.5" CornerRadius="6" Padding="14,6" IsHitTestVisible="False">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{StaticResource IconWarning}" Fill="#F87171" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <TextBlock x:Name="TxtFloatingArmstrong" Text="ARMSTRONG-WARNUNG: ΔT >= 2,2 K — Hohes Ulkusrisiko" FontWeight="Bold" FontSize="11" Foreground="#FEE2E2" VerticalAlignment="Center"/>
+                                            <Path Data="{StaticResource IconWarning}" Fill="#F28B82" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock x:Name="TxtFloatingArmstrong" Text="ARMSTRONG-WARNUNG: ΔT >= 2,2 K — Hohes Ulkusrisiko" FontWeight="Bold" FontSize="11" Foreground="#FCE8E6" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
 
@@ -652,19 +667,19 @@
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Top">
                                             <TextBlock x:Name="TxtOsdVp2TopLeft"
                                                        Text="BEFUNDUNG: TOP-HAT + FRANGI-HESSE&#x0a;STATISTIK: ROBUSTES MAD (k=3,0)&#x0a;LEITLINIEN: LUA 5.1 / IWGDF 2023"
-                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0"/>
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#DADCE0"/>
                                         </Border>
 
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Right" VerticalAlignment="Top">
                                             <TextBlock x:Name="HudVp2TopRight"
                                                        Text="ROIs AKTIV: 0&#x0a;HERDE: 0&#x0a;AUDIT: SHA-256 SQLITE"
-                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#E2E8F0" TextAlignment="Right"/>
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#DADCE0" TextAlignment="Right"/>
                                         </Border>
 
                                         <Border CornerRadius="6" Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,58">
                                             <TextBlock x:Name="HudVp2BottomLeft"
                                                        Text="MODUS: VORHANG-SPLIT&#x0a;ARMSTRONG SCHWELLE: ΔT ≥ 2,2 K&#x0a;DETERMINISTISCH (ISO 13485)"
-                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#38BDF8"/>
+                                                       FontSize="9" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#8AB4F8"/>
                                         </Border>
                                     </Grid>
 
@@ -672,21 +687,21 @@
                                     <Border x:Name="BorderLutLegend" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False"
                                             Background="{StaticResource HudGlassBrush}" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="7,8">
                                         <StackPanel Width="48" HorizontalAlignment="Center">
-                                            <TextBlock x:Name="TxtLutUnit" Text="°C" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,0,0,2"/>
-                                            <TextBlock x:Name="TxtLutMax" Text="42,0" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#F87171" HorizontalAlignment="Center"/>
-                                            <TextBlock x:Name="TxtLutMidHigh" Text="36,5" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#FBBF24" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            <TextBlock x:Name="TxtLutUnit" Text="°C" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#80868B" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="TxtLutMax" Text="42,0" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#F28B82" HorizontalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtLutMidHigh" Text="36,5" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#FDD663" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                             <Border Height="136" Width="12" Margin="0,4" CornerRadius="2" BorderBrush="{StaticResource HudBorderBrush}" BorderThickness="1" ClipToBounds="True">
                                                 <Image x:Name="ImgLutColorbar" Width="12" Height="136" Stretch="Fill"/>
                                             </Border>
-                                            <TextBlock x:Name="TxtLutMidLow" Text="25,5" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#38BDF8" HorizontalAlignment="Center"/>
-                                            <TextBlock x:Name="TxtLutMin" Text="20,0" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            <TextBlock x:Name="TxtLutMidLow" Text="25,5" FontSize="8" FontFamily="Cascadia Mono, Consolas, Segoe UI" Foreground="#8AB4F8" HorizontalAlignment="Center"/>
+                                            <TextBlock x:Name="TxtLutMin" Text="20,0" FontSize="8.5" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="#8AB4F8" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- Non-blocking Clinical Toast Host -->
                                     <Border x:Name="BorderToast" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,58" Style="{StaticResource ClinicalToastStyle}" IsHitTestVisible="False">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border x:Name="ToastAccentDot" Width="8" Height="8" CornerRadius="4" Background="#38BDF8" Margin="0,0,8,0"/>
+                                            <Border x:Name="ToastAccentDot" Width="8" Height="8" CornerRadius="4" Background="#8AB4F8" Margin="0,0,8,0"/>
                                             <TextBlock x:Name="TxtToastMessage" Text="" MaxWidth="340" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </Border>
@@ -699,7 +714,7 @@
                             <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
                                     Background="#F5FFFFFF" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="9" Padding="6,3">
                                 <Border.Effect>
-                                    <DropShadowEffect BlurRadius="12" Direction="270" ShadowDepth="2" Opacity="0.16" Color="#0F172A"/>
+                                    <DropShadowEffect BlurRadius="12" Direction="270" ShadowDepth="2" Opacity="0.16" Color="#202124"/>
                                 </Border.Effect>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <!-- Navigation & W/L -->
@@ -821,7 +836,7 @@
                             </Border>
 
                             <!-- Analysis Progress Bar -->
-                            <ProgressBar Grid.Row="1" x:Name="AnalysisProgressBar" Height="3" IsIndeterminate="True" Foreground="#38BDF8" Background="Transparent" BorderThickness="0" VerticalAlignment="Top" Visibility="Collapsed"/>
+                            <ProgressBar Grid.Row="1" x:Name="AnalysisProgressBar" Height="3" IsIndeterminate="True" Foreground="#8AB4F8" Background="Transparent" BorderThickness="0" VerticalAlignment="Top" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
                 </Grid>
@@ -850,7 +865,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Case Thumbnail Squircle (Clickable to edit patient) -->
-                                <Button Grid.Column="0" Click="BtnOpenPatientIntake_Click" Width="38" Height="38" Padding="0" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" Margin="0,0,10,0" ToolTip="Patientendaten &amp; Indikation bearbeiten (Strg+N)">
+                                <Button Grid.Column="0" Click="BtnOpenPatientIntake_Click" Width="38" Height="38" Padding="0" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" Margin="0,0,10,0" ToolTip="Patientendaten &amp; Indikation bearbeiten (Strg+N)">
                                     <Path Data="{StaticResource IconDicom}" Fill="{StaticResource CyanBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Button>
 
@@ -858,7 +873,7 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtInspectorPatientTitle" Text="Kein Fall geladen · ANON-BEREIT" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="TxtInspectorSensorSubtitle" Text="LWIR 8–14 µm · ε=0,98 · DIN EN ISO 13485" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,1,0,0"/>
-                                    <Border HorizontalAlignment="Left" Background="#E0F2FE" BorderBrush="#BAE6FD" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,3,0,0">
+                                    <Border HorizontalAlignment="Left" Background="#E8F0FE" BorderBrush="#AECBFA" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,3,0,0">
                                         <TextBlock x:Name="TxtInspectorCaseRisk" Text="BEREIT FÜR ANALYSE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                     </Border>
                                 </StackPanel>
@@ -888,8 +903,8 @@
                         </Border>
 
                         <!-- Row 1: THEMATIC CATEGORY SEGMENTED BAR (4 Clinical Groups) -->
-                        <Border Grid.Row="1" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
-                            <Border Background="#E2E8F0" CornerRadius="8" Padding="3">
+                        <Border Grid.Row="1" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                            <Border Background="#DADCE0" CornerRadius="8" Padding="3">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -931,7 +946,7 @@
                                                 <!-- W Slider -->
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Fensterbreite (Span W)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock x:Name="TxtWindowWidth" Text="255 (22,0 K)" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="10.5"/>
                                                     </Border>
                                                 </Grid>
@@ -940,7 +955,7 @@
                                                 <!-- L Slider -->
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Fensterzentrum (Level L)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock x:Name="TxtWindowLevel" Text="128 (31,0 °C)" FontFamily="Cascadia Mono, Consolas, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="10.5"/>
                                                     </Border>
                                                 </Grid>
@@ -959,7 +974,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Schwellenwert-Faktor (Standard: 3.0)" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock Text="{Binding ElementName=SliderK, Path=Value, StringFormat={}{0:F1}}" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
                                                     </Border>
                                                 </Grid>
@@ -972,7 +987,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Top-Hat Kernel-Radius" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock Text="{Binding ElementName=SliderKernel, Path=Value, StringFormat={}{0:P0}}" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
                                                     </Border>
                                                 </Grid>
@@ -1012,13 +1027,13 @@
                                         </Button>
 
                                         <!-- Hardware SIMD Latency Card (Matching Screenshot) -->
-                                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                                        <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
                                             <StackPanel>
                                                 <TextBlock Text="HARDWARE-LATENZ (AVX2 SIMD GEMESSEN)" FontWeight="Bold" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
                                                 <TextBlock x:Name="TxtTissuePixels" Text="Gewebe-Pixel: 236.450" FontFamily="Consolas, Segoe UI Variable, Segoe UI" Margin="0,4,0,2" FontSize="11"/>
                                                 <TextBlock x:Name="TxtHotspotCount" Text="Gefundene Herde: 3" FontFamily="Consolas, Segoe UI Variable, Segoe UI" Margin="0,2" FontSize="11"/>
                                                 <TextBlock x:Name="TxtLatency" Text="Rechenzeit: 271,4 ms (AVX2 SIMD: 25.4 ms)" FontFamily="Consolas, Segoe UI Variable, Segoe UI" Margin="0,2" FontSize="11" Foreground="{StaticResource CyanBrush}" FontWeight="Bold"/>
-                                                <Button Click="BtnViewStages_Click" Margin="0,8,0,0" Padding="8,5" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}">
+                                                <Button Click="BtnViewStages_Click" Margin="0,8,0,0" Padding="8,5" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}">
                                                     <StackPanel Orientation="Horizontal">
                                                         <Path Data="{StaticResource IconCode}" Fill="{StaticResource CyanBrush}" Width="11" Height="11" Stretch="Uniform" Margin="0,0,6,0"/>
                                                         <TextBlock Text="42 Pipeline-Stufen im Detail anzeigen ›" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource CyanBrush}"/>
@@ -1159,7 +1174,7 @@
                                                     <TextBlock Grid.Column="1" Text="vs" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
                                                     <ComboBox x:Name="ComboCompareRoiB" Grid.Column="2" DisplayMemberPath="Name" SelectionChanged="ComboCompareRoi_SelectionChanged"/>
                                                 </Grid>
-                                                <Border x:Name="BorderRoiCompareBadge" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                                <Border x:Name="BorderRoiCompareBadge" Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6">
                                                     <TextBlock x:Name="TxtRoiCompareResult" Text="Wählen Sie zwei ROIs für den direkten Temperaturvergleich." TextWrapping="Wrap" FontSize="10.5" Foreground="{StaticResource TextPrimaryBrush}"/>
                                                 </Border>
                                             </StackPanel>
@@ -1297,7 +1312,7 @@
                                             <StackPanel>
                                                 <Grid>
                                                     <TextBlock Text="ARMSTRONG-VERGLEICH (P₁ vs P₂):" FontWeight="Bold" FontSize="10" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <Border x:Name="BadgeArmstrongState" HorizontalAlignment="Right" Background="#E0F2FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border x:Name="BadgeArmstrongState" HorizontalAlignment="Right" Background="#E8F0FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="TxtProbeRiskBadge" Text="KEINE DATEN" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                     </Border>
                                                 </Grid>
@@ -1311,7 +1326,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="FOURIER-WÄRMELEITUNG &amp; DIFF-METER:" FontWeight="Bold" FontSize="10" Foreground="{StaticResource CyanBrush}"/>
-                                                    <Border x:Name="BadgeProbeConduction" HorizontalAlignment="Right" Background="#E0F2FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border x:Name="BadgeProbeConduction" HorizontalAlignment="Right" Background="#E8F0FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="TxtProbeConductionBadge" Text="PHYSIOLOGISCH" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                     </Border>
                                                 </Grid>
@@ -1320,13 +1335,13 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Grid.Column="0" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="0,0,3,0">
+                                                    <Border Grid.Column="0" Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="BIOHEAT FLUX q" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                             <TextBlock x:Name="TxtProbeFlux" Text="-- W/m²" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Grid.Column="1" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="3,0,0,0">
+                                                    <Border Grid.Column="1" Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="GRADIENT |∇T|" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource WarningBrush}"/>
                                                             <TextBlock x:Name="TxtProbeGrad" Text="-- K/cm" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
@@ -1440,7 +1455,7 @@
                                         <TextBlock Text="Prädiktive Wahrscheinlichkeitsrechnung basierend auf Armstrong-Delta &amp; Pennes-Bioheat THDI." FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"/>
 
                                         <!-- KPI Risk Banner (Dynamic Color via BorderPredRiskBanner) -->
-                                        <Border x:Name="BorderPredRiskBanner" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                                        <Border x:Name="BorderPredRiskBanner" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -1510,7 +1525,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="SPITZENDRUCK (P_peak):" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <Border x:Name="BadgeBiomechRisk" HorizontalAlignment="Right" Background="#E0F2FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border x:Name="BadgeBiomechRisk" HorizontalAlignment="Right" Background="#E8F0FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="TxtBiomechRiskCategory" Text="PHYSIOLOGISCH NORMAL" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                     </Border>
                                                 </Grid>
@@ -1586,13 +1601,13 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Grid.Column="0" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="0,0,3,0">
+                                                    <Border Grid.Column="0" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="HALLUX VALGUS WINKEL" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                             <TextBlock x:Name="TxtGoniometerAngle" Text="-- °" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Grid.Column="1" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="3,0,0,0">
+                                                    <Border Grid.Column="1" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="SCHWEREGRAD" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource WarningBrush}"/>
                                                             <TextBlock x:Name="TxtGoniometerGrade" Text="Grad 0" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0"/>
@@ -1600,7 +1615,7 @@
                                                     </Border>
                                                 </Grid>
 
-                                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4">
+                                                <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4">
                                                     <TextBlock x:Name="TxtGoniometerIndication" Text="Klicken Sie im Bild auf 3 Punkte zur Achsenmessung..." TextWrapping="Wrap" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                                                 </Border>
                                             </StackPanel>
@@ -1611,7 +1626,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="IWGDF 2023 ULZERATIONS-PROGNOSE (MULTI-MODAL):" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <Border x:Name="BadgeIwgdfRiskGrade" HorizontalAlignment="Right" Background="#E0F2FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border x:Name="BadgeIwgdfRiskGrade" HorizontalAlignment="Right" Background="#E8F0FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="TxtIwgdfRiskGrade" Text="GRAD 0: PHYSIOLOGISCH" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                     </Border>
                                                 </Grid>
@@ -1620,13 +1635,13 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Grid.Column="0" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="0,0,3,0">
+                                                    <Border Grid.Column="0" Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="ULKUS-WAHRSCHEINLICHKEIT" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource CriticalBrush}"/>
                                                             <TextBlock x:Name="TxtIwgdfProbability" Text="-- %" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="18" FontWeight="Black" Foreground="{StaticResource CriticalBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Grid.Column="1" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="3,0,0,0">
+                                                    <Border Grid.Column="1" Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="ZEITFENSTER BIS BREAKDOWN" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource WarningBrush}"/>
                                                             <TextBlock x:Name="TxtIwgdfTimeWindow" Text="> 12 Monate" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0"/>
@@ -1634,7 +1649,7 @@
                                                     </Border>
                                                 </Grid>
                                                 
-                                                <Border Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,6">
+                                                <Border Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,6">
                                                     <StackPanel>
                                                         <TextBlock Text="SCHUHWERK- &amp; ENTLASTUNGSVERORDNUNG:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" Margin="0,0,0,2"/>
                                                         <TextBlock x:Name="TxtIwgdfPrescription" Text="Standard-Schutzschuhwerk" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
@@ -1684,7 +1699,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="MAX. OBERFLÄCHEN-WÖLBUNG (Z_max):" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
-                                                    <Border HorizontalAlignment="Right" Background="#E0F2FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border HorizontalAlignment="Right" Background="#E8F0FE" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="Txt3DStatusBadge" Text="LAMBERT KOMPENSIERT" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                     </Border>
                                                 </Grid>
@@ -1734,7 +1749,7 @@
                                         </Grid>
 
                                         <!-- Physical Model Explanation Card -->
-                                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                        <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
                                             <StackPanel>
                                                 <TextBlock Text="Physikalische Korrekturformeln:" FontWeight="Bold" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4"/>
                                                 <TextBlock Text="• Tiefe: Z(x,y) = Z_peak · [0.5 sin(u π/2) + 0.5 √(1 - (1-u)²)]^0.65" FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextPrimaryBrush}"/>
@@ -1820,7 +1835,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Isothermes Temperatur-Band:" FontWeight="Bold" FontSize="11"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock x:Name="TxtIsothermRange" Text="32.0 °C - 36.0 °C" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
                                                     </Border>
                                                 </Grid>
@@ -1934,7 +1949,7 @@
 
                                     <TextBox Grid.Row="1" x:Name="TxtLuaCode" 
                                              FontFamily="Consolas, Cascadia Code, Courier New" FontSize="11.5" 
-                                             Background="#F8FAFC" Foreground="#1E293B" BorderBrush="{StaticResource BorderBrush}"
+                                             Background="#F1F3F4" Foreground="#3C4043" BorderBrush="{StaticResource BorderBrush}"
                                              AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
 
                                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
@@ -1964,8 +1979,8 @@
                                         <Button Content="Integrität prüfen" Click="BtnVerifyAuditChain_Click" HorizontalAlignment="Right" Padding="8,3" FontSize="10"/>
                                     </Grid>
 
-                                    <Border Grid.Row="1" x:Name="BorderAuditIntegrity" Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,8">
-                                        <TextBlock x:Name="TxtAuditIntegrity" Text="SHA-256 Hash-Kette bereit zur Verifikation · Doppelklick auf Fall zum Laden." FontSize="10" FontWeight="SemiBold" Foreground="#166534" TextWrapping="Wrap"/>
+                                    <Border Grid.Row="1" x:Name="BorderAuditIntegrity" Background="#E6F4EA" BorderBrush="#81C995" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,8">
+                                        <TextBlock x:Name="TxtAuditIntegrity" Text="SHA-256 Hash-Kette bereit zur Verifikation · Doppelklick auf Fall zum Laden." FontSize="10" FontWeight="SemiBold" Foreground="#137333" TextWrapping="Wrap"/>
                                     </Border>
 
                                     <DataGrid Grid.Row="2" x:Name="GridAudit" IsReadOnly="True" MouseDoubleClick="GridAudit_MouseDoubleClick">
@@ -2013,7 +2028,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Deckkraft / Opazität" FontWeight="SemiBold" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock x:Name="TxtVeinOpacity" Text="85%" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
                                                     </Border>
                                                 </Grid>
@@ -2025,7 +2040,7 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="Gefäß-Empfindlichkeit (Schwelle)" FontWeight="SemiBold" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                    <Border HorizontalAlignment="Right" Background="#F8F9FA" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                                         <TextBlock x:Name="TxtVeinThreshold" Text="20" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontWeight="Bold" Foreground="{StaticResource CyanBrush}" FontSize="11"/>
                                                     </Border>
                                                 </Grid>
@@ -2040,7 +2055,7 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                                        <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
                                             <StackPanel>
                                                 <TextBlock Text="VASKULÄRE METRIKEN &amp; PARAMETER:" FontWeight="Bold" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6"/>
                                                 <TextBlock x:Name="TxtVesselCoverage" Text="• Gefäßabdeckung: 4.8% des Gewebes" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2"/>
@@ -2104,7 +2119,7 @@
                                             </Grid>
                                         </Border>
 
-                                        <Border x:Name="BorderRepRiskBanner" Background="#DCFCE7" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                                        <Border x:Name="BorderRepRiskBanner" Background="#E6F4EA" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                             <StackPanel>
                                                 <Grid>
                                                     <TextBlock Text="DIAGNOSTISCHE EINSTUFUNG:" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
@@ -2226,7 +2241,7 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock x:Name="TxtSelectedStageTitle" Text="Wählen Sie eine Stufe zur Detailprüfung..." FontWeight="Bold" FontSize="11" Foreground="{StaticResource CyanBrush}"/>
-                                                <Border Grid.Column="1" Background="#260284C7" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                <Border Grid.Column="1" Background="#261A73E8" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                     <TextBlock x:Name="TxtSelectedStageStatus" Text="BEREIT" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                 </Border>
                                             </Grid>
@@ -2265,24 +2280,24 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="1. AKRALE ISCHÄMIE (pAVK COLD-SPOT)" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                                    <Border x:Name="BorderIschemiaBadge" HorizontalAlignment="Right" Background="#140284C7" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border x:Name="BorderIschemiaBadge" HorizontalAlignment="Right" Background="#141A73E8" BorderBrush="{StaticResource CyanBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="TxtIschemiaStage" Text="BEREIT" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                     </Border>
                                                 </Grid>
                                                 <UniformGrid Columns="3" Margin="0,0,0,6">
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="ABI-PROXY" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtAbiThermalProxy" Text="--" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="2,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="2,0">
                                                         <StackPanel>
                                                             <TextBlock Text="DISTAL DROP" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtDistalDropK" Text="-- K" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="MIN AKRAL" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtColdestAcralTemp" Text="-- °C" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
@@ -2299,18 +2314,18 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="2. CHARCOT-FUSS MIDFOOT-INDEX" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                                    <Border x:Name="BorderCharcotBadge" HorizontalAlignment="Right" Background="#1416A34A" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
+                                                    <Border x:Name="BorderCharcotBadge" HorizontalAlignment="Right" Background="#1434A853" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                                         <TextBlock x:Name="TxtCharcotStage" Text="UNAUFFÄLLIG" FontSize="9" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
                                                     </Border>
                                                 </Grid>
                                                 <UniformGrid Columns="2" Margin="0,0,0,6">
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="MIDFOOT ΔT" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtCharcotHyperthermiaK" Text="-- K" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="LISFRANC PEAK" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtMidfootPeakTemp" Text="-- °C" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
@@ -2326,13 +2341,13 @@
                                             <StackPanel>
                                                 <TextBlock Text="3. SHANNON THERMISCHE GEWEBEENTROPIE (H)" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6"/>
                                                 <UniformGrid Columns="2" Margin="0,0,0,5">
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="SHANNON H" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtShannonEntropyBits" Text="-- bits" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource CyanBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="RAUIGKEIT |∇T|" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtSpatialRoughness" Text="-- K/px" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
@@ -2348,19 +2363,19 @@
                                             <StackPanel>
                                                 <TextBlock Text="4. BILATERALER SPIEGELVERGLEICH |T_L − T_R|" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6"/>
                                                 <UniformGrid Columns="3">
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="0,0,3,0">
                                                         <StackPanel>
                                                             <TextBlock Text="MAX ΔT" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtMirrorMaxAsymmetry" Text="-- K" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource CriticalBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="2,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="2,0">
                                                         <StackPanel>
                                                             <TextBlock Text="MITTEL ΔT" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtMirrorMeanAsymmetry" Text="-- K" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
+                                                    <Border Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,5" Margin="3,0,0,0">
                                                         <StackPanel>
                                                             <TextBlock Text="ARMSTRONG" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                                                             <TextBlock x:Name="TxtMirrorArmstrongArea" Text="-- %" FontFamily="Consolas, Segoe UI Variable, Segoe UI" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource WarningBrush}"/>
@@ -2438,11 +2453,11 @@
                                     </UniformGrid>
 
                                     <!-- Longitudinal Oscilloscope Graph -->
-                                    <Border Grid.Row="2" Background="#0B0F19" BorderBrush="{StaticResource ViewportBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8">
+                                    <Border Grid.Row="2" Background="#17181B" BorderBrush="{StaticResource ViewportBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,4">
-                                                <TextBlock Text="LONGITUDINALE TRAJEKTORIE (T_MAX &amp; ΔT)" FontSize="9" FontWeight="Bold" Foreground="#94A3B8"/>
-                                                <TextBlock Text="Cyan: T_max · Amber: ΔT · Rot: 2,2 K" HorizontalAlignment="Right" FontSize="8.5" Foreground="#64748B" FontFamily="Consolas, Segoe UI Variable, Segoe UI"/>
+                                                <TextBlock Text="LONGITUDINALE TRAJEKTORIE (T_MAX &amp; ΔT)" FontSize="9" FontWeight="Bold" Foreground="#80868B"/>
+                                                <TextBlock Text="Cyan: T_max · Amber: ΔT · Rot: 2,2 K" HorizontalAlignment="Right" FontSize="8.5" Foreground="#5F6368" FontFamily="Consolas, Segoe UI Variable, Segoe UI"/>
                                             </Grid>
                                             <Canvas x:Name="CanvasLongitudinalGraph" Height="135" ClipToBounds="True" SizeChanged="CanvasLongitudinalGraph_SizeChanged"/>
                                         </StackPanel>
@@ -2478,7 +2493,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     
-                    <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,2">
+                    <Border Grid.Row="0" Background="#F1F3F4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,2">
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Border Width="6" Height="6" CornerRadius="1.5" Background="{StaticResource CyanBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -2525,7 +2540,7 @@
         <!-- ============================================================ -->
         <!-- COMMAND PALETTE OVERLAY (Ctrl+K)                             -->
         <!-- ============================================================ -->
-        <Grid x:Name="GridCommandPalette" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#770F172A" MouseDown="GridCommandPalette_BackdropMouseDown">
+        <Grid x:Name="GridCommandPalette" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#77202124" MouseDown="GridCommandPalette_BackdropMouseDown">
             <Border Width="540" MaxHeight="440" VerticalAlignment="Top" Margin="0,78,0,0"
                     Background="#FFFFFF" BorderBrush="{StaticResource BorderBrightBrush}" BorderThickness="1" CornerRadius="10" Padding="12"
                     Effect="{StaticResource ShadowFloating}" MouseDown="CommandPaletteCard_MouseDown">
@@ -2558,7 +2573,7 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <Border Grid.Column="2" Background="#E2E8F0" CornerRadius="4" Padding="6,2">
+                            <Border Grid.Column="2" Background="#DADCE0" CornerRadius="4" Padding="6,2">
                                 <TextBlock Text="ESC" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
                             </Border>
                         </Grid>
@@ -2573,4 +2588,5 @@
             </Border>
         </Grid>
     </Grid>
+    </DockPanel>
 </Window>

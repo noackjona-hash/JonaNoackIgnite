@@ -76,7 +76,7 @@ namespace Ignite.Desktop.Models
         public RoiShapeType ShapeType { get; set; }
         public List<RoiPoint> Points { get; set; } = new();
         public double KernelRadiusPx { get; set; } = 4.0;
-        public string ColorHex { get; set; } = "#0284C7";
+        public string ColorHex { get; set; } = "#1A73E8";
         public bool IsVisible { get; set; } = true;
         public bool IsContralateralMirror { get; set; } = false;
         public string? PairedRoiId { get; set; }
