@@ -5,7 +5,7 @@
 ; ==============================================================================
 
 #define MyAppName "IGNITE Medical Suite"
-#define MyAppVersion "12.4.0"
+#define MyAppVersion "12.5.0"
 #define MyAppPublisher "Jona Noack (Jugend forscht 2026)"
 #define MyAppURL "https://github.com/noackjona-hash/JonaNoackIgnite"
 #define MyAppExeName "Ignite.Desktop.exe"
@@ -23,7 +23,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=IGNITE_Medical_Suite_v12.4.0_Setup
+OutputBaseFilename=IGNITE_Medical_Suite_v12.5.0_Setup
 SetupIconFile=..\icon\LogoRund.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
