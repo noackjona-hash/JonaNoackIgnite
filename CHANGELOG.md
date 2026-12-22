@@ -4,6 +4,21 @@ Alle wesentlichen Änderungen an der **IGNITE Medical Imaging Suite** werden in 
 
 ---
 
+## [13.0.0-wip] - 2026-12-22 — Radikale Vereinfachung auf reines Go (`ignite-live.exe`)
+
+### Hinzugefügt
+- **`core/cmd/ignite-live/` (`core/ignite-live.exe`):** Eine einzige eigenständige Go-Datei ohne Python und ohne externe Go-Pakete mit eingebetteter Google-Light-Weboberfläche (`Live-Übersicht`, `Adern & Hotspots` mit Zaun-Regel, `Links vs. Rechts` Spiegelvergleich, `Bild` / `Video` / Live-`Kamera`).
+- **Reiner Go-Decoder (`flir.go`):** Liest eingebettete 16-Bit-FLIR-FFF-Rohdaten direkt in °C ohne eingebrannte Farbskala oder Zahlen.
+
+### Entfernt (weiterhin im Git-Tag `v12.5.0` archiviert)
+- Frühere `.NET 10` WPF Desktop-Workstation (`desktop/`), Python-Suite & alte GUI (`*.py`, `gui/`, `ignite_explainer/`, `scripts/`, `tests/`), Rust-FFI (`src/`, `Cargo.*`), Lua-Regeln (`rules/`), 3D-Druckmodelle (`3d_models_relief/`), Webseite (`ignite-landing/`), Installer-/Build-Caches (`installer/`, `dist/`, `release/`, `target/`, `__pycache__/`) sowie die 42-Stufen-/3D-Kernpakete (`core/pkg/`, `core/cmd/ignite-core/`).
+- **Alle lokalen Arzt-/Klinikbilder (`BilderArzt/`, `BilderArzt_20261202/`, `BilderArzt_Verschluesselt.zip`) sowie `test-data/`, `docs/`, `images/` und `presentation/` blieben vollständig unverändert.**
+
+### Dokumentation & CI
+- `README.md`, `AGENTS.md`, `GEMINI.md`, `docs/ALGORITHM.md`, `.github/workflows/ci.yml` und `.github/workflows/release.yml` ehrlich auf den schlanken Go-Stand umgestellt.
+
+---
+
 ## [12.5.0] - 2026-12-22 — Google Material Design 3 & Brand Release
 
 ### Hinzugefügt

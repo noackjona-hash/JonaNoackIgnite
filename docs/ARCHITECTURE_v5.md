@@ -1,4 +1,5 @@
 # IGNITE v5.0.0 – Software-Architektur & Mehrsprachige Systemtrennung
+> **Archiv-Hinweis:** Beschreibt den früheren Stand bis Git-Tag **`v12.5.0`**. Die aktuelle, schlanke Go-Version (`core/cmd/ignite-live/`) ist in [`../README.md`](../README.md) und [`ALGORITHM.md`](ALGORITHM.md) beschrieben.
 **Wettbewerb:** Jugend forscht 2026  
 **Fachgebiet:** Arbeitswelt / Informatik  
 **Version:** 5.0.0  

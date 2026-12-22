@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IGNITE – Live-Analyse (Go)</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --border: #dadce0;
+      --text: #202124;
+      --muted: #5f6368;
+      --blue: #1a73e8;
+      --blue-soft: #e8f0fe;
+      --red: #ea4335;
+      --green: #1e8e3e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 20px;
+    }
+    .bar, .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button, .file-btn {
+      font: 600 13px "Segoe UI", Roboto, Arial, sans-serif;
+      border-radius: 8px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--blue);
+      cursor: pointer;
+      display: inline-block;
+    }
+    button.primary, .file-btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    button.tab { color: var(--muted); border-color: transparent; }
+    button.tab.active { background: var(--blue-soft); color: var(--blue); }
+    button.stop { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+    input[type="file"] { display: none; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+    .stage {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 210px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .stage img { max-width: 100%; max-height: 60vh; object-fit: contain; display: block; }
+    .overview-stage img { max-height: 36vh; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 14px;
+    }
+    .kpi .val { font-size: 32px; font-weight: 700; line-height: 1.1; margin-bottom: 8px; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+    .val.blue { color: var(--blue); }
+    .val.red { color: var(--red); }
+    .val.green { color: var(--green); }
+    .summary { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .summary b { color: var(--text); }
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding: 12px 16px;
+    }
+    .ctrl { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .ctrl input[type="range"] { width: 150px; accent-color: var(--blue); }
+    .hint { font-size: 12px; color: var(--muted); margin-left: auto; }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="group">
+      <label class="file-btn primary">Bild<input id="fileImg" type="file" accept="image/*"></label>
+      <label class="file-btn">Video<input id="fileVid" type="file" accept="video/*"></label>
+      <button id="btnCam">Kamera</button>
+    </div>
+    <div class="group">
+      <button class="tab active" data-tab="overview">Live-Übersicht</button>
+      <button class="tab" data-tab="hotspot">Adern &amp; Hotspots</button>
+      <button class="tab" data-tab="compare">Links vs. Rechts</button>
+    </div>
+  </div>
+
+  <div id="viewOverview" class="grid2 overview-stage">
+    <div class="panel"><h2>1. Wärmebild / Live</h2><div class="stage"><img id="ovThermal" class="hidden"><span id="ovEmpty">Bild, Video oder Kamera wählen</span></div></div>
+    <div class="panel"><h2>2. Adern (blau) &amp; Hotspots (rot)</h2><div class="stage"><img id="ovHotspot" class="hidden"></div></div>
+    <div class="panel"><h2>3. Links vs. Rechts (gespiegelt)</h2><div class="stage"><img id="ovCompare" class="hidden"></div></div>
+    <div class="panel">
+      <h2>4. Überblick</h2>
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center; padding:8px 2px;">
+        <div class="kpis">
+          <div class="kpi"><div class="val blue" id="kAdern">–</div><div class="lbl">Krampfadern</div></div>
+          <div class="kpi"><div class="val red" id="kSpots">–</div><div class="lbl">Hotspots</div></div>
+          <div class="kpi"><div class="val green" id="kDiff">–</div><div class="lbl">Max. L/R-Diff</div></div>
+        </div>
+        <div class="summary" id="ovSummary">Bereit · <b>Blau:</b> länglich (Zaun-Regel) · <b>Rot:</b> rund oder L/R-Warnung · kein Arzt-Befund</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewHotspot" class="grid2 hidden">
+    <div class="panel"><h2>Wärmebild</h2><div class="stage"><img id="hsThermal" class="hidden"></div></div>
+    <div class="panel"><h2>Blau: Krampfader · Rot: Hotspot</h2><div class="stage"><img id="hsOverlay" class="hidden"></div></div>
+  </div>
+
+  <div id="viewCompare" class="grid2 hidden">
+    <div class="panel"><h2>Original mit Trennlinie</h2><div class="stage"><img id="lrOrig" class="hidden"></div></div>
+    <div class="panel"><h2>Spiegel-Vergleich (Rot ≥ Grenze)</h2><div class="stage"><img id="lrOverlay" class="hidden"></div></div>
+  </div>
+
+  <div class="card controls">
+    <label class="ctrl">Schwelle <input id="sSchwelle" type="range" min="8" max="45" step="1" value="18"><span id="vSchwelle">18</span></label>
+    <label class="ctrl">Form-Grenze <input id="sZaun" type="range" min="1.5" max="5.0" step="0.1" value="2.5"><span id="vZaun">2.5</span></label>
+    <label class="ctrl">Mitte (%) <input id="sMitte" type="range" min="25" max="75" step="1" value="50"><span id="vMitte">50</span></label>
+    <label class="ctrl">L/R (°C) <input id="sGrenze" type="range" min="0.5" max="5.0" step="0.1" value="2.2"><span id="vGrenze">2.2</span></label>
+    <span class="hint" id="statusLine">Lokal in Go · kein Python · kein Arzt-Befund</span>
+  </div>
+
+  <video id="vid" class="hidden" playsinline muted loop></video>
+  <canvas id="cap" class="hidden"></canvas>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let lastBytes = null;
+    let stream = null;
+    let liveMode = false;
+    let busy = false;
+    let rafId = null;
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = btn.dataset.tab;
+        $('viewOverview').classList.toggle('hidden', t !== 'overview');
+        $('viewHotspot').classList.toggle('hidden', t !== 'hotspot');
+        $('viewCompare').classList.toggle('hidden', t !== 'compare');
+      };
+    });
+
+    ['Schwelle', 'Zaun', 'Mitte', 'Grenze'].forEach((name) => {
+      $('s' + name).oninput = () => {
+        $('v' + name).textContent = $('s' + name).value;
+        if (lastBytes && !liveMode) sendBytes(lastBytes, false);
+      };
+    });
+
+    function stopStream() {
+      liveMode = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      $('vid').pause();
+      $('btnCam').textContent = 'Kamera';
+      $('btnCam').classList.remove('stop');
+    }
+
+    $('fileImg').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      stopStream();
+      lastBytes = await f.arrayBuffer();
+      sendBytes(lastBytes, false);
+    };
+
+    $('fileVid').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      stopStream();
+      const v = $('vid');
+      v.srcObject = null;
+      v.src = URL.createObjectURL(f);
+      await v.play();
+      liveMode = true;
+      loopVideo();
+    };
+
+    $('btnCam').onclick = async () => {
+      if (stream) { stopStream(); return; }
+      stopStream();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const v = $('vid');
+        v.src = '';
+        v.srcObject = stream;
+        await v.play();
+        liveMode = true;
+        $('btnCam').textContent = 'Stopp';
+        $('btnCam').classList.add('stop');
+        loopVideo();
+      } catch (err) {
+        $('statusLine').textContent = 'Keine Kamera gefunden oder Zugriff verweigert.';
+      }
+    };
+
+    function loopVideo() {
+      if (!liveMode) return;
+      const v = $('vid');
+      if (!busy && v.readyState >= 2 && v.videoWidth > 0) {
+        const w = Math.min(400, v.videoWidth);
+        const h = Math.round(v.videoHeight * w / v.videoWidth);
+        const c = $('cap');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        c.toBlob(async (blob) => {
+          if (blob && liveMode) await sendBytes(await blob.arrayBuffer(), true);
+        }, 'image/jpeg', 0.8);
+      }
+      rafId = requestAnimationFrame(loopVideo);
+    }
+
+    async function sendBytes(bytes, isLive) {
+      if (busy) return;
+      busy = true;
+      try {
+        const q = new URLSearchParams({
+          schwelle: $('sSchwelle').value,
+          zaun: $('sZaun').value,
+          mitte: (Number($('sMitte').value) / 100).toFixed(2),
+          grenze: $('sGrenze').value,
+          live: isLive ? '1' : '0',
+        });
+        const res = await fetch('/api/analyze?' + q, { method: 'POST', body: bytes });
+        if (!res.ok) {
+          $('statusLine').textContent = await res.text();
+          return;
+        }
+        const d = await res.json();
+        showImg('ovThermal', d.thermal);
+        showImg('ovHotspot', d.hotspot);
+        showImg('ovCompare', d.compare);
+        showImg('hsThermal', d.thermal);
+        showImg('hsOverlay', d.hotspot);
+        showImg('lrOrig', d.orig_mid);
+        showImg('lrOverlay', d.compare);
+        $('ovEmpty').classList.add('hidden');
+
+        const m = d.metrics;
+        const unit = m.celsius ? '°C' : 'St.';
+        $('kAdern').textContent = m.adern;
+        $('kSpots').textContent = m.hotspots;
+        $('kDiff').textContent = m.diff_max.toFixed(1) + ' ' + unit;
+        $('kDiff').className = 'val ' + (m.warn ? 'red' : 'green');
+        const state = m.warn ? 'AUFFÄLLIG' : 'unauffällig';
+        const mode = isLive ? 'LIVE · ' : '';
+        $('ovSummary').innerHTML = `${mode}L Ø <b>${m.avg_l.toFixed(1)} ${unit}</b> · R Ø <b>${m.avg_r.toFixed(1)} ${unit}</b> · <b>${state}</b><br>${m.ms.toFixed(1)} ms (${m.fps.toFixed(0)} FPS) · kein Arzt-Befund`;
+        $('statusLine').textContent = `${mode}${m.adern} Adern · ${m.hotspots} Hotspots · Max-Diff ${m.diff_max.toFixed(1)} ${unit} · ${m.ms.toFixed(1)} ms (${m.fps.toFixed(0)} FPS)`;
+      } finally {
+        busy = false;
+      }
+    }
+
+    function showImg(id, src) {
+      const el = $(id);
+      el.src = src;
+      el.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

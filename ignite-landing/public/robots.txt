@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://ignite-medical-suite.pages.dev/sitemap.xml

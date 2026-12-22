@@ -1,4 +1,5 @@
 # Programmablaufplan (PAP) der 42-stufigen IGNITE Diagnostik-Pipeline
+> **Archiv-Hinweis:** Beschreibt den früheren Stand bis Git-Tag **`v12.5.0`**. Die aktuelle, schlanke Go-Version (`core/cmd/ignite-live/`) ist in [`ALGORITHM.md`](ALGORITHM.md) beschrieben.
 ## Normgerechte Dokumentation nach DIN 66001 / ISO 5807 & IEC 62304
 
 > **Projekt:** IGNITE Medical Imaging Suite (v5.0.0+)  
