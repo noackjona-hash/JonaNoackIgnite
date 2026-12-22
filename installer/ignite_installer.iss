@@ -3,7 +3,7 @@
 ; Entwickelt von Jona Noack
 
 #ifndef AppVersion
-  #define AppVersion "12.4.0"
+  #define AppVersion "12.5.0"
 #endif
 
 [Setup]

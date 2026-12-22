@@ -4,6 +4,18 @@ Alle wesentlichen Änderungen an der **IGNITE Medical Imaging Suite** werden in 
 
 ---
 
+## [12.5.0] - 2026-12-22 — Google Material Design 3 & Brand Release
+
+### Hinzugefügt
+- **Projektwebseite & Cloudflare Pages (`ignite-landing/`):** Neugestaltete Projektwebseite im Google-Research-/Material-Design-3-Stil mit verifizierten Jugend-forscht-2026-Ergebnissen, Fallstudien und Cloudflare-Pages-Konfiguration.
+- **Neues Markenlogo (`Entwurf D` — Swiss Monogram Loop):** Einheitliches zweifarbiges Thermografie-Vektorlogo (`icon/ignite_logo_minimal.svg`, `icon/LogoRund.png`, `icon/LogoRund.ico`, `ignite-landing/public/logo.svg`, `favicon.svg`).
+
+### Geändert
+- **`.NET 10` WPF Desktop-Workstation (`desktop/`):** Vollständiges Redesign im offiziellen Google Material Design 3 (`#F8F9FA` / `#FFFFFF` / `#DADCE0`, `#1A73E8`, `#EA4335`, `#F9AB00`, `#34A853`, matte Google-Charcoal-PACS-Viewports `#17181B`), 4-Farben-Markenleiste am oberen Fensterrand sowie eingebundenes Entwurf-D-App-Icon (`LogoRund.ico` / `LogoRund.png`).
+- **Klinische Berichts- & Overlay-Farben:** `ClinicalReportService.cs`, `AnalysisModels.cs`, `ClinicalRoiModels.cs`, `ClinicalRoiService.cs` und `MainWindow.RoiAndTools.cs` auf dieselben Material-3-Tokens umgestellt.
+
+---
+
 ## [12.4.0] - 2026-12-14 — Jugend forscht 2026 Release
 
 ### Hinzugefügt
@@ -44,6 +56,7 @@ Alle wesentlichen Änderungen an der **IGNITE Medical Imaging Suite** werden in 
 ### Zusammenfassung
 - Einführung der modularen Go-Workstation- und AVX2-Architektur sowie Inno-Setup-6-Paketierung.
 
+[12.5.0]: https://github.com/noackjona-hash/JonaNoackIgnite/releases/tag/v12.5.0
 [12.4.0]: https://github.com/noackjona-hash/JonaNoackIgnite/releases/tag/v12.4.0
 [12.3.4.81]: https://github.com/noackjona-hash/JonaNoackIgnite/releases/tag/v12.3.4.81
 [5.0.0]: https://github.com/noackjona-hash/JonaNoackIgnite/releases/tag/v5.0.0
